@@ -24,6 +24,19 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;padding:16p
 @media(max-width:1050px){main{grid-template-columns:1fr}}
 #tankWrap{position:relative;border:4px solid #000;box-shadow:0 0 0 4px #4a3b22,0 0 0 8px #000;background:#000}
 #tank{display:block;width:100%;image-rendering:pixelated;cursor:pointer;touch-action:none}
+#fsBtn{position:absolute;right:6px;top:6px;padding:3px 7px;font-size:12px;opacity:.55;z-index:3}
+#fsBtn:hover{opacity:1}
+#fsHud{display:none;position:absolute;left:10px;top:8px;z-index:3;gap:10px;align-items:center;flex-wrap:wrap}
+#fsHud .coins{font-size:20px}
+#fsHud button{padding:3px 8px;font-size:12px}
+#fsHud button.on{background:#6a7fd0}
+body.fs{overflow:hidden}
+body.fs header,body.fs aside,body.fs section>:not(#tankWrap){display:none}
+body.fs main{display:block;padding:0;max-width:none}
+body.fs #tankWrap{position:fixed;inset:0;border:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+body.fs #tank{width:min(100vw,calc(100vh*16/9));height:auto}
+body.fs #fsHud{display:flex}
+body.fs #fsBtn{display:none}
 #tip{position:absolute;pointer-events:none;background:#000d;border:2px solid #ffffff40;padding:3px 7px;font-size:12px;display:none;white-space:nowrap;z-index:2}
 .tabs{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
 .tabs button.on{background:#6a7fd0}
@@ -73,7 +86,7 @@ a{color:#7fe0ff}
 </header>
 <main>
   <section>
-    <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div></div>
+    <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div><button id="fsBtn" title="pełny ekran (F)">⛶ PEŁNY EKRAN</button><div id="fsHud"></div></div>
     <div class="tabs" id="tankTabs"></div>
     <div id="tankInfo"></div>
     <p class="small">Klikaj w wodę po monety, w rybę po potrójne. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
@@ -154,6 +167,60 @@ skalar:[
 "..fff......",
 "...ff......",
 "....f......"],
+rekin:[
+"..........oo..........",
+".........obo..........",
+"f.......obbo..........",
+"ff..oooobbbbooooo.....",
+".ffobbbbbbbbbbbbbbooo.",
+"..fbbbbsbbbbbbbbbbbweo",
+".ffolllllllllllllllllo",
+"ff..oolloooollllllloo.",
+"f.......ofo..........."],
+rak:[
+".oo.....oo.",
+"offo...offo",
+".oo.e.e.oo.",
+"..oowowoo..",
+".obbbbbbbo.",
+"obbsbbbsbbo",
+".olllllllo.",
+".f.f...f.f.",
+"f.f.....f.f"],
+konik:[
+".ooo....",
+"obbbo...",
+"obbwboo.",
+"obbebbbo",
+".obbo.oo",
+"..obbo..",
+".fobso..",
+"ffobbo..",
+".fobso..",
+"..obbo..",
+"..olso..",
+"...olo..",
+"..olo...",
+"..oo.o..",
+"...oo..."],
+osmiornica:[
+"...ooooo...",
+"..obbbbbo..",
+".obbsbsbbo.",
+".obwebwebo.",
+".obbbbbbbo.",
+"..obllblo..",
+".ofbfbfbfo.",
+"of.f.f.f.fo",
+"f.f..f..f.f",
+".f..f.f..f.",
+"f..f...f..f"],
+krewetka:[
+".......ff.",
+"f..oooo.f.",
+"ffobbsbbwo",
+"f.obsbbbeo",
+"...ffff..."],
 meduza:[
 "..oooooo..",
 ".obbllbbo.",
@@ -171,18 +238,30 @@ const SP={
  wegorz:{t:'staw',r:1,name:'Węgorz',sh:'dlugi',p:{b:'#6a6a42',l:'#b0b07e',s:'#4c4c2e',f:'#7a7a4a'},d:'Wije się, gdy myśli, że nikt nie patrzy.'},
  skalar:{t:'staw',r:2,name:'Skalar',sh:'skalar',p:{b:'#d8d8c8',l:'#f4f4ea',s:'#2b2b2b',f:'#c8c8b0'},d:'Elegancki jak pan w garniturze.'},
  zlota:{t:'staw',r:3,name:'Złota rybka',sh:'klasyk',p:{b:'#ff8a1e',l:'#ffd08a',s:'#ff6a00',f:'#ffb45a'},d:'Spełnia życzenia. Podobno.'},
+ ciernik:{t:'staw',r:0,name:'Ciernik',sh:'klasyk',p:{b:'#7a9a5a',l:'#c8d8a0',s:'#5a7a3a',f:'#c0402a'},d:'Mały, ale z kolcami i ambicjami.'},
+ rak:{t:'staw',r:1,name:'Rak rzeczny',sh:'rak',b:1,p:{b:'#8a4a2a',l:'#c0784a',s:'#5a2e18',f:'#6a3a20'},d:'Chodzi bokiem. Z zasady.'},
+ sum:{t:'staw',r:2,name:'Sum',sh:'rekin',b:1,p:{b:'#5a5448',l:'#a8a090',s:'#3e3a30',f:'#4a463c'},d:'Wąsy ma lepsze niż dziadek.'},
+ jesiotr:{t:'staw',r:3,name:'Jesiotr',sh:'rekin',p:{b:'#8a8478',l:'#d8d0c0',s:'#5a5448',f:'#6a6458'},d:'Pamięta dinozaury. Nie lubi o tym mówić.'},
  koi:{t:'staw',r:4,name:'Karp Koi',sh:'klasyk',p:{b:'#f4f1ea',l:'#ffffff',s:'#e0301e',f:'#ff6040'},d:'Żyje 200 lat i pamięta każdy klik.'},
  blazenek:{t:'rafa',r:0,name:'Błazenek',sh:'klasyk',p:{b:'#ff7a1a',l:'#ffa64d',s:'#ffffff',f:'#e05a00'},d:'Mieszka w ukwiale i nie płaci czynszu.'},
  pokolec:{t:'rafa',r:1,name:'Pokolec',sh:'skalar',p:{b:'#2a5bd7',l:'#4f86ff',s:'#0e1f4a',f:'#ffd22e'},d:'Niebieski, zapominalski, bardzo miły.'},
  najezka:{t:'rafa',r:1,name:'Najeżka',sh:'kula',p:{b:'#d9c27a',l:'#f2e6b8',s:'#8a7340',f:'#c4a85c'},d:'Nadyma się ze złości. Często.'},
  murena:{t:'rafa',r:2,name:'Murena',sh:'dlugi',p:{b:'#3f8a3a',l:'#8fd06a',s:'#2a5e26',f:'#2f6e2a'},d:'Uśmiech szeroki, intencje niejasne.'},
  meduza:{t:'rafa',r:3,name:'Meduza księżycowa',sh:'meduza',p:{b:'#c8b8ff',l:'#efe8ff',s:'#ff9ad5',f:'#b0a0f0'},d:'Tańczy do muzyki, której nie słyszysz.'},
+ krewetka:{t:'rafa',r:0,name:'Krewetka czyściciel',sh:'krewetka',b:1,p:{b:'#e8402a',l:'#ffffff',s:'#ffffff',f:'#ff8070'},d:'Myje zęby murenie. Za darmo.'},
+ konik:{t:'rafa',r:2,name:'Konik morski',sh:'konik',p:{b:'#ffb020',l:'#ffe080',s:'#c07a00',f:'#ffd060'},d:'Tata nosi dzieci, mama robi karierę.'},
+ osmiornica:{t:'rafa',r:3,name:'Ośmiornica',sh:'osmiornica',p:{b:'#e8602a',l:'#ffa070',s:'#ffd0b0',f:'#c04a1a'},d:'Osiem rąk i wszystkie w twoich okruszkach.'},
+ zarlacz:{t:'rafa',r:4,name:'Żarłacz rafowy',sh:'rekin',p:{b:'#7a8a98',l:'#e8eef2',s:'#1a1a1a',f:'#5a6a78'},d:'Wygląda groźnie, a boi się błazenka.'},
  cesarz:{t:'rafa',r:4,name:'Ustniczek cesarski',sh:'skalar',p:{b:'#1a2bb0',l:'#ffd700',s:'#ffd700',f:'#ff8c00'},d:'Nosi koronę z pasków. Rządzi rafą.'},
  latarnik:{t:'otchlan',r:0,name:'Latarnik',sh:'klasyk',g:'#5ef0ff',p:{b:'#2a3e52',l:'#46607c',s:'#5ef0ff',f:'#1e2c3a'},d:'Świeci sobie drogę w ciemności.'},
  szklana:{t:'otchlan',r:1,name:'Meduza głębinowa',sh:'meduza',g:'#ff5ec8',p:{b:'#6a1e58',l:'#ff8ad8',s:'#ff5ec8',f:'#d04aa8'},d:'Prawie niewidzialna. Prawie.'},
  wezor:{t:'otchlan',r:1,name:'Wężor',sh:'dlugi',g:'#8aff6a',p:{b:'#22382a',l:'#36583f',s:'#8aff6a',f:'#1a2a20'},d:'Długi jak kolejka do lekarza.'},
  kulacieni:{t:'otchlan',r:2,name:'Kula cieni',sh:'kula',g:'#b26bff',p:{b:'#2a1e3c',l:'#463462',s:'#b26bff',f:'#20162e'},d:'Pochłania światło i okruszki.'},
- widmo:{t:'otchlan',r:3,name:'Widmowy skalar',sh:'skalar',g:'#e8f6ff',p:{b:'#9fb8c8',l:'#e8f6ff',s:'#5a7a8a',f:'#c8e0ee'},d:'Ktoś go widział? Nikt nie jest pewien.'},
+ widmo:{t:'otchlan',r:3,name:'Widmowy skalar',sh:'skalar',ghost:1,g:'#e8f6ff',p:{b:'#9fb8c8',l:'#e8f6ff',s:'#5a7a8a',f:'#c8e0ee'},d:'Ktoś go widział? Nikt nie jest pewien.'},
+ krewglab:{t:'otchlan',r:0,name:'Krewetka głębinowa',sh:'krewetka',b:1,g:'#ff4a4a',p:{b:'#a01a1a',l:'#ff6a6a',s:'#ff9a9a',f:'#c03030'},d:'Zdenerwowana pluje świecącym śluzem.'},
+ konikcien:{t:'otchlan',r:1,name:'Konik cieni',sh:'konik',g:'#6affd0',p:{b:'#1e443c',l:'#2e5a50',s:'#6affd0',f:'#14302a'},d:'Galopuje bezgłośnie.'},
+ dumbo:{t:'otchlan',r:2,name:'Ośmiornica Dumbo',sh:'osmiornica',g:'#ffa0d0',p:{b:'#e890b8',l:'#ffd0e4',s:'#ff70a8',f:'#c06890'},d:'Macha uszami jak słonik.'},
+ goblin:{t:'otchlan',r:3,name:'Rekin goblin',sh:'rekin',g:'#ff9ab0',p:{b:'#c88a96',l:'#f0c8d0',s:'#8a5060',f:'#a06a76'},d:'Szczęka wysuwa mu się jak szuflada.'},
  smok:{t:'otchlan',r:4,name:'Smok głębin',sh:'dlugi',g:'#ff6a3a',p:{b:'#6a1010',l:'#ffb43a',s:'#ff6a3a',f:'#ffd700'},d:'Strażnik dna. Zieje ciepłymi bąbelkami.'}};
 
 const DT={
@@ -242,6 +321,72 @@ zamek:[
 "oaaacaoeeeoaacaao",
 "oaaaaaoeeeoaaaaao",
 "ooooooooooooooooo"],
+kotwica:[
+"....ooo....",
+"....oao....",
+"....ooo....",
+"..ooooooo..",
+"....oao....",
+"....oao....",
+"....oao....",
+"....oao....",
+"o...oao...o",
+"oo..oao..oo",
+".oooaaaooo.",
+"..oaaaaao..",
+"...ooooo..."],
+butelka:[
+".oooooooo....",
+"oaaaaaaaaoooo",
+"oacccccccaodo",
+"oaaaaaaaaoooo",
+".oooooooo...."],
+perlopraw:[
+".ooooooooooo.",
+"oacacacacacao",
+".ooooooooooo.",
+"..o..ooo..o..",
+".oa.oeeeo.ao.",
+"oaacoeeeocaao",
+".ooooooooooo."],
+krysztal:[
+"....o......",
+"...oco.....",
+"...oaco....",
+"..oaacao...",
+"..oaacao.o.",
+"..oacaaooco",
+".oaacaaoaco",
+".oacaaaoaao",
+"oaacaaaoaao",
+"ooooooooooo"],
+wrak:[
+".............o...........",
+".............o...........",
+"...........ooooo.........",
+".............o...........",
+".............o....oo.....",
+".......ooooooooooooaoo...",
+"....oooaaaaaaaaaaaaaaao..",
+"..ooaaacaaacaaacaaaaaao..",
+".oaaaaeaaaeaaaeaaaaaaao..",
+"oaaaaaaaaaaaaaaaaaaaaao..",
+"oaaaaaaaaaaaeeaaaaaaaoo..",
+".oaaaaaaaaaaeeaaaaaoo....",
+"..ooooooooooooooooo......"],
+latarnia:[
+"...o...",
+"..ooo..",
+".oeeeo.",
+".oeeeo.",
+".oeeeo.",
+"..ooo..",
+"...o...",
+"...o...",
+"...o...",
+"...o...",
+"..ooo..",
+".ooooo."],
 nurek:[
 "...oooo....",
 "..occcco...",
@@ -265,14 +410,21 @@ const DEC={
  amfora:{r:2,name:'Amfora',p:{a:'#c0703a',c:'#5a2e14',o:'#4a240e'},d:'Starożytna. Pękła już wtedy.'},
  skrzynia:{r:3,name:'Skrzynia skarbów',p:{a:'#8a5a2a',c:'#b07a3a',d:'#ffd040',e:'#1a1008',o:'#2a1a08'},d:'Co jakiś czas wypuszcza bąbelki.'},
  zamek:{r:3,name:'Zamek',p:{a:'#9a9aa8',c:'#c4c4d0',e:'#1a1a28',o:'#3a3a48'},d:'Rybki mieszkają tu bez kredytu.'},
+ ukwial:{r:1,name:'Ukwiał',d:'Dom dla błazenka. Łaskocze.'},
+ kotwica:{r:2,name:'Kotwica',p:{a:'#5a5e66',c:'#8a8e96',o:'#24262a'},d:'Ktoś tu kiedyś zacumował na stałe.'},
+ butelka:{r:2,name:'Butelka z listem',p:{a:'#5ab88a',c:'#f0e6c8',d:'#a0703a',o:'#1e4a34'},d:'„Ratunku, ryby każą mi klikać”.'},
+ perlopraw:{r:3,name:'Perłopław',p:{a:'#c8b8d8',c:'#9a88b0',e:'#fff8f0',o:'#4a3a5a'},d:'Perła jest prawdziwa. Chyba.'},
+ krysztal:{r:3,name:'Kryształ',g:'#8af0ff',p:{a:'#4ac8e8',c:'#c8f8ff',o:'#1a4a6a'},d:'Brzęczy cicho, kiedy nikt nie patrzy.'},
+ wrak:{r:4,name:'Wrak statku',p:{a:'#6a4a2a',c:'#8a6a3a',e:'#1a1008',o:'#2a1a0a'},d:'Kapitan wciąż szuka swojej fajki.'},
+ latarnia:{r:4,name:'Latarnia głębin',g:'#ffd070',p:{e:'#ffe8a0',o:'#3a3020'},d:'Świeci dla zagubionych rybek.'},
  nurek:{r:4,name:'Posąg nurka',p:{a:'#5a6a7a',c:'#d8a040',e:'#9fe0ff',o:'#1a2028'},d:'Patrzy. Zawsze patrzy.'}};
 
 const NAMES=['Bulbul','Płetwuś','Kapitan','Fasolka','Zyzio','Bąbel','Szprotka','Gacek','Pan Łuska','Iskra','Kleks','Tofik','Pestka','Rysio','Bajtek','Kiwi','Gil','Okruszek','Piksel','Bit','Ziutek','Mela','Grażka','Kruszyna','Sznurek','Profesor','Bzyk','Lolek','Hela','Kropka'];
 
 const THEMES={
- staw:{water:['#6fb0a0','#4a9484','#33786c','#245c55','#1a4440'],sand:['#7a6a42','#8e7c4e','#6a5a36','#a08e5c'],back:'#1f4c42',amb:'rays',plant:{a:'#3e8a3a',c:'#7cd05a'}},
- rafa:{water:['#86e8ff','#46c8ec','#22a0d0','#147eac','#0e5e8a'],sand:['#e8d6a0','#d8c088','#f4e6b8','#c8ae72'],back:'#1c6c94',amb:'rays',plant:{a:'#2a9a7a',c:'#6ae8b8'}},
- otchlan:{water:['#15264e','#0f1c3e','#0b1530','#080f24','#050a18'],sand:['#2a2a3a','#33334a','#20202e','#3c3c52'],back:'#0c1734',amb:'snow',plant:{a:'#1a6a6a',c:'#4af0e0'}}};
+ staw:{water:['#6fb0a0','#4a9484','#33786c','#245c55','#1a4440'],sand:['#7a6a42','#8e7c4e','#6a5a36','#a08e5c'],back:'#1f4c42',amb:'rays',plant:{a:'#3e8a3a',c:'#7cd05a'},anem:{a:'#d0607a',c:'#ffc0d0',o:'#6a2a3a'}},
+ rafa:{water:['#86e8ff','#46c8ec','#22a0d0','#147eac','#0e5e8a'],sand:['#e8d6a0','#d8c088','#f4e6b8','#c8ae72'],back:'#1c6c94',amb:'rays',plant:{a:'#2a9a7a',c:'#6ae8b8'},anem:{a:'#ff7aa8',c:'#ffe0ec',o:'#8a2a50'}},
+ otchlan:{water:['#15264e','#0f1c3e','#0b1530','#080f24','#050a18'],sand:['#2a2a3a','#33334a','#20202e','#3c3c52'],back:'#0c1734',amb:'snow',plant:{a:'#1a6a6a',c:'#4af0e0'},anem:{a:'#7a4aff',c:'#d0b8ff',o:'#2a1a6a'}}};
 
 // ───────────────────────── stan ─────────────────────────
 const SAVE='pikselowe-akwarium-v1';
@@ -371,9 +523,19 @@ function fishSprite(s,sh,flip){
   if(sh){p={};for(const c in sp.p)p[c]=hue(sp.p[c],150);}
   return SPR[k]=build(SHAPES[sp.sh],p,flip,sp.r===4?2:1);
 }
+const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,THEMES[tid].plant,t,seed)},
+  ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,THEMES[tid].anem,t,seed)}};
+function drawAnemone(g,x,by,pal,t,seed){
+  g.fillStyle=pal.o;g.fillRect(x+1,by-3,10,3);g.fillStyle=pal.a;g.fillRect(x+2,by-3,8,2);
+  for(let k=0;k<8;k++){const h=5+((seed+k*5)%4);
+    for(let i=0;i<h;i++){g.fillStyle=i>=h-1?pal.c:pal.a;g.fillRect(x+2+k+Math.round(Math.sin(t*2+k+i*.4)*i/4),by-4-i,1,1)}}
+}
+function pixGlow(g,cx,cy,R,col,a){g.fillStyle=col;
+  for(let y=-R;y<=R;y+=2)for(let x=-R;x<=R;x+=2){const dd=Math.hypot(x,y)/R;if(dd<1){g.globalAlpha=(1-dd)*a;g.fillRect(Math.round(cx+x),Math.round(cy+y),2,2)}}
+  g.globalAlpha=1}
 function decSprite(d){
   const k='d_'+d;if(SPR[k])return SPR[k];
-  if(d==='roslina'){const c=document.createElement('canvas');c.width=12;c.height=22;return SPR[k]=c;}
+  if(PROC[d]){const c=document.createElement('canvas');c.width=PROC[d].w;c.height=PROC[d].h;return SPR[k]=c;}
   return SPR[k]=build(DT[d],DEC[d].p,false,1);
 }
 const IMG={};
@@ -381,7 +543,7 @@ function img(kind,id,sh,scale){
   const k=kind+id+sh+scale;if(IMG[k])return IMG[k];
   let src;
   if(kind==='f')src=fishSprite(id,sh,0);
-  else if(id==='roslina'){src=document.createElement('canvas');src.width=12;src.height=22;drawPlant(src.getContext('2d'),0,22,THEMES.staw.plant,0,1);}
+  else if(PROC[id]){src=document.createElement('canvas');src.width=PROC[id].w;src.height=PROC[id].h;PROC[id].f(src.getContext('2d'),0,PROC[id].h,id==='ukwial'?'rafa':'staw',0,1);}
   else src=decSprite(id);
   const c=document.createElement('canvas');c.width=src.width*scale;c.height=src.height*scale;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,0,0,c.width,c.height);
@@ -435,15 +597,17 @@ let ents=[],bubbles=[],parts=[],snow=[],T=0,evT=45+Math.random()*45,ev=null,drag
 for(let i=0;i<60;i++)snow.push({x:Math.random()*320,y:Math.random()*SAND,v:2+Math.random()*4,a:.2+Math.random()*.5});
 
 function newTarget(e){
-  e.tx=6+Math.random()*(308-e.w);e.ty=14+Math.random()*(SAND-22-e.h);
-  e.spd=(e.sp.sh==='dlugi'?9:e.sp.sh==='meduza'?5:13)*(.6+Math.random()*.8);
+  e.tx=6+Math.random()*(308-e.w);
+  e.ty=e.sp.b?SAND-e.h+3+Math.random()*10:14+Math.random()*(SAND-22-e.h);
+  const sh=e.sp.sh;
+  e.spd=(e.sp.b?5:sh==='dlugi'||sh==='rekin'?9:sh==='meduza'||sh==='osmiornica'||sh==='konik'?5:13)*(.6+Math.random()*.8);
 }
 function syncEnts(){
   const fl=S.tanks[S.active].fish,ids=new Set(fl.map(f=>f.u));
   ents=ents.filter(e=>ids.has(e.f.u));
   for(const f of fl)if(!ents.find(e=>e.f.u===f.u)){
     const sp=SP[f.s],s=fishSprite(f.s,f.sh,0);
-    const e={f,sp,w:s.width,h:s.height,x:Math.random()*(300-s.width),y:20+Math.random()*100,dir:1,ph:Math.random()*9,hop:0};
+    const e={f,sp,w:s.width,h:s.height,x:Math.random()*(300-s.width),y:sp.b?SAND-s.height+5:20+Math.random()*100,dir:1,ph:Math.random()*9,hop:0};
     newTarget(e);ents.push(e);
   }
 }
@@ -492,7 +656,9 @@ function draw(){
   // dekoracje
   const dec=[...S.tanks[tid].decor].sort((a,b)=>a.y-b.y);
   for(const d of dec){
-    if(d.d==='roslina')drawPlant(ctx,Math.round(d.x),Math.round(d.y),th.plant,T,d.u.charCodeAt(0));
+    const D=DEC[d.d];
+    if(D.g){const s=decSprite(d.d);pixGlow(ctx,d.x+s.width/2,d.y-s.height*.7,s.height*1.1,D.g,.2*(.8+.2*Math.sin(T*1.5+d.x)))}
+    if(PROC[d.d])PROC[d.d].f(ctx,Math.round(d.x),Math.round(d.y),tid,T,d.u.charCodeAt(0));
     else{const s=decSprite(d.d);ctx.drawImage(s,Math.round(d.x),Math.round(d.y-s.height))}
     if(drag&&drag.d===d){const s=decSprite(d.d);ctx.strokeStyle='#ffffff80';ctx.strokeRect(Math.round(d.x)-1.5,Math.round(d.y-s.height)-1.5,s.width+3,s.height+3)}
   }
@@ -503,14 +669,12 @@ function draw(){
   // ryby
   for(const e of ents){
     const s=fishSprite(e.f.s,e.f.sh,e.dir<0?1:0);
-    let ox=Math.round(e.x),oy=Math.round(e.y+Math.sin(e.ph)*(e.sp.sh==='meduza'?2:1)-Math.sin(e.hop*Math.PI)*6);
+    let ox=Math.round(e.x),oy=Math.round(e.y+Math.sin(e.ph)*(e.sp.sh==='meduza'||e.sp.sh==='osmiornica'?2:e.sp.b?0:1)-Math.sin(e.hop*Math.PI)*6);
     if(e.sp.g){ // pikselowa poświata
       const cx=ox+e.w/2,cy=oy+e.h/2,R=Math.max(e.w,e.h)*.9,pul=.75+.25*Math.sin(T*2+e.ph);
-      ctx.fillStyle=e.f.sh?hue(e.sp.g,150):e.sp.g;
-      for(let y=-R;y<=R;y+=2)for(let x=-R;x<=R;x+=2){const dd=Math.hypot(x,y)/R;if(dd<1){ctx.globalAlpha=(1-dd)*.22*pul;ctx.fillRect(Math.round(cx+x),Math.round(cy+y),2,2)}}
-      ctx.globalAlpha=1;
+      pixGlow(ctx,cx,cy,R,e.f.sh?hue(e.sp.g,150):e.sp.g,.22*pul);
     }
-    if(e.sp.t==='otchlan'&&e.sp.r===3)ctx.globalAlpha=.65+.25*Math.sin(T*1.3+e.ph);
+    if(e.sp.ghost)ctx.globalAlpha=.65+.25*Math.sin(T*1.3+e.ph);
     if(e.sp.sh==='dlugi'){
       const sc=s.height/SHAPES.dlugi.length;
       for(let c=0;c<s.width;c+=sc){const off=Math.round(Math.sin(e.ph*1.3+c/sc*.45*e.dir)*1.5)*sc/ (sc>1?1:1);
@@ -561,7 +725,7 @@ cv.addEventListener('pointermove',e=>{
   let html='';
   if(f)html=`<b>${esc(f.f.n)}</b>${f.f.sh?' ✦':''} · <span class="r${f.sp.r}">${f.sp.name}</span> · +${fmt(fishInc(f.f))}/s`;
   else if(d)html=`<span class="r${DEC[d.d].r}">${DEC[d.d].name}</span> · +${Math.round(RAR[DEC[d.d].r].dec*100)}% dochodu`;
-  if(html){tip.innerHTML=html;tip.style.display='block';const r=cv.getBoundingClientRect();
+  if(html){tip.innerHTML=html;tip.style.display='block';const r=document.getElementById('tankWrap').getBoundingClientRect();
     tip.style.left=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-4)+'px';tip.style.top=(e.clientY-r.top+14)+'px'}
   else tip.style.display='none';
   cv.style.cursor=d?'grab':'pointer';
@@ -656,7 +820,7 @@ function drawModal(dt){
     const s=res.kind==='f'?fishSprite(res.id,res.sh,0):decSprite(res.id);
     const sc=s.width>26?2:3,w=s.width*sc,h=s.height*sc,rise=Math.min(1,M.ot*2.5);
     const y=Math.round(by-30-rise*(26)+Math.sin(M.ot*3)*2-h/2);
-    if(res.id==='roslina'){mg.save();mg.translate(60-18,y);mg.scale(3,3);drawPlant(mg,0,22,THEMES[M.tid].plant,M.ot,3);mg.restore()}
+    if(PROC[res.id]){mg.save();mg.translate(Math.round(60-w/2),y);mg.scale(sc,sc);PROC[res.id].f(mg,0,PROC[res.id].h,M.tid,M.ot,3);mg.restore()}
     else mg.drawImage(s,Math.round(60-w/2),y,w,h);
     if(res.sh&&Math.random()<.4){mg.fillStyle='#fff';mg.fillRect(Math.round(60-w/2+Math.random()*w),Math.round(y+Math.random()*h),1,1)}
   }else{ mg.fillStyle='#ffffff60';mg.font='bold 7px monospace';mg.textAlign='center';
@@ -706,10 +870,16 @@ function toast(m){const d=document.createElement('div');d.className='tst';d.text
 function fishImg(s,sh,sc=3){return`<img class="mini" src="${img('f',s,sh,sc)}">`}
 function decImg(d,sc=2){return`<img class="mini" src="${img('d',d,0,sc)}">`}
 
+let lastTabs='',lastFs='';
 function renderTanks(){
-  document.getElementById('tankTabs').innerHTML=TIDS.map(t=>{const T=S.tanks[t],K=TANKS[t];
+  const html=TIDS.map(t=>{const T=S.tanks[t],K=TANKS[t];
     if(T.un)return`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${K.name} · ${fmt(tankRate(t))}/s</button>`;
-    return`<button data-cost="${K.cost}" onclick="unlock('${t}')">🔒 ${K.name} · ${fmt(K.cost)}</button>`}).join('');
+    return`<button data-cost="${K.cost}" ${S.coins<K.cost?'disabled':''} onclick="unlock('${t}')">🔒 ${K.name} · ${fmt(K.cost)}</button>`}).join('');
+  if(html!==lastTabs){lastTabs=html;document.getElementById('tankTabs').innerHTML=html}
+  const fs=`<span class="coins"><span class="coin"></span><span id="fsCoins">${fmt(S.coins)}</span></span><span class="rate"><span id="fsRate">${fmt(totalRate())}</span>/s</span>`+
+    TIDS.filter(t=>S.tanks[t].un).map(t=>`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${TANKS[t].name}</button>`).join('')+
+    `<button onclick="toggleFs()">✕ WYJDŹ</button>`;
+  if(fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'')!==lastFs){lastFs=fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'');document.getElementById('fsHud').innerHTML=fs}
   const t=S.active,T=S.tanks[t];
   document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> (album +${Math.round(albumBonus(t)*100)}%) · <b>${fmt(tankRate(t))}</b>/s`;
 }
@@ -785,8 +955,18 @@ function updHud(){
   document.getElementById('coins').textContent=fmt(S.coins);
   document.getElementById('rate').textContent=fmt(totalRate());
   document.getElementById('clickv').textContent=fmt(clickVal());
+  const fc=document.getElementById('fsCoins');if(fc){fc.textContent=fmt(S.coins);document.getElementById('fsRate').textContent=fmt(totalRate())}
   updCosts();
 }
+function toggleFs(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>document.body.classList.toggle('fs'));
+  else document.body.classList.toggle('fs');
+}
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('fs',!!document.fullscreenElement);tip.style.display='none'});
+document.getElementById('fsBtn').onclick=toggleFs;
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+  if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&document.body.classList.contains('fs')&&!document.fullscreenElement)document.body.classList.remove('fs')});
 document.getElementById('muteBtn').onclick=e=>{S.mute=!S.mute;e.target.textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');save()};
 document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');
 document.getElementById('resetBtn').onclick=()=>{if(confirm('Na pewno zacząć od nowa? Stracisz wszystkie ryby.')){localStorage.removeItem(SAVE);S=fresh();ents=[];syncEnts();renderAll()}};
