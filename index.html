@@ -71,7 +71,7 @@ textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0
 #modal.hide{display:none}
 .box{background:var(--panel);padding:18px 22px;box-shadow:0 0 0 4px #000,0 0 0 8px #3a4570,0 0 0 12px #000;text-align:center;width:min(520px,94vw)}
 .box h2{margin:0 0 10px;font-size:18px;letter-spacing:1px}
-#mc{width:100%;image-rendering:pixelated;cursor:pointer;background:#0b0e18;box-shadow:0 0 0 2px #000}
+#mc{width:440px;max-width:100%;image-rendering:pixelated;cursor:pointer;background:#0b0e18;box-shadow:0 0 0 2px #000}
 #mText{min-height:66px;margin:10px 0}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:20;pointer-events:none}
 .tst{background:#000e;padding:8px 14px;box-shadow:0 0 0 2px #ffffff40;animation:fade 3.2s forwards}
@@ -105,7 +105,7 @@ a{color:#7fe0ff}
 </main>
 <div id="modal" class="hide"><div class="box">
   <h2 id="mTitle">Skrzynka</h2>
-  <canvas id="mc" width="120" height="84"></canvas>
+  <canvas id="mc" width="220" height="76"></canvas>
   <div id="mText"></div>
   <div id="mBtns"></div>
 </div></div>
@@ -123,8 +123,9 @@ const RAR=[
  {name:'Legendarna',col:'#ffb43a',inc:200,dec:.5,dsell:5000}];
 const TANKS={
  staw:{name:'Staw',mult:1,cost:0,cm:1},
- rafa:{name:'Rafa koralowa',mult:8,cost:5000,cm:20},
- otchlan:{name:'Otchłań',mult:60,cost:250000,cm:400}};
+ // cm (mnożnik cen) nie może rosnąć szybciej niż mult (mnożnik dochodu), inaczej dalsze zbiorniki się nie opłacają
+ rafa:{name:'Rafa koralowa',mult:10,cost:5000,cm:10},
+ otchlan:{name:'Otchłań',mult:100,cost:300000,cm:80}};
 const TIDS=['staw','rafa','otchlan'];
 const CRATES=[
  {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a'},
@@ -471,7 +472,7 @@ function tankRate(t){
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
-const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.5,otchlan:2.2},PASSIVE=1;
+const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.3,otchlan:1.6},PASSIVE=1;
 const growMax=f=>{const sp=SP[f.s];return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>20+10*(S.feedLvl||0);
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
@@ -508,14 +509,16 @@ function fmt(n){
 // ───────────────────────── dźwięk ─────────────────────────
 let AC=null;
 function beep(f,d=.08,type='square',v=.05,f2){
-  if(S.mute) return;
+  if(S.mute||!isFinite(f)||f<=0) return;
   try{AC=AC||new AudioContext();}catch(e){return}
   const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
   o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);
 }
-function fanfare(r){const n=[523,659,784,1047,1319,1568];for(let i=0;i<=r+1;i++)setTimeout(()=>beep(n[i],.14,'square',.05),i*90);}
+// r może dojść do 6 (legendarna + błysk), więc nuty muszą sięgać indeksu 7: wcześniej n[6]=undefined wywalało AudioParam
+const FAN=[523,659,784,1047,1319,1568,2093,2637];
+function fanfare(r){for(let i=0;i<=Math.min(r+1,FAN.length-1);i++)setTimeout(()=>beep(FAN[i],.14,'square',.05),i*90);}
 
 // ───────────────────────── sprite'y ─────────────────────────
 function hex2rgb(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]}
@@ -542,11 +545,17 @@ function build(tpl,pal,flip,sc){
   }
   return c;
 }
+function fishPal(s,sh){const sp=SP[s];if(!sh)return sp.p;const p={};for(const c in sp.p)p[c]=hue(sp.p[c],150);return p}
 function fishSprite(s,sh,flip){
   const k=s+sh+flip;if(SPR[k])return SPR[k];
-  const sp=SP[s];let p=sp.p;
-  if(sh){p={};for(const c in sp.p)p[c]=hue(sp.p[c],150);}
-  return SPR[k]=build(SHAPES[sp.sh],p,flip,sp.r===4?2:1);
+  const sp=SP[s];
+  return SPR[k]=build(SHAPES[sp.sh],fishPal(s,sh),flip,sp.r===4?2:1);
+}
+// sprite w skali 1 (także legendarne): do kart na pasku losowania
+function iconSprite(it){
+  if(it.kind==='d')return decSprite(it.id);
+  const k='i_'+it.id+it.sh;if(SPR[k])return SPR[k];
+  return SPR[k]=build(SHAPES[SP[it.id].sh],fishPal(it.id,it.sh),false,1);
 }
 const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,THEMES[tid].plant,t,seed)},
   ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,THEMES[tid].anem,t,seed)}};
@@ -800,6 +809,29 @@ function catchEvent(){
 // ───────────────────────── skrzynki ─────────────────────────
 function roll(w){let s=w.reduce((a,b)=>a+b),r=Math.random()*s;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0}
 let M=null;
+// pasek losowania jak w CS: karty przewijają się pod znacznikiem i zwalniają
+const MW=220,MH=76,STEP=40,CW=38,CH=50,SY=13,CX=110,SPIN=5.5,NSTRIP=46,WIN=40;
+function rollItem(tier,tid,r){
+  if(r==null)r=roll(CRATES[tier].w);
+  if(Math.random()<DECOR_CH)return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
+  return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH?1:0};
+}
+// wynik trafia do zapisu od razu (żeby odświeżenie strony w trakcie animacji nie zjadło monet), pokazujemy go dopiero po zatrzymaniu
+function grant(res,tid){
+  const tank=S.tanks[tid];let extra='',isNew;
+  if(res.kind==='f'){
+    isNew=!S.album[res.id];
+    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
+    const a=S.album[res.id]||{n:0,sh:0};a.n++;if(res.sh)a.sh=1;S.album[res.id]=a;
+    extra=`<div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s</div>`;
+  }else{
+    isNew=!S.dalbum[res.id];
+    if(tank.decor.length>=MAXDEC){const v=decSell({d:res.id},tid);gain(v);extra=`<div>Brak miejsca na dekoracje, sprzedana za ${fmt(v)}</div>`}
+    else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
+    S.dalbum[res.id]=(S.dalbum[res.id]||0)+1;
+  }
+  return{isNew,extra};
+}
 function openCrate(tier,free){
   const tid=S.active,c=CRATES[tier],cost=c.cost*TANKS[tid].cm;
   if(!free){
@@ -807,81 +839,75 @@ function openCrate(tier,free){
     if(S.tanks[tid].fish.length>=cap(tid)){toast('Akwarium pełne: sprzedaj albo wyślij rybę, albo kup większy zbiornik.');return}
     S.coins-=cost;
   }
-  const r=roll(c.w);let res;
-  if(Math.random()<DECOR_CH){res={kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r}}
-  else res={kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH?1:0};
-  M={tier,tid,res,clicks:0,shake:0,open:false,ot:0};
+  const res=rollItem(tier,tid),strip=[];
+  for(let i=0;i<NSTRIP;i++)strip.push(i===WIN?res:rollItem(tier,tid));
+  // „prawie!”: czasem tuż obok wygranej ląduje najrzadsza rzecz ze skrzynki
+  const top=c.w.reduce((a,v,i)=>v?i:a,0);
+  if(top>res.r&&Math.random()<.6)strip[WIN+(Math.random()<.5?1:-1)]=rollItem(tier,tid,top);
+  const g=grant(res,tid);save();
+  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,isNew:g.isNew,extra:g.extra,
+    off0:3*STEP,off1:WIN*STEP+CW/2+(Math.random()-.5)*30};
   document.getElementById('modal').classList.remove('hide');
   document.getElementById('mTitle').textContent=c.name+' · '+TANKS[tid].name;
   document.getElementById('mBtns').innerHTML='';
-  if(S.fast){M.clicks=2;clickChest()}else setMText();
+  document.getElementById('mText').innerHTML=`<div style="font-size:16px">Losowanie…</div><div class="small">kliknij pasek, aby pominąć</div>`;
   beep(200,.1,'triangle',.06);
+  if(S.fast)reveal();
 }
-function setMText(){document.getElementById('mText').innerHTML=`<div style="font-size:16px">Kliknij skrzynkę! <b>${M.clicks}/3</b></div><div class="small">ryba lub dekoracja, z odrobiną szczęścia błyszcząca</div>`}
-function clickChest(){
-  if(!M||M.open)return;
-  M.clicks++;M.shake=.3;beep(160+M.clicks*70,.09,'square',.06);
-  if(M.clicks<3){setMText();return}
-  M.open=true;M.ot=0;
-  const res=M.res,tank=S.tanks[M.tid];let extra='';let isNew=false;
-  if(res.kind==='f'){
-    isNew=!S.album[res.id];
-    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
-    const a=S.album[res.id]||{n:0,sh:0};a.n++;if(res.sh)a.sh=1;S.album[res.id]=a;syncEnts();
-    extra=`<div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s</div>`;
-  }else{
-    isNew=!S.dalbum[res.id];
-    if(tank.decor.length>=MAXDEC){const v=decSell({d:res.id},M.tid);gain(v);extra=`<div>Brak miejsca na dekoracje, sprzedana za ${fmt(v)}</div>`}
-    else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
-    S.dalbum[res.id]=(S.dalbum[res.id]||0)+1;
-  }
-  const nm=res.kind==='f'?SP[res.id].name:DEC[res.id].name;
+function reveal(){
+  if(!M||M.done)return;
+  M.done=true;M.t=SPIN;M.ot=0;
+  const res=M.res,nm=res.kind==='f'?SP[res.id].name:DEC[res.id].name;
+  if(M.tid===S.active)syncEnts();
   document.getElementById('mText').innerHTML=`<div class="r${res.r}" style="font-size:13px;letter-spacing:2px">${RAR[res.r].name.toUpperCase()}${res.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}</div>
-    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}${isNew?' <span style="color:#fff;font-size:12px">NOWOŚĆ!</span>':''}</div>${extra}
+    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}${M.isNew?' <span style="color:#fff;font-size:12px">NOWOŚĆ!</span>':''}</div>${M.extra}
     <div class="small">${res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
   const cost=CRATES[M.tier].cost*TANKS[M.tid].cm;
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button> <button onclick="again()" data-cost="${cost}">JESZCZE RAZ (${fmt(cost)})</button>`;
-  fanfare(res.r+(res.sh?2:0));save();renderAll();
+  fanfare(res.r+(res.sh?2:0));renderAll();
 }
 function again(){const t=M.tier;closeModal();openCrate(t)}
-function closeModal(){document.getElementById('modal').classList.add('hide');M=null}
-document.getElementById('mc').addEventListener('pointerdown',clickChest);
+function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
+mc.addEventListener('pointerdown',()=>{if(M&&!M.done)reveal()});
+function drawCard(it,x,y,t){
+  const col=RAR[it.r].col,mid=y+Math.floor(CH*.45);
+  mg.fillStyle='#000';mg.fillRect(x-1,y-1,CW+2,CH+2);
+  mg.fillStyle='#252b44';mg.fillRect(x,y,CW,CH);
+  mg.globalAlpha=.22;mg.fillStyle=col;mg.fillRect(x,mid,CW,y+CH-mid);mg.globalAlpha=1;
+  mg.fillStyle='rgba(255,255,255,.12)';mg.fillRect(x,y,CW,1);
+  mg.fillStyle=col;mg.fillRect(x,y+CH-3,CW,3);
+  const s=iconSprite(it),sc=Math.max(1,Math.floor(Math.min((CW-4)/s.width,(CH-9)/s.height)));
+  const w=s.width*sc,h=s.height*sc,sx=x+((CW-w)>>1),sy=y+((CH-3-h)>>1);
+  if(PROC[it.id]){mg.save();mg.translate(sx,sy);mg.scale(sc,sc);PROC[it.id].f(mg,0,PROC[it.id].h,M.tid,t,3);mg.restore()}
+  else mg.drawImage(s,sx,sy,w,h);
+  if(it.sh){mg.fillStyle='#fff';for(const[a,b]of[[x+4,y+4],[x+CW-5,y+CH-9]]){mg.fillRect(a,b-1,1,3);mg.fillRect(a-1,b,3,1)}}
+}
 function drawModal(dt){
-  const c=CRATES[M.tier];M.shake=Math.max(0,M.shake-dt);if(M.open)M.ot+=dt;
-  mg.fillStyle='#0b0e18';mg.fillRect(0,0,120,84);
-  const res=M.res,rc=RAR[res.r].col;
-  if(M.open){ // promienie
-    const cx=60,cy=36,a=Math.min(1,M.ot*2);
-    for(let k=0;k<12;k++){const an=k/12*Math.PI*2,an2=an+.14,L=80;
-      mg.globalAlpha=a*(.18+.1*Math.sin(M.ot*4+k));mg.fillStyle=k%2?rc:'#ffffff';
-      mg.beginPath();mg.moveTo(cx,cy);mg.lineTo(cx+Math.cos(an)*L,cy+Math.sin(an)*L);mg.lineTo(cx+Math.cos(an2)*L,cy+Math.sin(an2)*L);mg.fill()}
-    mg.globalAlpha=1;
-  }
-  const sx=M.shake>0?Math.round(Math.sin(M.shake*80)*2):0,x0=38+sx,by=80;
-  const lift=M.open?Math.min(1,M.ot*4)*12:0;
-  // korpus
-  mg.fillStyle='#000';mg.fillRect(x0-1,by-25,46,26);
-  mg.fillStyle=c.col;mg.fillRect(x0,by-24,44,24);
-  mg.fillStyle=c.col2;for(let y=by-18;y<by;y+=6)mg.fillRect(x0,y,44,1);
-  mg.fillStyle=c.band;mg.fillRect(x0+4,by-24,3,24);mg.fillRect(x0+37,by-24,3,24);
-  if(M.open){mg.fillStyle=rc;mg.globalAlpha=.6;mg.fillRect(x0+1,by-26-lift,42,lift+2);mg.globalAlpha=1}
-  // wieko
-  const ly=by-37-lift;
-  mg.fillStyle='#000';mg.fillRect(x0+1,ly-1,42,2);mg.fillRect(x0-1,ly+1,46,12);
-  mg.fillStyle=c.col;mg.fillRect(x0+2,ly,40,2);mg.fillRect(x0,ly+2,44,10);
-  mg.fillStyle='rgba(255,255,255,.25)';mg.fillRect(x0+2,ly+2,40,1);
-  mg.fillStyle=c.band;mg.fillRect(x0+4,ly,3,12);mg.fillRect(x0+37,ly,3,12);
-  if(!M.open){mg.fillStyle='#000';mg.fillRect(x0+18,by-28,8,9);mg.fillStyle=c.band;mg.fillRect(x0+19,by-27,6,7);mg.fillStyle='#000';mg.fillRect(x0+21,by-25,2,3)}
-  if(M.open){
-    const s=res.kind==='f'?fishSprite(res.id,res.sh,0):decSprite(res.id);
-    const sc=s.width>26?2:3,w=s.width*sc,h=s.height*sc,rise=Math.min(1,M.ot*2.5);
-    const y=Math.round(by-30-rise*(26)+Math.sin(M.ot*3)*2-h/2);
-    if(PROC[res.id]){mg.save();mg.translate(Math.round(60-w/2),y);mg.scale(sc,sc);PROC[res.id].f(mg,0,PROC[res.id].h,M.tid,M.ot,3);mg.restore()}
-    else mg.drawImage(s,Math.round(60-w/2),y,w,h);
-    if(res.sh&&Math.random()<.4){mg.fillStyle='#fff';mg.fillRect(Math.round(60-w/2+Math.random()*w),Math.round(y+Math.random()*h),1,1)}
-  }else{ mg.fillStyle='#ffffff60';mg.font='bold 7px monospace';mg.textAlign='center';
-    if(Math.sin(T*5)>0)mg.fillText('kliknij!',60,14)}
+  const c=CRATES[M.tier];
+  if(!M.done){M.t+=dt;if(M.t>=SPIN)reveal()}else M.ot+=dt;
+  const p=Math.min(1,M.t/SPIN),off=M.off0+(M.off1-M.off0)*(1-(1-p)**4);
+  const idx=Math.floor(off/STEP);if(idx!==M.tick){if(M.tick>=0&&!M.done)beep(1300,.02,'square',.025);M.tick=idx}
+  mg.fillStyle='#0b0e18';mg.fillRect(0,0,MW,MH);
+  mg.fillStyle=c.col;mg.fillRect(0,0,MW,3);mg.fillRect(0,MH-3,MW,3);
+  mg.fillStyle=c.band;mg.fillRect(0,3,MW,1);mg.fillRect(0,MH-4,MW,1);
+  const card=i=>Math.round(CX-off+i*STEP);
+  for(let i=Math.max(0,Math.floor((off-CX)/STEP)-1);i<M.strip.length;i++){const x=card(i);if(x>MW)break;drawCard(M.strip[i],x,SY,0)}
+  // krawędzie przyciemnione jak w CS
+  for(let x=0;x<30;x+=2){mg.globalAlpha=(1-x/30)*.7;mg.fillStyle='#0b0e18';mg.fillRect(x,SY-1,2,CH+2);mg.fillRect(MW-x-2,SY-1,2,CH+2)}
+  mg.globalAlpha=1;
+  const rc=RAR[M.res.r].col;
+  if(M.done){
+    const a=Math.min(1,M.ot*3),x=card(WIN);
+    mg.globalAlpha=.6*a;mg.fillStyle='#0b0e18';mg.fillRect(0,4,MW,MH-8);mg.globalAlpha=1;
+    pixGlow(mg,x+CW/2,SY+CH/2,34,rc,.35*a*(.8+.2*Math.sin(M.ot*4)));
+    drawCard(M.res,x,SY,M.ot);
+    mg.globalAlpha=.6+.4*Math.sin(M.ot*5);mg.strokeStyle=rc;mg.strokeRect(x-1.5,SY-1.5,CW+3,CH+3);mg.globalAlpha=1;
+    if((M.res.r>=3||M.res.sh)&&Math.random()<.5){mg.fillStyle=Math.random()<.5?'#fff':rc;mg.fillRect(Math.round(x-6+Math.random()*(CW+12)),Math.round(SY-4+Math.random()*(CH+8)),1,1)}
+  }else{mg.fillStyle='#ffcc33';mg.fillRect(CX,SY-2,1,CH+4)}
+  // znacznik
+  mg.fillStyle=M.done?rc:'#ffcc33';
+  for(let k=0;k<3;k++){mg.fillRect(CX-3+k,SY-6+k,7-2*k,1);mg.fillRect(CX-3+k,SY+CH+5-k,7-2*k,1)}
 }
 
 // ───────────────────────── wymiana ─────────────────────────
@@ -987,7 +1013,7 @@ function renderPanel(){
     CRATES.forEach((c,i)=>{const cost=c.cost*K.cm,w=c.w,s=w.reduce((a,b)=>a+b);
       h+=`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b><div class="small">${w.map((v,j)=>v?`<span class="r${j}">${Math.round(v/s*100)}%</span>`:'').filter(Boolean).join(' ')}</div></div>
       <button class="ok" data-cost="${cost}" onclick="openCrate(${i})">${fmt(cost)}</button></div>`});
-    h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez klikania)</label></div>`;
+    h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
     h+=`<div class="card"><h3>ULEPSZENIA</h3>`;
     for(const u of UPG){const l=upLvl(u),cost=u.cost(l),mx=l>=u.max;
       h+=`<div class="item"><div class="grow"><b>${u.name}</b> <span class="small">poz. ${l}</span><div class="small">${u.desc}</div></div>
