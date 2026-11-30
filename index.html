@@ -37,6 +37,13 @@ body.fs #tankWrap{position:fixed;inset:0;border:0;box-shadow:none;display:flex;a
 body.fs #tank{width:min(100vw,calc(100vh*16/9));height:auto}
 body.fs #fsHud{display:flex}
 body.fs #fsBtn{display:none}
+#fcard{position:absolute;left:10px;bottom:10px;width:290px;background:#1b2033f0;padding:10px 12px;box-shadow:0 0 0 2px #000,0 0 0 4px #3a4570,0 0 0 6px #000;z-index:4;display:none}
+#fcard .x{position:absolute;right:6px;top:6px;padding:1px 6px;font-size:12px}
+#fcard .btns{margin-top:8px;flex-wrap:wrap}
+.xpbar{height:12px;background:#0b0e18;box-shadow:0 0 0 2px #000;margin:4px 0 2px;position:relative}
+.xpbar i{display:block;height:100%;background:#5fd36a;box-shadow:inset 0 -3px 0 #2f8a3c,inset 0 2px 0 #b0ffb8}
+.xpbar.full i{background:#ffcc33;box-shadow:inset 0 -3px 0 #c08a00,inset 0 2px 0 #fff3a0}
+.xpbar.s{height:6px;margin-top:4px}
 #tip{position:absolute;pointer-events:none;background:#000d;border:2px solid #ffffff40;padding:3px 7px;font-size:12px;display:none;white-space:nowrap;z-index:2}
 .tabs{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
 .tabs button.on{background:#6a7fd0}
@@ -86,7 +93,7 @@ a{color:#7fe0ff}
 </header>
 <main>
   <section>
-    <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div><button id="fsBtn" title="pełny ekran (F)">⛶ PEŁNY EKRAN</button><div id="fsHud"></div></div>
+    <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div><button id="fsBtn" title="pełny ekran (F)">⛶ PEŁNY EKRAN</button><div id="fsHud"></div><div id="fcard"></div></div>
     <div class="tabs" id="tankTabs"></div>
     <div id="tankInfo"></div>
     <p class="small">Klikaj w wodę po monety, w rybę po potrójne. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
@@ -434,7 +441,7 @@ function fresh(){
   const s={coins:40,total:0,clickLvl:0,goldLvl:0,filterLvl:0,active:'staw',fast:false,mute:false,
     tanks:{},album:{},dalbum:{},used:[],lastCode:'',last:Date.now()};
   for(const t of TIDS) s.tanks[t]={un:t==='staw',capLvl:0,fish:[],decor:[]};
-  s.tanks.staw.fish.push({u:uid(),s:'plotka',sh:0,n:pick(NAMES)});
+  s.tanks.staw.fish.push({u:uid(),s:'plotka',sh:0,n:pick(NAMES),xp:0});
   s.tanks.staw.decor.push({u:uid(),d:'roslina',x:40,y:162},{u:uid(),d:'kamien',x:250,y:166});
   s.album.plotka={n:1,sh:0}; s.dalbum.roslina=1; s.dalbum.kamien=1;
   return s;
@@ -442,6 +449,7 @@ function fresh(){
 let S;
 try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
 if(!S||!S.tanks) S=fresh();
+for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.xp==null)f.xp=GROW[SP[f.s]?SP[f.s].r:0];
 function save(){S.last=Date.now();localStorage.setItem(SAVE,JSON.stringify(S));}
 
 // ───────────────────────── ekonomia ─────────────────────────
@@ -463,7 +471,15 @@ function tankRate(t){
 }
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
-const fishSell=f=>Math.floor(fishInc(f)*25);
+const GROW=[120,300,600,1200,2400]; // sekundy do dorosłości wg rzadkości
+const growMax=f=>GROW[SP[f.s].r];
+const growth=f=>Math.min(1,(f.xp||0)/growMax(f));
+const STAGES=[[.25,'Narybek'],[.6,'Młoda'],[1,'Dorastająca']];
+const stage=f=>{const g=growth(f);if(g>=1)return'Dorosła';for(const[a,n]of STAGES)if(g<a)return n;return'Dorastająca'};
+const fishSellFull=f=>Math.floor(fishInc(f)*25);
+const fishSell=f=>Math.floor(fishSellFull(f)*(.25+.75*growth(f)));
+function timeLeft(f){const s=Math.ceil(growMax(f)-(f.xp||0));if(s<=0)return'';return s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`}
+function xpBar(f,small){const g=growth(f);return`<div class="xpbar${small?' s':''}${g>=1?' full':''}" data-xp="${f.u}"><i style="width:${(g*100).toFixed(1)}%"></i></div>`}
 const decSell=(d,t)=>RAR[DEC[d.d].r].dsell*TANKS[t].cm;
 
 const UPG=[
@@ -681,6 +697,9 @@ function draw(){
         ctx.drawImage(s,c,0,sc,s.height,ox+c,oy+off,sc,s.height)}
     }else ctx.drawImage(s,ox,oy);
     ctx.globalAlpha=1;
+    if(e.f.u===selU){ctx.fillStyle='#ffffffc0';const x0=ox-3,y0=oy-3,x1=ox+e.w+2,y1=oy+e.h+2;
+      for(const[x,y,dx,dy]of[[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]]){ctx.fillRect(x,y,1,1);ctx.fillRect(x+dx,y,1,1);ctx.fillRect(x,y+dy,1,1)}
+      const g=growth(e.f);if(g<1){ctx.fillStyle='#000';ctx.fillRect(ox,y0-4,e.w,3);ctx.fillStyle='#5fd36a';ctx.fillRect(ox,y0-3,Math.max(1,Math.round(e.w*g)),1)}}
   }
   // zdarzenie: bąbel ze skrzynką
   if(ev){const x=Math.round(ev.x+Math.sin(ev.ph*2)*4),y=Math.round(ev.y);
@@ -709,7 +728,7 @@ cv.addEventListener('pointerdown',e=>{
   const p=cpos(e);
   if(ev){const x=ev.x+Math.sin(ev.ph*2)*4;if(p.x>=x-4&&p.x<=x+16&&p.y>=ev.y-4&&p.y<=ev.y+16){catchEvent();return}}
   const f=hitFish(p);
-  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
+  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));const m=growMax(f.f);if((f.f.xp||0)<m){f.f.xp=Math.min(m,(f.f.xp||0)+m*.01);if(f.f.xp>=m)grownUp(f.f)}showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
   const d=hitDec(p);
   if(d){drag={d,ox:p.x-d.x,oy:p.y-d.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture(e.pointerId);return}
   waterClick(p);
@@ -769,7 +788,7 @@ function clickChest(){
   const res=M.res,tank=S.tanks[M.tid];let extra='';let isNew=false;
   if(res.kind==='f'){
     isNew=!S.album[res.id];
-    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES)};tank.fish.push(f);
+    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
     const a=S.album[res.id]||{n:0,sh:0};a.n++;if(res.sh)a.sh=1;S.album[res.id]=a;syncEnts();
     extra=`<div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s</div>`;
   }else{
@@ -830,7 +849,7 @@ function drawModal(dt){
 // ───────────────────────── wymiana ─────────────────────────
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36).padStart(4,'0').slice(-4)}
 function encode(f){
-  const p=JSON.stringify({v:1,s:f.s,h:f.sh?1:0,n:f.n,u:f.u});
+  const p=JSON.stringify({v:1,s:f.s,h:f.sh?1:0,n:f.n,u:f.u,x:Math.floor(f.xp||0)});
   const b=btoa(unescape(encodeURIComponent(p))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return'AKW-'+b+'-'+hsh(b+'|akw');
 }
@@ -846,7 +865,7 @@ function decode(code){
 function sendFish(u){
   const tank=S.tanks[S.active],f=tank.fish.find(x=>x.u===u);if(!f)return;
   if(!confirm(`Wysłać ${f.n} (${SP[f.s].name})? Ryba zniknie z twojego akwarium, a dostaniesz kod do przekazania innemu graczowi.`))return;
-  tank.fish=tank.fish.filter(x=>x.u!==u);S.used.push(u);S.lastCode=encode(f);syncEnts();save();
+  tank.fish=tank.fish.filter(x=>x.u!==u);S.used.push(u);if(selU===u)closeCard();S.lastCode=encode(f);syncEnts();save();
   tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);
 }
 function importFish(){
@@ -856,7 +875,7 @@ function importFish(){
   const t=SP[o.s].t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
   if(S.tanks[t].fish.length>=cap(t)){toast(`${TANKS[t].name} jest pełny.`);return}
-  const f={u:o.u,s:o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20)};
+  const f={u:o.u,s:o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:Math.max(0,Math.min(GROW[SP[o.s].r],+o.x||0))};
   S.tanks[t].fish.push(f);S.used.push(o.u);
   const a=S.album[o.s]||{n:0,sh:0};a.n++;if(f.sh)a.sh=1;S.album[o.s]=a;
   ta.value='';if(S.active===t)syncEnts();save();renderAll();
@@ -864,7 +883,40 @@ function importFish(){
 }
 
 // ───────────────────────── interfejs ─────────────────────────
-let tab='sklep';
+let tab='sklep',selU=null;
+function growAll(dt,quiet){for(const t of TIDS)if(S.tanks[t].un)for(const f of S.tanks[t].fish){const m=growMax(f);
+  if((f.xp||0)<m){f.xp=Math.min(m,(f.xp||0)+dt);if(f.xp>=m&&t===S.active&&!quiet)grownUp(f)}}}
+function grownUp(f){const e=ents.find(x=>x.f.u===f.u);if(e){burst(e.x+e.w/2,e.y+e.h/2,'#ffcc33',14);pop(e.x+e.w/2,e.y-2,'DOROSŁA!','#ffe080')}
+  toast(`${f.n} (${SP[f.s].name}) dorosła! Pełna cena: ${fmt(fishSellFull(f))}`);beep(990,.12,'triangle',.05,1480)}
+function findFish(u){for(const t of TIDS){const f=S.tanks[t].fish.find(x=>x.u===u);if(f)return f}return null}
+function showCard(u){selU=u;renderCard()}
+function closeCard(){selU=null;document.getElementById('fcard').style.display='none'}
+function renderCard(){
+  const el=document.getElementById('fcard'),f=selU&&S.tanks[S.active].fish.find(x=>x.u===selU);
+  if(!f){closeCard();return}
+  const sp=SP[f.s];
+  el.innerHTML=`<button class="x" onclick="closeCard()">✕</button>
+  <div class="row">${fishImg(f.s,f.sh,sp.r===4?2:3)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}
+  <div class="small"><span class="r${sp.r}">${sp.name} · ${RAR[sp.r].name}</span></div></div></div>
+  <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> <span id="fcLeft">${timeLeft(f)?'· jeszcze '+timeLeft(f):''}</span></div>
+  ${xpBar(f)}
+  <div class="small">Dochód: <b style="color:var(--ink)">+${fmt(fishInc(f))}/s</b>${f.sh?' (błyszcząca ×3)':''}</div>
+  <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}</div>
+  <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
+  <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button></div>
+  <div class="small" style="margin-top:6px">Klikanie w rybę przyspiesza wzrost.</div>`;
+  el.style.display='block';
+}
+function updGrowthUI(){
+  document.querySelectorAll('[data-xp]').forEach(b=>{const f=findFish(b.dataset.xp);if(!f)return;const g=growth(f);
+    b.firstChild.style.width=(g*100).toFixed(1)+'%';b.classList.toggle('full',g>=1)});
+  document.querySelectorAll('[data-sell]').forEach(b=>{const f=findFish(b.dataset.sell);if(f)b.textContent=fmt(fishSell(f))});
+  const f=selU&&findFish(selU);if(!f)return;
+  document.getElementById('fcStage').textContent=stage(f);
+  document.getElementById('fcPct').textContent=Math.floor(growth(f)*100)+'%';
+  const tl=timeLeft(f);document.getElementById('fcLeft').textContent=tl?'· jeszcze '+tl:'';
+  document.getElementById('fcSell').textContent=fmt(fishSell(f));
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const d=document.createElement('div');d.className='tst';d.textContent=m;document.getElementById('toast').appendChild(d);setTimeout(()=>d.remove(),3300)}
 function fishImg(s,sh,sc=3){return`<img class="mini" src="${img('f',s,sh,sc)}">`}
@@ -883,7 +935,7 @@ function renderTanks(){
   const t=S.active,T=S.tanks[t];
   document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> (album +${Math.round(albumBonus(t)*100)}%) · <b>${fmt(tankRate(t))}</b>/s`;
 }
-function setTank(t){S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
+function setTank(t){closeCard();S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
 function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.tanks[t].un=true;
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
@@ -907,8 +959,8 @@ function renderPanel(){
     if(!T.fish.length)h+=`<div class="small">Pusto. Kup skrzynkę w sklepie!</div>`;
     for(const f of [...T.fish].sort((a,b)=>SP[b.s].r-SP[a.s].r)){const sp=SP[f.s];
       h+=`<div class="item">${fishImg(f.s,f.sh,sp.r===4?2:3)}<div class="grow"><b style="cursor:pointer" title="zmień imię" onclick="rename('${f.u}')">${esc(f.n)} ✎</b>${f.sh?' <span style="color:#fff">✦</span>':''}
-      <div class="small"><span class="r${sp.r}">${sp.name}</span> · +${fmt(fishInc(f))}/s</div></div>
-      <div class="btns"><button onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
+      <div class="small"><span class="r${sp.r}">${sp.name}</span> · +${fmt(fishInc(f))}/s · ${stage(f)}</div>${xpBar(f,1)}</div>
+      <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
   }else if(tab==='dekor'){
     h+=`<div class="card"><h3>DEKORACJE · ${K.name.toUpperCase()} (${T.decor.length}/${MAXDEC})</h3><div class="small" style="margin-bottom:6px">Przeciągaj je w akwarium myszą.</div><div class="list">`;
@@ -944,18 +996,19 @@ function buyUp(id){
   beep(700,.08,'square',.05,1100);save();renderAll();
 }
 function sellFish(u){const T=S.tanks[S.active],f=T.fish.find(x=>x.u===u);if(!f)return;
-  if((SP[f.s].r>=2||f.sh)&&!confirm(`Sprzedać ${f.n} (${SP[f.s].name}) za ${fmt(fishSell(f))}?`))return;
-  gain(fishSell(f));T.fish=T.fish.filter(x=>x.u!==u);syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
+  const young=growth(f)<1?`\n${f.n} jeszcze nie dorosła: dostaniesz ${fmt(fishSell(f))} zamiast ${fmt(fishSellFull(f))}.`:'';
+  if((SP[f.s].r>=2||f.sh||young)&&!confirm(`Sprzedać ${f.n} (${SP[f.s].name}) za ${fmt(fishSell(f))}?${young}`))return;
+  gain(fishSell(f));T.fish=T.fish.filter(x=>x.u!==u);if(selU===u)closeCard();syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
-function rename(u){const f=S.tanks[S.active].fish.find(x=>x.u===u);if(!f)return;const n=prompt('Nowe imię:',f.n);if(n&&n.trim()){f.n=n.trim().slice(0,20);save();renderPanel()}}
+function rename(u){const f=S.tanks[S.active].fish.find(x=>x.u===u);if(!f)return;const n=prompt('Nowe imię:',f.n);if(n&&n.trim()){f.n=n.trim().slice(0,20);save();renderPanel();if(selU===u)renderCard()}}
 function copyCode(){const t=document.getElementById('outc');t.select();navigator.clipboard?.writeText(t.value).then(()=>toast('Skopiowano!'),()=>document.execCommand('copy'))}
 function updCosts(){document.querySelectorAll('[data-cost]').forEach(b=>b.disabled=S.coins<+b.dataset.cost)}
 function updHud(){
   document.getElementById('coins').textContent=fmt(S.coins);
   document.getElementById('rate').textContent=fmt(totalRate());
   document.getElementById('clickv').textContent=fmt(clickVal());
-  const fc=document.getElementById('fsCoins');if(fc){fc.textContent=fmt(S.coins);document.getElementById('fsRate').textContent=fmt(totalRate())}
+  updGrowthUI();const fc=document.getElementById('fsCoins');if(fc){fc.textContent=fmt(S.coins);document.getElementById('fsRate').textContent=fmt(totalRate())}
   updCosts();
 }
 function toggleFs(){
@@ -973,12 +1026,12 @@ document.getElementById('resetBtn').onclick=()=>{if(confirm('Na pewno zacząć o
 
 // ───────────────────────── start ─────────────────────────
 {const off=Math.min((Date.now()-(S.last||Date.now()))/1000,8*3600),g=totalRate()*off*.5;
- if(g>=1){gain(g);setTimeout(()=>toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`),400)}}
+ growAll(off,1);if(g>=1){gain(g);setTimeout(()=>toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`),400)}}
 syncEnts();renderAll();updHud();
 let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
-  const r=totalRate();S.coins+=r*dt;S.total+=r*dt;
+  const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
   update(dt);draw();if(M)drawModal(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
   tabT+=dt;if(tabT>1){tabT=0;renderTanks()}
