@@ -438,7 +438,7 @@ const SAVE='pikselowe-akwarium-v1';
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function fresh(){
-  const s={coins:40,total:0,clickLvl:0,goldLvl:0,filterLvl:0,active:'staw',fast:false,mute:false,
+  const s={coins:40,total:0,clickLvl:0,goldLvl:0,filterLvl:0,feedLvl:0,xpv:2,active:'staw',fast:false,mute:false,
     tanks:{},album:{},dalbum:{},used:[],lastCode:'',last:Date.now()};
   for(const t of TIDS) s.tanks[t]={un:t==='staw',capLvl:0,fish:[],decor:[]};
   s.tanks.staw.fish.push({u:uid(),s:'plotka',sh:0,n:pick(NAMES),xp:0});
@@ -449,7 +449,6 @@ function fresh(){
 let S;
 try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
 if(!S||!S.tanks) S=fresh();
-for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.xp==null)f.xp=GROW[SP[f.s]?SP[f.s].r:0];
 function save(){S.last=Date.now();localStorage.setItem(SAVE,JSON.stringify(S));}
 
 // ───────────────────────── ekonomia ─────────────────────────
@@ -471,20 +470,30 @@ function tankRate(t){
 }
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
-const GROW=[120,300,600,1200,2400]; // sekundy do dorosłości wg rzadkości
-const growMax=f=>GROW[SP[f.s].r];
+// EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
+const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.5,otchlan:2.2},PASSIVE=1;
+const growMax=f=>{const sp=SP[f.s];return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
+const feedXp=()=>20+10*(S.feedLvl||0);
+function feed(f){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
+// migracja zapisów: stare EXP liczone w sekundach (120..2400) -> przelicz proporcjonalnie
+{const OLD=[120,300,600,1200,2400];if(S.feedLvl==null)S.feedLvl=0;
+ if(!S.xpv){for(const t in S.tanks)for(const f of S.tanks[t].fish){if(!SP[f.s])continue;
+   const g=f.xp==null?1:Math.min(1,f.xp/OLD[SP[f.s].r]);f.xp=g*growMax(f)}S.xpv=2}}
 const growth=f=>Math.min(1,(f.xp||0)/growMax(f));
 const STAGES=[[.25,'Narybek'],[.6,'Młoda'],[1,'Dorastająca']];
 const stage=f=>{const g=growth(f);if(g>=1)return'Dorosła';for(const[a,n]of STAGES)if(g<a)return n;return'Dorastająca'};
 const fishSellFull=f=>Math.floor(fishInc(f)*25);
 const fishSell=f=>Math.floor(fishSellFull(f)*(.25+.75*growth(f)));
-function timeLeft(f){const s=Math.ceil(growMax(f)-(f.xp||0));if(s<=0)return'';return s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`}
+function timeLeft(f){const left=growMax(f)-(f.xp||0);if(left<=0)return'';const s=Math.ceil(left/PASSIVE);
+  const t=s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`;
+  return`sama: ${t} · lub ${Math.ceil(left/feedXp())}× karmienie`}
 function xpBar(f,small){const g=growth(f);return`<div class="xpbar${small?' s':''}${g>=1?' full':''}" data-xp="${f.u}"><i style="width:${(g*100).toFixed(1)}%"></i></div>`}
 const decSell=(d,t)=>RAR[DEC[d.d].r].dsell*TANKS[t].cm;
 
 const UPG=[
  {id:'clickLvl',name:'Siła kliku',desc:'+1 do bazowej siły kliku',cost:l=>20*1.5**l,max:200},
  {id:'goldLvl',name:'Złoty pokarm',desc:'klik daje dodatkowo +2% dochodu na sekundę',cost:l=>300*2.1**l,max:30},
+ {id:'feedLvl',name:'Lepsza karma',desc:'+10 EXP za każde karmienie ryby (klik w rybę)',cost:l=>150*1.8**l,max:40},
  {id:'filterLvl',name:'Filtr wody',desc:'+10% do dochodu wszystkich akwariów',cost:l=>500*1.9**l,max:60},
  {id:'cap',name:'Większy zbiornik',desc:'+1 miejsce na rybę w tym akwarium',cost:l=>80*TANKS[S.active].cm*1.8**l,max:MAXCAP-4}];
 const upLvl=u=>u.id==='cap'?S.tanks[S.active].capLvl:S[u.id];
@@ -728,7 +737,7 @@ cv.addEventListener('pointerdown',e=>{
   const p=cpos(e);
   if(ev){const x=ev.x+Math.sin(ev.ph*2)*4;if(p.x>=x-4&&p.x<=x+16&&p.y>=ev.y-4&&p.y<=ev.y+16){catchEvent();return}}
   const f=hitFish(p);
-  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));const m=growMax(f.f);if((f.f.xp||0)<m){f.f.xp=Math.min(m,(f.f.xp||0)+m*.01);if(f.f.xp>=m)grownUp(f.f)}showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
+  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));const fx=feed(f.f);if(fx){pop(f.x+f.w/2,f.y+f.h+8,'+'+Math.round(fx)+' EXP','#7cf08a');for(let i=0;i<5;i++)parts.push({x:f.x+f.w/2+(Math.random()-.5)*8,y:f.y-6,vx:(Math.random()-.5)*6,vy:2+Math.random()*4,life:.8,col:'#b07a3a'})}showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
   const d=hitDec(p);
   if(d){drag={d,ox:p.x-d.x,oy:p.y-d.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture(e.pointerId);return}
   waterClick(p);
@@ -875,7 +884,7 @@ function importFish(){
   const t=SP[o.s].t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
   if(S.tanks[t].fish.length>=cap(t)){toast(`${TANKS[t].name} jest pełny.`);return}
-  const f={u:o.u,s:o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:Math.max(0,Math.min(GROW[SP[o.s].r],+o.x||0))};
+  const f={u:o.u,s:o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};f.xp=Math.max(0,Math.min(growMax(f),+o.x||0));
   S.tanks[t].fish.push(f);S.used.push(o.u);
   const a=S.album[o.s]||{n:0,sh:0};a.n++;if(f.sh)a.sh=1;S.album[o.s]=a;
   ta.value='';if(S.active===t)syncEnts();save();renderAll();
@@ -898,13 +907,14 @@ function renderCard(){
   el.innerHTML=`<button class="x" onclick="closeCard()">✕</button>
   <div class="row">${fishImg(f.s,f.sh,sp.r===4?2:3)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}
   <div class="small"><span class="r${sp.r}">${sp.name} · ${RAR[sp.r].name}</span></div></div></div>
-  <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> <span id="fcLeft">${timeLeft(f)?'· jeszcze '+timeLeft(f):''}</span></div>
+  <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> · EXP <span id="fcXp">${Math.floor(f.xp||0)}/${growMax(f)}</span></div>
   ${xpBar(f)}
+  <div class="small" id="fcLeft">${timeLeft(f)}</div>
   <div class="small">Dochód: <b style="color:var(--ink)">+${fmt(fishInc(f))}/s</b>${f.sh?' (błyszcząca ×3)':''}</div>
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}</div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
   <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button></div>
-  <div class="small" style="margin-top:6px">Klikanie w rybę przyspiesza wzrost.</div>`;
+  <div class="small" style="margin-top:6px">Karmienie (klik w rybę): <b id="fcFeed" style="color:#7cf08a">+${feedXp()} EXP</b> · samo z siebie: +${PASSIVE} EXP/s</div>`;
   el.style.display='block';
 }
 function updGrowthUI(){
@@ -914,7 +924,7 @@ function updGrowthUI(){
   const f=selU&&findFish(selU);if(!f)return;
   document.getElementById('fcStage').textContent=stage(f);
   document.getElementById('fcPct').textContent=Math.floor(growth(f)*100)+'%';
-  const tl=timeLeft(f);document.getElementById('fcLeft').textContent=tl?'· jeszcze '+tl:'';
+  document.getElementById('fcLeft').textContent=timeLeft(f);document.getElementById('fcXp').textContent=Math.floor(f.xp||0)+'/'+growMax(f);document.getElementById('fcFeed').textContent='+'+feedXp()+' EXP';
   document.getElementById('fcSell').textContent=fmt(fishSell(f));
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
