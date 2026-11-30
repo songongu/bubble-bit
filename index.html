@@ -96,7 +96,7 @@ a{color:#7fe0ff}
     <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div><button id="fsBtn" title="pełny ekran (F)">⛶ PEŁNY EKRAN</button><div id="fsHud"></div><div id="fcard"></div></div>
     <div class="tabs" id="tankTabs"></div>
     <div id="tankInfo"></div>
-    <p class="small">Klikaj w wodę po monety, w rybę po potrójne. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
+    <p class="small">Klik w wodę daje monety i sypie karmę: rosnące ryby podpływają i ją zjadają (EXP). Klik w rybę daje potrójne monety i pokazuje jej kartę. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
   </section>
   <aside>
     <div class="tabs" id="panelTabs" style="margin-top:0"></div>
@@ -474,7 +474,7 @@ const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.
 const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.5,otchlan:2.2},PASSIVE=1;
 const growMax=f=>{const sp=SP[f.s];return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>20+10*(S.feedLvl||0);
-function feed(f){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
+function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
 // migracja zapisów: stare EXP liczone w sekundach (120..2400) -> przelicz proporcjonalnie
 {const OLD=[120,300,600,1200,2400];if(S.feedLvl==null)S.feedLvl=0;
  if(!S.xpv){for(const t in S.tanks)for(const f of S.tanks[t].fish){if(!SP[f.s])continue;
@@ -493,7 +493,7 @@ const decSell=(d,t)=>RAR[DEC[d.d].r].dsell*TANKS[t].cm;
 const UPG=[
  {id:'clickLvl',name:'Siła kliku',desc:'+1 do bazowej siły kliku',cost:l=>20*1.5**l,max:200},
  {id:'goldLvl',name:'Złoty pokarm',desc:'klik daje dodatkowo +2% dochodu na sekundę',cost:l=>300*2.1**l,max:30},
- {id:'feedLvl',name:'Lepsza karma',desc:'+10 EXP za każde karmienie ryby (klik w rybę)',cost:l=>150*1.8**l,max:40},
+ {id:'feedLvl',name:'Lepsza karma',desc:'+10 EXP z każdej porcji karmy',cost:l=>150*1.8**l,max:40},
  {id:'filterLvl',name:'Filtr wody',desc:'+10% do dochodu wszystkich akwariów',cost:l=>500*1.9**l,max:60},
  {id:'cap',name:'Większy zbiornik',desc:'+1 miejsce na rybę w tym akwarium',cost:l=>80*TANKS[S.active].cm*1.8**l,max:MAXCAP-4}];
 const upLvl=u=>u.id==='cap'?S.tanks[S.active].capLvl:S[u.id];
@@ -618,7 +618,7 @@ function makeBg(tid){
 
 // ───────────────────────── scena ─────────────────────────
 const cv=document.getElementById('tank'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
-let ents=[],bubbles=[],parts=[],snow=[],T=0,evT=45+Math.random()*45,ev=null,drag=null,hover=null;
+let food=[],ents=[],bubbles=[],parts=[],snow=[],T=0,evT=45+Math.random()*45,ev=null,drag=null,hover=null;
 for(let i=0;i<60;i++)snow.push({x:Math.random()*320,y:Math.random()*SAND,v:2+Math.random()*4,a:.2+Math.random()*.5});
 
 function newTarget(e){
@@ -637,13 +637,39 @@ function syncEnts(){
   }
 }
 function pop(x,y,txt,col='#ffcc33'){parts.push({x,y,vx:0,vy:-14,life:1.1,txt,col})}
+function dropFood(x,y,n=3){
+  for(let i=0;i<n&&food.length<60;i++)food.push({x:Math.max(2,Math.min(317,x+(Math.random()-.5)*10)),y:Math.max(6,y+(Math.random()-.5)*4),
+    vy:7+Math.random()*5,ph:Math.random()*6,floor:SAND+3+Math.random()*12,life:10,xp:feedXp()/n,c:Math.random()<.5?'#c08040':'#e0a060'});
+}
+function eat(e,k){
+  k.eaten=1;const v=feed(e.f,k.xp);e.hop=.5;
+  if(v){pop(e.x+e.w/2,e.y-2,'+'+Math.round(v)+' EXP','#7cf08a')}
+  for(let i=0;i<3;i++)parts.push({x:k.x,y:k.y,vx:(Math.random()-.5)*14,vy:-Math.random()*10,life:.4,col:k.c});
+  beep(300+Math.random()*80,.05,'triangle',.04,180);
+}
 function burst(x,y,col,n=8){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=10+Math.random()*25;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.4,col})}}
 
 function update(dt){
+  // karma: opada, leży chwilę na dnie i się rozpuszcza
+  for(const k of food){if(!k.ground){k.y+=k.vy*dt;k.x+=Math.sin(T*2+k.ph)*dt*3;if(k.y>=k.floor){k.y=k.floor;k.ground=1}}else k.life-=dt}
+  food=food.filter(k=>k.life>0&&!k.eaten);
   for(const e of ents){
+    // głodna ryba (jeszcze rośnie) płynie do najbliższej karmy
+    let tgt=null;
+    if(food.length&&growth(e.f)<1){let best=150;
+      for(const k of food){if(e.sp.b&&k.y<SAND-24)continue;
+        const mx=e.x+(k.x>e.x+e.w/2?e.w:0),dd=Math.hypot(k.x-mx,k.y-(e.y+e.h/2));if(dd<best){best=dd;tgt=k}}}
+    if(tgt){
+      const right=tgt.x>e.x+e.w/2,mouthX=e.x+(right?e.w-1:0),mouthY=e.y+e.h/2;
+      if(Math.hypot(tgt.x-mouthX,tgt.y-mouthY)<4){eat(e,tgt);e.chase=0;newTarget(e)}
+      else{const tx=right?tgt.x-e.w+1:tgt.x,ty=tgt.y-e.h/2,dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1,v=Math.max(22,e.spd*2.2);
+        e.x+=dx/d*v*dt;e.y+=dy/d*v*dt;e.dir=right?1:-1;e.chase=1}
+    }else{
+    if(e.chase){e.chase=0;newTarget(e)}
     const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);
     if(d<2||Math.random()<.002)newTarget(e);
     else{e.x+=dx/d*e.spd*dt;e.y+=dy/d*e.spd*dt*.6;if(Math.abs(dx)>1)e.dir=dx>0?1:-1}
+    }
     e.ph+=dt*(e.sp.sh==='meduza'?2:4);
     if(e.hop>0)e.hop=Math.max(0,e.hop-dt*2.5);
     if(e.f.sh&&Math.random()<dt*2)parts.push({x:e.x+Math.random()*e.w,y:e.y+Math.random()*e.h,vx:0,vy:-4,life:.6,col:'#ffffff',star:1});
@@ -687,6 +713,9 @@ function draw(){
     else{const s=decSprite(d.d);ctx.drawImage(s,Math.round(d.x),Math.round(d.y-s.height))}
     if(drag&&drag.d===d){const s=decSprite(d.d);ctx.strokeStyle='#ffffff80';ctx.strokeRect(Math.round(d.x)-1.5,Math.round(d.y-s.height)-1.5,s.width+3,s.height+3)}
   }
+  // karma
+  for(const k of food){ctx.globalAlpha=Math.min(1,k.life/2);ctx.fillStyle='#3a2210';ctx.fillRect(Math.round(k.x)-1,Math.round(k.y)-1,3,3);
+    ctx.fillStyle=k.c;ctx.fillRect(Math.round(k.x)-1,Math.round(k.y)-1,2,2);ctx.globalAlpha=1}
   // bąbelki
   for(const b of bubbles){const x=Math.round(b.x+Math.sin(b.ph)*1.2),y=Math.round(b.y);
     ctx.fillStyle='rgba(220,250,255,.75)';
@@ -737,12 +766,12 @@ cv.addEventListener('pointerdown',e=>{
   const p=cpos(e);
   if(ev){const x=ev.x+Math.sin(ev.ph*2)*4;if(p.x>=x-4&&p.x<=x+16&&p.y>=ev.y-4&&p.y<=ev.y+16){catchEvent();return}}
   const f=hitFish(p);
-  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));const fx=feed(f.f);if(fx){pop(f.x+f.w/2,f.y+f.h+8,'+'+Math.round(fx)+' EXP','#7cf08a');for(let i=0;i<5;i++)parts.push({x:f.x+f.w/2+(Math.random()-.5)*8,y:f.y-6,vx:(Math.random()-.5)*6,vy:2+Math.random()*4,life:.8,col:'#b07a3a'})}showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
+  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));if(growth(f.f)<1)dropFood(f.x+(f.dir>0?f.w+5:-5),f.y+f.h/2-4);showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
   const d=hitDec(p);
   if(d){drag={d,ox:p.x-d.x,oy:p.y-d.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture(e.pointerId);return}
   waterClick(p);
 });
-function waterClick(p){const v=clickVal();gain(v);pop(p.x,p.y-3,'+'+fmt(v));
+function waterClick(p){const v=clickVal();gain(v);pop(p.x,p.y-3,'+'+fmt(v));dropFood(p.x,p.y);
   for(let i=0;i<3;i++)bubbles.push({x:p.x+(Math.random()-.5)*6,y:p.y,r:Math.random()<.4?2:1,v:25+Math.random()*15,ph:Math.random()*6});
   beep(520+Math.random()*80,.05,'square',.035,700)}
 cv.addEventListener('pointermove',e=>{
@@ -914,7 +943,7 @@ function renderCard(){
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}</div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
   <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button></div>
-  <div class="small" style="margin-top:6px">Karmienie (klik w rybę): <b id="fcFeed" style="color:#7cf08a">+${feedXp()} EXP</b> · samo z siebie: +${PASSIVE} EXP/s</div>`;
+  <div class="small" style="margin-top:6px">Karma (klik w wodę lub rybę): <b id="fcFeed" style="color:#7cf08a">+${feedXp()} EXP</b> · samo z siebie: +${PASSIVE} EXP/s</div>`;
   el.style.display='block';
 }
 function updGrowthUI(){
@@ -945,7 +974,7 @@ function renderTanks(){
   const t=S.active,T=S.tanks[t];
   document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> (album +${Math.round(albumBonus(t)*100)}%) · <b>${fmt(tankRate(t))}</b>/s`;
 }
-function setTank(t){closeCard();S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
+function setTank(t){closeCard();food=[];S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
 function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.tanks[t].un=true;
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
