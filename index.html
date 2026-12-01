@@ -91,7 +91,7 @@ a{color:#7fe0ff}
 <body>
 <div id="err"></div>
 <header>
-  <h1>PIKSELOWE AKWARIUM</h1>
+  <h1 id="title" style="cursor:default;user-select:none">PIKSELOWE AKWARIUM</h1><span id="autoTag" title="autoklik karmienia: kliknij, aby wyłączyć" style="display:none;cursor:pointer;font-size:11px;color:#7cf08a;border:2px solid #2f7a3c;padding:0 4px">AUTO</span>
   <div class="coins"><span class="coin"></span><span id="coins">0</span></div>
   <div class="rate"><span id="rate">0</span>/s · klik: <span id="clickv">1</span></div>
   <div class="sp"></div>
@@ -1636,9 +1636,20 @@ cv.addEventListener('pointerdown',e=>{
   if(d){drag={d,ox:p.x-d.x,oy:p.y-d.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture(e.pointerId);return}
   waterClick(p);
 });
-function waterClick(p){const v=clickVal();gain(v);pop(p.x,p.y-3,'+'+fmt(v));dropFood(p.x,p.y);
-  for(let i=0;i<3;i++)bubbles.push({x:p.x+(Math.random()-.5)*6,y:p.y,r:Math.random()<.4?2:1,v:25+Math.random()*15,ph:Math.random()*6});
-  beep(520+Math.random()*80,.05,'square',.035,700)}
+function waterClick(p,quiet){const v=clickVal();gain(v);pop(p.x,p.y-3,'+'+fmt(v));dropFood(p.x,p.y);
+  for(let i=0;i<(quiet?1:3);i++)bubbles.push({x:p.x+(Math.random()-.5)*6,y:p.y,r:Math.random()<.4?2:1,v:25+Math.random()*15,ph:Math.random()*6});
+  if(!quiet)beep(520+Math.random()*80,.05,'square',.035,700)}
+// ── ukryty autoklik karmienia: 5× szybko w tytuł albo Shift+K ──
+const AUTO_CPS=5;let autoT=0,titleClicks=[];
+function setAuto(on){S.auto=!!on;document.getElementById('autoTag').style.display=S.auto?'inline-block':'none';save();
+  toast(S.auto?'Autoklik karmienia: WŁĄCZONY':'Autoklik karmienia: wyłączony');beep(S.auto?880:440,.08,'triangle',.05,S.auto?1320:220)}
+function autoClick(){
+  // klik obok rosnącej ryby (zje karmę), a gdy wszystkie dorosłe: w losowe miejsce w wodzie
+  const hungry=ents.filter(e=>growth(e.f)<1);let p;
+  if(hungry.length){const e=pick(hungry);p={x:Math.max(4,Math.min(316,e.x+e.w/2+(Math.random()-.5)*24)),y:Math.max(10,Math.min(SAND-4,e.y-6-Math.random()*10))}}
+  else p={x:10+Math.random()*300,y:12+Math.random()*(SAND-30)};
+  waterClick(p,true);
+}
 cv.addEventListener('pointermove',e=>{
   const p=cpos(e);
   if(drag){if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>2)drag.moved=true;
@@ -2197,9 +2208,14 @@ document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle
 document.getElementById('fsBtn').onclick=toggleFs;
 addEventListener('keydown',e=>{if(dlgCb){if(e.key==='Enter'){e.preventDefault();dlgClose(true)}else if(e.key==='Escape'){e.preventDefault();dlgClose(false)}return}
   if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+  if(e.shiftKey&&(e.key==='K'||e.key==='k')){setAuto(!S.auto);return}
   if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&document.body.classList.contains('fs')&&!document.fullscreenElement)document.body.classList.remove('fs')});
 document.getElementById('muteBtn').onclick=e=>{S.mute=!S.mute;e.target.textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');save()};
 document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');
+document.getElementById('title').addEventListener('click',()=>{const now=Date.now();titleClicks=titleClicks.filter(t=>now-t<2000);titleClicks.push(now);
+  if(titleClicks.length>=5){titleClicks=[];setAuto(!S.auto)}});
+document.getElementById('autoTag').onclick=()=>setAuto(false);
+if(S.auto)document.getElementById('autoTag').style.display='inline-block';
 document.getElementById('dlgOk').onclick=()=>dlgClose(true);
 document.getElementById('dlgNo').onclick=()=>dlgClose(false);
 document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')dlgClose(false)};
@@ -2213,6 +2229,7 @@ let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
+  if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
   update(dt);draw();if(M)(M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
   tabT+=dt;if(tabT>1){tabT=0;renderTanks()}
