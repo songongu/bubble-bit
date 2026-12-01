@@ -134,21 +134,21 @@ const TANKS={
  staw:{name:'Staw',mult:1,cost:0,cm:1},
  // cm (mnożnik cen) nie może rosnąć szybciej niż mult (mnożnik dochodu), inaczej dalsze zbiorniki się nie opłacają
  rafa:{name:'Rafa koralowa',mult:10,cost:5000,cm:10},
- otchlan:{name:'Otchłań',mult:100,cost:300000,cm:80},
+ otchlan:{name:'Otchłań',mult:100,cost:200000,cm:80},
  lod:{name:'Lodowe morze',mult:1000,cost:30000000,cm:700},
- wulkan:{name:'Wulkaniczne źródła',mult:10000,cost:3e9,cm:7000},
- kosmos:{name:'Kosmiczna rafa',mult:100000,cost:3e11,cm:70000},
- atlantyda:{name:'Zatopiona Atlantyda',mult:1e6,cost:3e13,cm:7e5},
- jaskinia:{name:'Kryształowa jaskinia',mult:1e7,cost:3e15,cm:7e6}};
+ wulkan:{name:'Wulkaniczne źródła',mult:10000,cost:7e8,cm:7000},
+ kosmos:{name:'Kosmiczna rafa',mult:100000,cost:1e10,cm:70000},
+ atlantyda:{name:'Zatopiona Atlantyda',mult:1e6,cost:2e11,cm:7e5},
+ jaskinia:{name:'Kryształowa jaskinia',mult:1e7,cost:3e12,cm:7e6}};
 const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia'];
 // kind: f = ryby i ozdoby, d = tylko ozdoby, e = ikra (z niej mutant), m = tajemnicza (może być pusta)
 // stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
 const CRATES=[
  {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a',kind:'f'},
- {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0',kind:'f',stock:{max:10,s:45}},
- {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2],col:'#7a2ad0',col2:'#40107a',band:'#ffd700',kind:'f',stock:{max:3,s:240},pity:10},
+ {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0',kind:'f'},
+ {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2],col:'#7a2ad0',col2:'#40107a',band:'#ffd700',kind:'f',pity:10},
  {name:'Skrzynia ozdób',cost:1500,w:[10,40,35,13,2],col:'#2a9a5a',col2:'#105a30',band:'#b0ffb0',kind:'d',spec:1,desc:'tylko ozdoby, lepsze niż w innych skrzynkach'},
- {name:'Skrzynia z ikrą',cost:2500,w:[25,35,28,10,2],col:'#d0608a',col2:'#7a2a48',band:'#ffd0e0',kind:'e',spec:1,stock:{max:2,s:600},desc:'ikra wybranego losowo gatunku: wykluje się z niej mutant'},
+ {name:'Skrzynia z ikrą',cost:2500,w:[25,35,28,10,2],col:'#d0608a',col2:'#7a2a48',band:'#ffd0e0',kind:'e',spec:1,desc:'ikra wybranego losowo gatunku: wykluje się z niej mutant'},
  {name:'Tajemnicza skrzynia',cost:900,w:[40,17,20,15,7.5,.5],col:'#303048',col2:'#15152a',band:'#a0f0ff',kind:'m',spec:1,desc:'40% szans, że pusta (zwrot połowy ceny), ale błyszczące ryby 4× częściej'}];
 // promocja: co 10 minut gry inna skrzynka (poza drewnianą) jest tańsza o 40%
 const PROMO_T=600,PROMO_K=.6,CRATE_EGG_MAX=4;
@@ -973,16 +973,28 @@ const fishIncFull=f=>{const sp=spOf(f);return(f.h?hybV(f):RAR[sp.r].inc)*TANKS[s
 // Rośnie liniowo przy kolejnych krzyżowaniach (wcześniej 1.5× sumy rosło wykładniczo i psuło grę).
 const childV=(A,B,up)=>{const a=fishIncFull(A),b=fishIncFull(B);return(Math.max(a,b)+.5*Math.min(a,b))/TANKS[spOf(A).t].mult*(up?HYB_UP:1)};
 const fishInc=f=>fishIncFull(f)*(.25+.75*growth(f));
-const incTxt=f=>`+${fmt(fishInc(f))}/s`+(growth(f)<1?` (dorosła: +${fmt(fishIncFull(f))}/s)`:'');
+const incTxt=f=>{const k=crowdK(f);return`+${fmt(fishInc(f)*k)}/s`+(k<1?` (tłok ×${k.toFixed(2)})`:'')+(growth(f)<1?` (dorosła: +${fmt(fishIncFull(f)*k)}/s)`:'')};
 function tankBonus(t){
   let b=0;
   for(const d of S.tanks[t].decor) b+=RAR[DEC[d.d].r].dec;
   return b;
 }
+// Różnorodność: każda kolejna ryba tego samego gatunku w akwarium zarabia ×0.8 poprzedniej („tłok”),
+// a każdy inny gatunek daje +3% dochodu całego akwarium. Krzyżówki i mutanty to osobne gatunki.
+const CROWD=.8,DIV=.03;
+const spKey=f=>f.h?(Array.isArray(f.h.mu)?'m:'+f.h.bs+':'+[...f.h.mu].sort().join():'h:'+f.h.name):f.s;
+function crowd(t){const g={};for(const f of S.tanks[t].fish)(g[spKey(f)]=g[spKey(f)]||[]).push(f);
+  const m=new Map();for(const k in g)g[k].sort((a,b)=>fishInc(b)-fishInc(a)).forEach((f,i)=>m.set(f.u,CROWD**i));
+  return{m,n:Object.keys(g).length}}
+const divBonus=t=>{const n=crowd(t).n;return DIV*Math.max(0,n-1)};
+const tankOf=f=>TIDS.find(t=>S.tanks[t].fish.includes(f));
+const crowdK=f=>{const t=tankOf(f);return t?crowd(t).m.get(f.u)??1:1};
+// dochód ryby z uwzględnieniem tłoku (bez premii akwarium: dekoracji, różnorodności, filtra)
+const fishIncEff=f=>fishInc(f)*crowdK(f);
 function tankRate(t){
   const T=S.tanks[t]; if(!T.un) return 0;
-  let r=0; for(const f of T.fish) r+=fishInc(f);
-  return r*(1+tankBonus(t))*(1+0.1*S.filterLvl);
+  const C=crowd(t);let r=0; for(const f of T.fish) r+=fishInc(f)*C.m.get(f.u);
+  return r*(1+tankBonus(t))*(1+DIV*Math.max(0,C.n-1))*(1+0.1*S.filterLvl);
 }
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
@@ -1806,6 +1818,8 @@ function rollItem(tier,tid,r){
   if(C.kind==='m'){if(r==null){const x=roll(C.w);if(x===0)return{kind:'c',id:'monety',r:0};r=x-1}
     return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH*4?1:0}}
   if(r==null)r=roll(C.w);
+  if(C.kind==='f'&&!(Math.random()<DECOR_CH))return{kind:'f',id:pick(crPool(tier,tid,r)),r,sh:Math.random()<SHINY_CH?1:0};
+  if(C.kind==='f')return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
   if(C.kind==='e')return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:0,egg:1};
   if(C.kind==='d'||Math.random()<DECOR_CH)return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
   return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH?1:0};
@@ -1820,12 +1834,23 @@ function grant(res,tid){
     const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
     extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`;
   }else{
-    if(tank.decor.length>=MAXDEC){const v=decSell({d:res.id},tid);gain(v);extra=`<div>Brak miejsca na dekoracje, sprzedana za ${fmt(v)}</div>`}
+    if(tank.decor.length>=MAXDEC){const r=toStore({u:uid(),d:res.id,z:1},tid);extra=r?`<div>Akwarium ma komplet dekoracji: <b style="color:#ffe07c">trafiła do magazynu</b> (zakładka Dekoracje)</div>`:`<div>Magazyn pełny, sprzedana za ${fmt(decSell({d:res.id},tid))}</div>`;
+      toast(r?`${DEC[res.id].name} → magazyn dekoracji`:`Magazyn pełny: ${DEC[res.id].name} sprzedana`)}
     else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
   }
   return{extra};
 }
 let M0tier=0;
+// Każdy gatunek ma swoją „domową” skrzynkę (drewniana / złota / królewska) i tylko z niej wypada.
+// Podział w obrębie akwarium i rzadkości, tylko między skrzynki, które daną rzadkość w ogóle losują.
+let HOME=null;
+function crateHome(){if(HOME)return HOME;HOME={};const g={};
+  for(const k in SP){const key=SP[k].t+'|'+SP[k].r;(g[key]=g[key]||[]).push(k)}
+  for(const key in g){const[t,r]=key.split('|'),ok=[0,1,2].filter(i=>CRATES[i].w[+r]>0),off=TIDS.indexOf(t)+ +r;
+    g[key].forEach((k,i)=>HOME[k]=ok[(i+off)%ok.length])}
+  return HOME}
+function crPool(tier,tid,r){const all=Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r),own=all.filter(k=>crateHome()[k]===tier);return own.length?own:all}
+const ownSpecies=(tier,tid)=>Object.keys(SP).filter(k=>SP[k].t===tid&&crateHome()[k]===tier);
 function openCrate(tier,free){
   const tid=S.active,c=CRATES[tier],cost=crateCost(tier,tid);
   if(!free){
@@ -1872,6 +1897,7 @@ function crateRow(c,i,t){
   const pct=(c.kind==='m'?[`<span style="color:#8a93b0">pusta ${+(w[0]/s*100).toFixed(1)}%</span>`,...w.slice(1).map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'')]:w.map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'')).filter(Boolean).join(' ');
   const info=[];
   if(c.stock)info.push(`<span data-stock="${i}">${stockTxt(i)}</span>`);
+  if(i<3){const own=ownSpecies(i,t);info.push(`<span title="${own.map(k=>SP[k].name).join(', ')}" style="text-decoration:underline dotted;cursor:help">${own.length} własnych gatunków</span>`)}
   if(c.pity)info.push(`gwarancja epickiej za ${c.pity-(S.pity||0)}`);
   if(c.desc)info.push(c.desc);
   return`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b>${S.promo===i?' <span style="color:#7cf08a;font-weight:bold">PROMOCJA −40%</span>':''}<div class="small">${pct}</div>${info.length?`<div class="small" style="color:#8a93b0">${info.join(' · ')}</div>`:''}</div>
@@ -1963,6 +1989,35 @@ function sendFish(u){
   tank.fish=tank.fish.filter(x=>x.u!==u);S.used.push(u);if(selU===u)closeCard();S.lastCode=encode(f);syncEnts();save();
   tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);});
 }
+// ── magazyn dekoracji: nadmiarowe ozdoby czekają tu, aż je wstawisz, zamienisz, sprzedasz albo wyślesz ──
+const STORE_MAX=60;
+const store=()=>S.store||(S.store=[]);
+function toStore(d,t){if(store().length>=STORE_MAX){gain(decSell(d,t));return false}store().push({u:d.u,d:d.d,z:d.z||1,t});return true}
+function placeAt(d,t){const s=decSprite(d.d),z=d.z||1;S.tanks[t].decor.push({u:d.u,d:d.d,z,x:Math.max(0,Math.min(320-s.width*z,20+Math.random()*260)),y:SAND+6+Math.random()*20})}
+function storeDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
+  if(store().length>=STORE_MAX){toast('Magazyn jest pełny.');return}
+  T.decor=T.decor.filter(x=>x!==d);store().push({u:d.u,d:d.d,z:decZ(d),t:S.active});beep(500,.06,'triangle',.04,350);save();renderAll()}
+function placeDec(u){const d=store().find(x=>x.u===u);if(!d)return;const T=S.tanks[S.active];
+  if(T.decor.length>=MAXDEC){ // zamiana z najsłabszą ozdobą akwarium
+    const w=[...T.decor].sort((a,b)=>DEC[a.d].r-DEC[b.d].r)[0];T.decor=T.decor.filter(x=>x!==w);store().push({u:w.u,d:w.d,z:decZ(w),t:S.active});
+    toast(`${DEC[w.d].name} → magazyn, ${DEC[d.d].name} → akwarium`)}
+  S.store=store().filter(x=>x!==d);placeAt(d,S.active);beep(700,.06,'triangle',.04,1000);save();renderAll()}
+function sellStored(u){const d=store().find(x=>x.u===u);if(!d)return;gain(decSell(d,d.t||S.active));S.store=store().filter(x=>x!==d);beep(900,.05,'square',.04);save();renderAll()}
+function sellStoredAll(){const n=store().length;if(!n)return;const v=store().reduce((a,d)=>a+decSell(d,d.t||S.active),0);
+  ask({title:'Sprzedać cały magazyn?',msg:`${n} dekoracji za ${fmt(v)} monet.`,ok:'SPRZEDAJ',bad:1},()=>{gain(v);S.store=[];save();renderAll();toast('Sprzedano: +'+fmt(v))})}
+function sendStored(u){const d=store().find(x=>x.u===u);if(!d)return;
+  ask({title:'Wysłać dekorację?',msg:`${DEC[d.d].name} zniknie z magazynu, a ty dostaniesz kod do przekazania innemu graczowi.`,ok:'WYŚLIJ'},()=>{
+    if(!store().includes(d))return;S.store=store().filter(x=>x!==d);S.used.push(d.u);S.lastCode=encodeDec(d);save();tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!')})}
+function storePanel(t){
+  const L=[...store()].sort((a,b)=>DEC[b.d].r-DEC[a.d].r),full=S.tanks[t].decor.length>=MAXDEC;
+  let h=`<div class="card"><h3>MAGAZYN DEKORACJI (${L.length}/${STORE_MAX})</h3><div class="small" style="margin-bottom:6px">Gdy akwarium ma komplet (${MAXDEC}), nowe dekoracje trafiają tutaj. ${full?'Akwarium jest pełne: <b>ZAMIEŃ</b> wstawia ozdobę w miejsce najsłabszej, a tamta trafia do magazynu.':'<b>WSTAW</b> przenosi ozdobę do otwartego akwarium.'} Przycisk ▼ przy ozdobie w akwarium odkłada ją do magazynu.</div>`;
+  if(!L.length)return h+`<div class="small">Pusto.</div></div>`;
+  h+=`<div class="list">`;
+  for(const d of L){const D=DEC[d.d];
+    h+=`<div class="item">${decImg(d.d)}<div class="grow"><b class="r${D.r}">${D.name}</b>${d.z>1?` <span class="small">×${d.z}</span>`:''}<div class="small">+${Math.round(RAR[D.r].dec*100)}% dochodu</div></div>
+    <div class="btns"><button class="ok" onclick="placeDec('${d.u}')">${full?'ZAMIEŃ':'WSTAW'}</button><button onclick="sellStored('${d.u}')">${fmt(decSell(d,d.t||t))}</button><button onclick="sendStored('${d.u}')">WYŚLIJ</button></div></div>`}
+  return h+`</div><div class="btns" style="margin-top:6px"><button class="bad" onclick="sellStoredAll()">SPRZEDAJ WSZYSTKO</button></div></div>`;
+}
 function sendDec(u){
   const tank=S.tanks[S.active],d=tank.decor.find(x=>x.u===u);if(!d)return;
   ask({title:'Wysłać dekorację?',msg:`${DEC[d.d].name} zniknie z twojego akwarium, a ty dostaniesz kod do przekazania innemu graczowi.`,ok:'WYŚLIJ'},()=>{
@@ -1978,7 +2033,8 @@ function importFish(){
   if(o.k==='d'){
     // dekoracja trafia do otwartego akwarium, a gdy jest pełne, do pierwszego z wolnym miejscem
     const t=[S.active,...TIDS].find(t=>S.tanks[t].un&&S.tanks[t].decor.length<MAXDEC);
-    if(!t){toast('Wszystkie akwaria mają komplet dekoracji: sprzedaj albo wyślij którąś.');return}
+    if(!t){const D=DEC[o.d];if(store().length>=STORE_MAX){toast('Wszystkie akwaria i magazyn są pełne: sprzedaj albo wyślij którąś dekorację.');return}
+      toStore({u:o.u,d:o.d,z:Math.max(1,Math.min(MAXZ,Math.round(+o.z||1)))},S.active);S.used.push(o.u);ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → magazyn`);fanfare(D.r);return}
     const D=DEC[o.d];const z=Math.max(1,Math.min(MAXZ,Math.round(+o.z||1)));S.tanks[t].decor.push({u:o.u,d:o.d,z,x:Math.min(320-decSprite(o.d).width*z,20+Math.random()*260),y:SAND+6+Math.random()*20});S.used.push(o.u);
     ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → ${TANKS[t].name}`);fanfare(D.r);return;
   }
@@ -2011,7 +2067,7 @@ function renderCard(){
   <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> · EXP <span id="fcXp">${Math.floor(f.xp||0)}/${growMax(f)}</span></div>
   ${xpBar(f)}
   <div class="small" id="fcLeft">${timeLeft(f)}</div>
-  <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishInc(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka)':''}</div>
+  <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishIncEff(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka)':''}</div>
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}${f.h?` · losowa ×${(f.h.pm||1).toFixed(2)}`:''}</div>
   <div class="small">Arena: <b style="color:var(--ink)" id="fcSt">${statTxt(fishStats(f))}</b></div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
@@ -2023,12 +2079,12 @@ function updGrowthUI(){
   document.querySelectorAll('[data-xp]').forEach(b=>{const f=findFish(b.dataset.xp);if(!f)return;const g=growth(f);
     b.firstChild.style.width=(g*100).toFixed(1)+'%';b.classList.toggle('full',g>=1)});
   document.querySelectorAll('[data-sell]').forEach(b=>{const f=findFish(b.dataset.sell);if(f)b.textContent=fmt(fishSell(f))});
-  document.querySelectorAll('[data-inc]').forEach(b=>{const f=findFish(b.dataset.inc);if(f)b.textContent='+'+fmt(fishInc(f))+'/s'});
+  document.querySelectorAll('[data-inc]').forEach(b=>{const f=findFish(b.dataset.inc);if(f)b.textContent='+'+fmt(fishIncEff(f))+'/s'+(crowdK(f)<1?' (tłok ×'+crowdK(f).toFixed(2)+')':'')});
   const f=selU&&findFish(selU);if(!f)return;
   document.getElementById('fcStage').textContent=stage(f);
   document.getElementById('fcPct').textContent=Math.floor(growth(f)*100)+'%';
   document.getElementById('fcLeft').textContent=timeLeft(f);document.getElementById('fcXp').textContent=Math.floor(f.xp||0)+'/'+growMax(f);document.getElementById('fcFeed').textContent='+'+feedXp()+' EXP';
-  document.getElementById('fcSell').textContent=fmt(fishSell(f));document.getElementById('fcSt').textContent=statTxt(fishStats(f));document.getElementById('fcInc').textContent='+'+fmt(fishInc(f))+'/s';
+  document.getElementById('fcSell').textContent=fmt(fishSell(f));document.getElementById('fcSt').textContent=statTxt(fishStats(f));document.getElementById('fcInc').textContent='+'+fmt(fishIncEff(f))+'/s';
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // okienko w grze zamiast confirm()/prompt() przeglądarki (te da się zablokować)
@@ -2065,18 +2121,18 @@ function renderTanks(){
     `<button onclick="toggleFs()">✕ WYJDŹ</button>`;
   if(fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'')!==lastFs){lastFs=fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'');document.getElementById('fsHud').innerHTML=fs}
   const t=S.active,T=S.tanks[t];
-  document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> · <b>${fmt(tankRate(t))}</b>/s`;
+  document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> · Gatunki <b title="każdy inny gatunek: +3% dochodu akwarium; kolejne ryby tego samego gatunku zarabiają ×0.8 poprzedniej">${crowd(t).n} (+${Math.round(divBonus(t)*100)}%)</b> · <b>${fmt(tankRate(t))}</b>/s`;
 }
 function setTank(t){closeCard();food=[];S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
 function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.tanks[t].un=true;
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔']];
   document.getElementById('panelTabs').innerHTML=tabs.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderPanel()">${n}</button>`).join('');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
-    h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3>`;
+    h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3><div class="small" style="margin-bottom:4px">Każda skrzynka ma <b>własne gatunki</b> (najedź na „własnych gatunków”). Różne gatunki w akwarium dają premię, a kolejne ryby tego samego gatunku zarabiają mniej.</div>`;
     CRATES.forEach((c,i)=>{if(i===3)h+=`<h3 style="margin-top:8px">SPECJALNE</h3>`;h+=crateRow(c,i,t)});
     h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
     h+=`<div class="card"><h3>ULEPSZENIA</h3>`;
@@ -2086,22 +2142,23 @@ function renderPanel(){
     h+=`</div>`;
   }else if(tab==='ryby'){
     if(eggs().some(e=>e.t===t))h+=eggPanel(t); // ikra na górze, gdy jest
-    h+=`<div class="card"><h3>RYBY · ${K.name.toUpperCase()} (${T.fish.length}/${cap(t)})</h3><div class="list">`;
+    {const C=crowd(t);h+=`<div class="card"><h3>RYBY · ${K.name.toUpperCase()} (${T.fish.length}/${cap(t)})</h3><div class="small" style="margin-bottom:4px">Gatunki: <b>${C.n}</b> → premia <b style="color:#7cf08a">+${Math.round(divBonus(t)*100)}%</b> (+3% za każdy inny gatunek). Każda kolejna ryba tego samego gatunku zarabia ×0.8 poprzedniej (tłok). Krzyżówki i mutanty liczą się jako osobne gatunki.</div><div class="list">`}
     if(!T.fish.length)h+=`<div class="small">Pusto. Kup skrzynkę w sklepie!</div>`;
     for(const f of [...T.fish].sort((a,b)=>spOf(b).r-spOf(a).r)){const sp=spOf(f);
       h+=`<div class="item">${fishImg(f)}<div class="grow"><b style="cursor:pointer" title="zmień imię" onclick="rename('${f.u}')">${esc(f.n)} ✎</b>${f.sh?' <span style="color:#fff">✦</span>':''}
-      <div class="small"><span class="r${sp.r}">${sp.name}</span> · <span data-inc="${f.u}">+${fmt(fishInc(f))}/s</span> · ${stage(f)}</div>${xpBar(f,1)}</div>
+      <div class="small"><span class="r${sp.r}">${sp.name}</span> · <span data-inc="${f.u}">+${fmt(fishIncEff(f))}/s${crowdK(f)<1?' (tłok ×'+crowdK(f).toFixed(2)+')':''}</span> · ${stage(f)}</div>${xpBar(f,1)}</div>
       <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
     if(!eggs().some(e=>e.t===t))h+=eggPanel(t);
   }else if(tab==='dekor'){
-    h+=`<div class="card"><h3>DEKORACJE · ${K.name.toUpperCase()} (${T.decor.length}/${MAXDEC})</h3><div class="small" style="margin-bottom:6px">Przeciągaj je w akwarium myszą. Rozmiar: przyciski − / + albo kółko myszy nad ozdobą.</div><div class="list">`;
+    h+=`<div class="card"><h3>DEKORACJE · ${K.name.toUpperCase()} (${T.decor.length}/${MAXDEC})${store().length?` · magazyn: ${store().length}`:''}</h3><div class="small" style="margin-bottom:6px">Przeciągaj je w akwarium myszą. Rozmiar: przyciski − / + albo kółko myszy nad ozdobą.</div><div class="list">`;
     if(!T.decor.length)h+=`<div class="small">Brak dekoracji. Wypadają ze skrzynek (20% szans).</div>`;
     for(const d of T.decor){const D=DEC[d.d];
       h+=`<div class="item">${decImg(d.d)}<div class="grow"><b class="r${D.r}">${D.name}</b><div class="small">+${Math.round(RAR[D.r].dec*100)}% dochodu</div>
       <div class="btns" style="margin-top:4px;align-items:center"><button onclick="decScale('${d.u}',-1)" ${decZ(d)<=1?'disabled':''}>−</button><span class="small" style="min-width:26px;text-align:center">×${decZ(d)}</span><button onclick="decScale('${d.u}',1)" ${decZ(d)>=MAXZ?'disabled':''}>+</button></div></div>
-      <div class="btns"><button onclick="sellDec('${d.u}')">${fmt(decSell(d,t))}</button><button class="ok" onclick="sendDec('${d.u}')">WYŚLIJ</button></div></div>`}
+      <div class="btns"><button title="odłóż do magazynu" onclick="storeDec('${d.u}')">▼</button><button onclick="sellDec('${d.u}')">${fmt(decSell(d,t))}</button><button class="ok" onclick="sendDec('${d.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
+    h+=storePanel(t);
   }else if(tab==='krzyz'){
     bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
     const sel=bsel.map(u=>T.fish.find(f=>f.u===u));
