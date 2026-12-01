@@ -425,6 +425,69 @@ const SP={
  czarnadz:{t:'kosmos',r:4,name:'Czarna dziura',sh:'kula',ghost:1,g:'#c06bff',p:{b:'#0a0410',l:'#2a0a4a',s:'#c06bff',f:'#ff9aff',e:'#ffffff'},d:'Wciąga karmę z całego akwarium. Grzecznie.'}};
 
 const DT={
+galazka:[
+"....o.....",
+"...oao..o.",
+".o..oa.oao",
+"oao..aoao.",
+".oa..aao..",
+"..oa.ao...",
+"...oaao...",
+"....oao...",
+"...ooooo.."],
+kaczka:[
+"....ooo....",
+"...oaaao...",
+"...oaeaoccc",
+"...oaaaoco.",
+"o..oaaao...",
+"oaooaaaaoo.",
+"oaaaaaaaaao",
+".oaaaaaaao.",
+"..ooooooo.."],
+domek:[
+"....ooooo....",
+"..ooaacaaoo..",
+".oaacaaaacao.",
+"oaaaaacaaaaao",
+"oacaaaaaaacao",
+"ooooooooooooo",
+"...oddddddo..",
+"...odeeoddo..",
+"...odeeoddo..",
+"...oddddddo..",
+"...oddoooddo.",
+"...oddoeoddo.",
+"...oddoeoddo.",
+"...ooooooooo."],
+piramida:[
+"..........o..........",
+".........oao.........",
+"........oaaco........",
+".......oaacaco.......",
+"......oaaaacaco......",
+".....oacaaaacaco.....",
+"....oaaaacaaaacao....",
+"...oaacaaaaacaaaco...",
+"..oaaaaacaaeeaaacao..",
+".oaacaaaaaaeeaaaaaco.",
+"ooooooooooooooooooooo"],
+tron:[
+"..o.o.o.o.o..",
+"..ododododo..",
+"..oaaaaaaao..",
+"..oacaeacao..",
+"..oaaaaaaao..",
+"..oacaaacao..",
+"..oaaaaaaao..",
+"ooaaaaaaaaaoo",
+"oaacccccccaao",
+"oaaaaaaaaaaao",
+"ooooaaaaaoooo",
+"...oaaaaao...",
+"..oaaaaaaao..",
+"..oaao.oaao..",
+"..oooo.oooo.."],
 kamyki:[
 "..oo......ooo..",
 ".oaao....oacco.",
@@ -648,7 +711,17 @@ const DEC={
  czaszka:{r:2,name:'Czaszka',p:{a:'#e8e0c8',c:'#a8a088',e:'#1a1410',o:'#4a4438'},d:'Spokojnie, plastikowa. Chyba.'},
  mostek:{r:2,name:'Mostek',p:{a:'#a0703a',c:'#6a4420',o:'#2a1a0a'},d:'Ryby pływają pod nim dla zasady.'},
  kolumna:{r:3,name:'Kolumna Atlantydy',p:{a:'#d8d0c0',c:'#a8a090',o:'#4a4638'},d:'Ktoś tu kiedyś miał piękny taras.'},
- portal:{r:4,name:'Portal głębin',d:'Wiruje. Nikt nie wie, dokąd prowadzi.'}};
+ portal:{r:4,name:'Portal głębin',d:'Wiruje. Nikt nie wie, dokąd prowadzi.'},
+ trawa:{r:0,name:'Trawa morska',d:'Faluje, jakby słuchała muzyki.'},
+ galazka:{r:0,name:'Gałązka',p:{a:'#8a6a4a',o:'#3a2a1a'},d:'Ktoś ją zgubił na spacerze.'},
+ kaczka:{r:1,name:'Gumowa kaczka',p:{a:'#ffd83a',c:'#ff8a1a',e:'#1a1a1a',o:'#8a6a0a'},d:'Miała pływać po powierzchni. Coś poszło nie tak.'},
+ napow:{r:1,name:'Kamień napowietrzający',d:'Robi bąbelki. Dużo bąbelków.'},
+ domek:{r:2,name:'Grzybowy domek',p:{a:'#d0302a',c:'#ffffff',d:'#f0e0c0',e:'#ffe080',o:'#3a1a10'},d:'W oknach zawsze pali się światło.'},
+ wiatrak:{r:2,name:'Podwodny wiatrak',d:'Kręci się od prądu. Wody, nie elektryczności.'},
+ piramida:{r:3,name:'Piramida',p:{a:'#e0c080',c:'#b8985a',e:'#1a1208',o:'#5a4420'},d:'W środku śpi faraon ryb.'},
+ tron:{r:3,name:'Tron Posejdona',p:{a:'#e0b030',c:'#2a5ab0',d:'#fff0a0',e:'#e02a3a',o:'#5a3a08'},d:'Wolny. Na razie.'},
+ jajo:{r:4,name:'Smocze jajo',d:'Coś w środku się rusza. I grzeje.'},
+ trojzab:{r:4,name:'Trójząb',d:'Kto go wyciągnie, zostanie królem mórz.'}};
 
 const NAMES=['Bulbul','Płetwuś','Kapitan','Fasolka','Zyzio','Bąbel','Szprotka','Gacek','Pan Łuska','Iskra','Kleks','Tofik','Pestka','Rysio','Bajtek','Kiwi','Gil','Okruszek','Piksel','Bit','Ziutek','Mela','Grażka','Kruszyna','Sznurek','Profesor','Bzyk','Lolek','Hela','Kropka'];
 
@@ -906,7 +979,8 @@ function iconSprite(it){
 const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,THEMES[tid].plant,t,seed)},
   ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,THEMES[tid].anem,t,seed)},
   lampion:{w:9,h:17,f:drawLampion},grzybki:{w:15,h:10,f:drawGrzybki},girlanda:{w:33,h:15,f:drawGirlanda},
-  neon:{w:20,h:15,f:drawNeon},sloj:{w:10,h:14,f:drawSloj},plazma:{w:14,h:18,f:drawPlazma},portal:{w:20,h:24,f:drawPortal}};
+  neon:{w:20,h:15,f:drawNeon},sloj:{w:10,h:14,f:drawSloj},plazma:{w:14,h:18,f:drawPlazma},portal:{w:20,h:24,f:drawPortal},
+  trawa:{w:14,h:20,f:drawTrawa},napow:{w:11,h:6,f:drawNapow},wiatrak:{w:17,h:24,f:drawWiatrak},jajo:{w:14,h:16,f:drawJajo},trojzab:{w:11,h:24,f:drawTrojzab}};
 // ───── ozdoby świetlne ─────
 const px=(g,col,x,y,w=1,h=1)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)};
 function drawLampion(g,x,by,tid,t,seed){
@@ -950,6 +1024,39 @@ function drawSloj(g,x,by,tid,t,seed){
   for(let k=0;k<4;k++){const ph=k*1.7+seed,on=Math.sin(t*3+ph*3)>-.3;
     const fx=x+2+Math.round(2.5+2.4*Math.sin(t*1.3+ph)),fy=by-3-Math.round(4+3.5*Math.sin(t*.9+ph*2));
     if(on){px(g,'#f8ff90',fx,fy);g.globalAlpha=.5;px(g,'#e8ff60',fx-1,fy);px(g,'#e8ff60',fx+1,fy);px(g,'#e8ff60',fx,fy-1);px(g,'#e8ff60',fx,fy+1);g.globalAlpha=1}}
+}
+function drawTrawa(g,x,by,tid,t,seed){
+  for(let k=0;k<6;k++){const h=10+((seed*3+k*7)%9),bx=x+1+k*2.4;
+    for(let i=0;i<h;i++){const sw=Math.sin(t*1.3+k*.9+i*.18)*i/6;px(g,i>h-3?'#9ae07a':k%2?'#3a8a4a':'#4aa05a',bx+sw,by-1-i,i<h-4?2:1,1)}}
+}
+function drawNapow(g,x,by,tid,t,seed){
+  px(g,'#2a2c32',x,by-5,11,5);px(g,'#5a5e68',x+1,by-5,9,4);px(g,'#7a7e88',x+1,by-5,9,1);
+  for(let i=0;i<4;i++)px(g,'#1a1c20',x+2+i*2,by-3,1,1);
+}
+function drawWiatrak(g,x,by,tid,t,seed){
+  const cx=x+8,cy=by-15;
+  px(g,'#3a2a1a',cx-1,cy,3,15);px(g,'#6a4a2a',cx,cy,1,15);px(g,'#2a1a0a',cx-3,by-2,7,2);
+  for(let k=0;k<4;k++){const a=t*1.2+k*Math.PI/2+seed;
+    for(let r=1;r<8;r++){const xx=cx+.5+Math.cos(a)*r,yy=cy+Math.sin(a)*r;px(g,r>5?'#f4f0e4':r>2?'#5a3a1a':'#3a2410',xx,yy,r>2?2:1,1)}}
+  px(g,'#ffd040',cx-1,cy-1,3,3);px(g,'#8a6a10',cx,cy,1,1);
+}
+function drawJajo(g,x,by,tid,t,seed){
+  const cx=x+7,cy=by-8,pul=.6+.4*Math.sin(t*2.2+seed);
+  pixGlow(g,cx,cy,16,'#ff6a2a',.25*pul+.08);
+  // gniazdo
+  for(let i=0;i<14;i++)px(g,i%2?'#6a4a2a':'#8a6a3a',x+i,by-2-(i%3===0?1:0),1,2);
+  // jajo
+  for(let y=-6;y<=5;y++)for(let i=-5;i<=5;i++){const d=(i*i)/25+(y*y)/(y<0?36:25);if(d<=1)px(g,d>.75?'#3a1010':y<-2&&i<-1?'#c05a3a':'#8a2a1a',cx+i,cy+y)}
+  // świecące pęknięcia
+  const cr=pul>.8?'#ffe080':'#ff8a3a';for(const[a,b]of[[-2,-4],[-1,-3],[-1,-2],[0,-1],[1,0],[0,1],[2,2],[3,-2],[2,-1]])px(g,cr,cx+a,cy+b);
+}
+function drawTrojzab(g,x,by,tid,t,seed){
+  const cx=x+5;pixGlow(g,cx,by-16,12,'#5ef0ff',.2+.08*Math.sin(t*3));
+  px(g,'#5a3a08',cx-1,by-14,3,14);px(g,'#e0b030',cx,by-14,1,14);
+  px(g,'#5a3a08',x+1,by-17,9,2);px(g,'#e0b030',x+1,by-17,9,1);
+  for(const dx of[1,5,9]){px(g,'#5a3a08',x+dx-.5,by-22,2,5);px(g,'#ffd860',x+dx,by-23,1,6);px(g,'#fff4c0',x+dx,by-24,1,1)}
+  if(Math.sin(t*5+seed)>.85)px(g,'#ffffff',x+(seed%3)*4+1,by-24);
+  px(g,'#a0703a',x+2,by-2,7,2);
 }
 function drawPortal(g,x,by,tid,t,seed){
   const cx=x+10,cy=by-12;
@@ -1120,6 +1227,7 @@ function update(dt){
   }
   if(Math.random()<dt*1.6)bubbles.push({x:299+Math.random()*3,y:SAND,r:Math.random()<.3?2:1,v:18+Math.random()*12,ph:Math.random()*6});
   for(const d of S.tanks[S.active].decor)if(d.d==='skrzynia'&&Math.random()<dt*.5)bubbles.push({x:d.x+7*decZ(d),y:d.y-8*decZ(d),r:1,v:14,ph:0});
+  for(const d of S.tanks[S.active].decor)if(d.d==='napow'&&Math.random()<dt*6)bubbles.push({x:d.x+(2+2*Math.floor(Math.random()*4))*decZ(d),y:d.y-4*decZ(d),r:Math.random()<.3?2:1,v:16+Math.random()*12,ph:Math.random()*6});
   for(const b of bubbles){b.y-=b.v*dt;b.ph+=dt*5}
   bubbles=bubbles.filter(b=>b.y>4);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(!p.txt)p.vy+=20*dt}
