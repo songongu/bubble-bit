@@ -103,7 +103,7 @@ a{color:#7fe0ff}
     <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div><button id="fsBtn" title="pełny ekran (F)">⛶ PEŁNY EKRAN</button><div id="fsHud"></div><div id="fcard"></div></div>
     <div class="tabs" id="tankTabs"></div>
     <div id="tankInfo"></div>
-    <p class="small">Klik w wodę daje monety i sypie karmę: rosnące ryby podpływają i ją zjadają (EXP). Klik w rybę daje potrójne monety i pokazuje jej kartę. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
+    <p class="small">Klik w wodę daje monety i sypie karmę: rosnące ryby podpływają i ją zjadają (EXP). Im więcej EXP, tym więcej ryba zarabia i jest warta. Klik w rybę daje potrójne monety i pokazuje jej kartę. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
   </section>
   <aside>
     <div class="tabs" id="panelTabs" style="margin-top:0"></div>
@@ -694,7 +694,10 @@ const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r===4?2:1;
 // ───────────────────────── ekonomia ─────────────────────────
 const cap=t=>4+S.tanks[t].capLvl;
 const HYB_BONUS=1.2;
-const fishInc=f=>{const sp=spOf(f);return RAR[sp.r].inc*TANKS[sp.t].mult*(f.sh?3:1)*(f.h?HYB_BONUS:1);};
+// pełny dochód dorosłej ryby; rosnąca ryba zarabia od 25% (narybek) do 100% (dorosła), tak jak cena
+const fishIncFull=f=>{const sp=spOf(f);return RAR[sp.r].inc*TANKS[sp.t].mult*(f.sh?3:1)*(f.h?HYB_BONUS:1);};
+const fishInc=f=>fishIncFull(f)*(.25+.75*growth(f));
+const incTxt=f=>`+${fmt(fishInc(f))}/s`+(growth(f)<1?` (dorosła: +${fmt(fishIncFull(f))}/s)`:'');
 function tankBonus(t){
   let b=0;
   for(const d of S.tanks[t].decor) b+=RAR[DEC[d.d].r].dec;
@@ -721,7 +724,7 @@ const STAGES=[[.25,'Narybek'],[.6,'Młoda'],[1,'Dorastająca']];
 const stage=f=>{const g=growth(f);if(g>=1)return'Dorosła';for(const[a,n]of STAGES)if(g<a)return n;return'Dorastająca'};
 // krzyżówka ma losowy mnożnik ceny (h.pm), od ×0.35 do ×5.6, zwykle około ×1.4
 function rollPm(){return Math.round(2**(Math.random()*4-1.5)*100)/100}
-const fishSellFull=f=>Math.floor(fishInc(f)*25*(f.h?f.h.pm||1:1));
+const fishSellFull=f=>Math.floor(fishIncFull(f)*25*(f.h?f.h.pm||1:1));
 const fishSell=f=>Math.floor(fishSellFull(f)*(.25+.75*growth(f)));
 function timeLeft(f){const left=growMax(f)-(f.xp||0);if(left<=0)return'';const s=Math.ceil(left/PASSIVE);
   const t=s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`;
@@ -1232,7 +1235,7 @@ cv.addEventListener('pointermove',e=>{
     const s=decSprite(drag.d.d);drag.d.x=Math.max(0,Math.min(320-s.width*decZ(drag.d),p.x-drag.ox));drag.d.y=Math.max(SAND+4,Math.min(178,p.y-drag.oy));tip.style.display='none';return}
   const f=hitFish(p),d=f?null:hitDec(p);
   let html='';
-  if(f)html=`<b>${esc(f.f.n)}</b>${f.f.sh?' ✦':''} · <span class="r${f.sp.r}">${f.sp.name}</span> · +${fmt(fishInc(f.f))}/s`;
+  if(f)html=`<b>${esc(f.f.n)}</b>${f.f.sh?' ✦':''} · <span class="r${f.sp.r}">${f.sp.name}</span> · ${incTxt(f.f)}`;
   else if(d)html=`<span class="r${DEC[d.d].r}">${DEC[d.d].name}</span> · +${Math.round(RAR[DEC[d.d].r].dec*100)}% dochodu`;
   if(html){tip.innerHTML=html;tip.style.display='block';const r=document.getElementById('tankWrap').getBoundingClientRect();
     tip.style.left=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-4)+'px';tip.style.top=(e.clientY-r.top+14)+'px'}
@@ -1264,7 +1267,7 @@ function grant(res,tid){
   const tank=S.tanks[tid];let extra='';
   if(res.kind==='f'){
     const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
-    extra=`<div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s</div>`;
+    extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`;
   }else{
     if(tank.decor.length>=MAXDEC){const v=decSell({d:res.id},tid);gain(v);extra=`<div>Brak miejsca na dekoracje, sprzedana za ${fmt(v)}</div>`}
     else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
@@ -1424,7 +1427,7 @@ function renderCard(){
   <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> · EXP <span id="fcXp">${Math.floor(f.xp||0)}/${growMax(f)}</span></div>
   ${xpBar(f)}
   <div class="small" id="fcLeft">${timeLeft(f)}</div>
-  <div class="small">Dochód: <b style="color:var(--ink)">+${fmt(fishInc(f))}/s</b>${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka ×1.2)':''}</div>
+  <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishInc(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka ×1.2)':''}</div>
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}${f.h?` · losowa ×${(f.h.pm||1).toFixed(2)}`:''}</div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
   <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button>${growth(f)>=1?`<button onclick="breedFrom('${f.u}')">KRZYŻUJ ⚤</button>`:''}</div>
@@ -1435,11 +1438,12 @@ function updGrowthUI(){
   document.querySelectorAll('[data-xp]').forEach(b=>{const f=findFish(b.dataset.xp);if(!f)return;const g=growth(f);
     b.firstChild.style.width=(g*100).toFixed(1)+'%';b.classList.toggle('full',g>=1)});
   document.querySelectorAll('[data-sell]').forEach(b=>{const f=findFish(b.dataset.sell);if(f)b.textContent=fmt(fishSell(f))});
+  document.querySelectorAll('[data-inc]').forEach(b=>{const f=findFish(b.dataset.inc);if(f)b.textContent='+'+fmt(fishInc(f))+'/s'});
   const f=selU&&findFish(selU);if(!f)return;
   document.getElementById('fcStage').textContent=stage(f);
   document.getElementById('fcPct').textContent=Math.floor(growth(f)*100)+'%';
   document.getElementById('fcLeft').textContent=timeLeft(f);document.getElementById('fcXp').textContent=Math.floor(f.xp||0)+'/'+growMax(f);document.getElementById('fcFeed').textContent='+'+feedXp()+' EXP';
-  document.getElementById('fcSell').textContent=fmt(fishSell(f));
+  document.getElementById('fcSell').textContent=fmt(fishSell(f));document.getElementById('fcInc').textContent='+'+fmt(fishInc(f))+'/s';
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // okienko w grze zamiast confirm()/prompt() przeglądarki (te da się zablokować)
@@ -1502,7 +1506,7 @@ function renderPanel(){
     if(!T.fish.length)h+=`<div class="small">Pusto. Kup skrzynkę w sklepie!</div>`;
     for(const f of [...T.fish].sort((a,b)=>spOf(b).r-spOf(a).r)){const sp=spOf(f);
       h+=`<div class="item">${fishImg(f)}<div class="grow"><b style="cursor:pointer" title="zmień imię" onclick="rename('${f.u}')">${esc(f.n)} ✎</b>${f.sh?' <span style="color:#fff">✦</span>':''}
-      <div class="small"><span class="r${sp.r}">${sp.name}</span> · +${fmt(fishInc(f))}/s · ${stage(f)}</div>${xpBar(f,1)}</div>
+      <div class="small"><span class="r${sp.r}">${sp.name}</span> · <span data-inc="${f.u}">+${fmt(fishInc(f))}/s</span> · ${stage(f)}</div>${xpBar(f,1)}</div>
       <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
   }else if(tab==='dekor'){
@@ -1566,7 +1570,7 @@ function breedReveal(){
   const f=M.child,sp=spOf(f);if(M.tid===S.active)syncEnts();
   document.getElementById('mText').innerHTML=`<div class="r${sp.r}" style="font-size:13px;letter-spacing:2px">${RAR[sp.r].name.toUpperCase()}${f.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}${M.up?' · <span style="color:#fff">AWANS RZADKOŚCI!</span>':''}</div>
     <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${sp.r}">${esc(sp.name)}</div>
-    <div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s</div>
+    <div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>
     <div>Cena: <b style="color:${f.h.pm>=2?'#ffcc33':f.h.pm<1?'#ff8a8a':'var(--ink)'}">×${f.h.pm.toFixed(2)}</b> · gdy dorośnie: <b style="color:var(--gold)">${fmt(fishSellFull(f))}</b></div><div class="small">${esc(sp.d)}</div>`;
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button>`;
   fanfare(sp.r+(f.sh?2:0)+(M.up?1:0));renderAll();
