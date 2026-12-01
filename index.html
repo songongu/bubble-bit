@@ -92,6 +92,7 @@ textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0
 @keyframes fade{0%{opacity:0;transform:translateY(8px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #err{position:fixed;top:0;left:0;right:0;background:#a00;color:#fff;padding:6px;display:none;z-index:99;white-space:pre-wrap}
 .r0{color:#b8c4cc}.r1{color:#5fd36a}.r2{color:#4aa8ff}.r3{color:#c06bff}.r4{color:#ffb43a}
+.r5{color:#ff4a9a;animation:myth 3s linear infinite}@keyframes myth{0%{color:#ff4a9a}33%{color:#5affd8}66%{color:#ffd040}100%{color:#ff4a9a}}
 a{color:#7fe0ff}
 /* porządki interfejsu */
 .stat{display:flex;flex-direction:column;line-height:1.1}
@@ -169,7 +170,8 @@ const RAR=[
  {name:'Niepospolita',col:'#5fd36a',inc:3,dec:.06,dsell:80},
  {name:'Rzadka',col:'#4aa8ff',inc:10,dec:.12,dsell:300},
  {name:'Epicka',col:'#c06bff',inc:35,dec:.25,dsell:1200},
- {name:'Legendarna',col:'#ffb43a',inc:120,dec:.5,dsell:5000}];
+ {name:'Legendarna',col:'#ffb43a',inc:120,dec:.5,dsell:5000},
+ {name:'Mityczna',col:'#ff4a9a',inc:450,dec:1,dsell:20000}];
 const TANKS={
  staw:{name:'Staw',mult:1,cost:0,cm:1},
  // cm (mnożnik cen) nie może rosnąć szybciej niż mult (mnożnik dochodu), inaczej dalsze zbiorniki się nie opłacają
@@ -189,11 +191,11 @@ const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskini
 // stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
 const CRATES=[
  {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a',kind:'f'},
- {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0',kind:'f'},
- {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2],col:'#7a2ad0',col2:'#40107a',band:'#ffd700',kind:'f',pity:10},
+ {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5,.05],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0',kind:'f'},
+ {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2,.3],col:'#7a2ad0',col2:'#40107a',band:'#ffd700',kind:'f',pity:10},
  {name:'Skrzynia ozdób',cost:1500,w:[10,40,35,13,2],col:'#2a9a5a',col2:'#105a30',band:'#b0ffb0',kind:'d',spec:1,desc:'tylko ozdoby, lepsze niż w innych skrzynkach'},
  {name:'Skrzynia z ikrą',cost:2500,w:[25,35,28,10,2],col:'#d0608a',col2:'#7a2a48',band:'#ffd0e0',kind:'e',spec:1,desc:'ikra wybranego losowo gatunku: wykluje się z niej mutant'},
- {name:'Tajemnicza skrzynia',cost:900,w:[40,17,20,15,7.5,.5],col:'#303048',col2:'#15152a',band:'#a0f0ff',kind:'m',spec:1,desc:'40% szans, że pusta (zwrot połowy ceny), ale błyszczące ryby 4× częściej'},
+ {name:'Tajemnicza skrzynia',cost:900,w:[40,17,20,15,7.5,.5,.15],col:'#303048',col2:'#15152a',band:'#a0f0ff',kind:'m',spec:1,desc:'40% szans, że pusta (zwrot połowy ceny), ale błyszczące ryby 4× częściej'},
  {name:'Skrzynia alchemika',cost:2000,w:[30,35,22,11,2],col:'#2a6a8a',col2:'#123a50',band:'#c0ffe0',kind:'x',spec:1,desc:'tylko modyfikatory krzyżówek'}];
 // modyfikatory krzyżówek: wypadają ze skrzyń (drewniana/złota/królewska: 8%, alchemika: zawsze), używa się ich przy krzyżowaniu (maks. 2 naraz)
 const MOD_CH=.08,MOD_MAX=2;
@@ -809,7 +811,19 @@ const SP={
  wielobl:{t:'niebo',r:3,name:'Wieloryb obłoczny',sh:'samoglow',p:{b:'#c0d8f0',l:'#ffffff',s:'#8aa8d0',f:'#a0c0e0'},d:'Śpiewa tak, że rozstępują się chmury.'},
  smoknieb:{t:'niebo',r:4,name:'Niebiański smok',sh:'dlugi',g:'#fff0a0',p:{b:'#ffffff',l:'#fff8e0',s:'#ffd040',f:'#c0e0ff'},d:'Przelatuje przez tęcze jak przez obręcze.'},
  sloneoc:{t:'niebo',r:4,name:'Słońce oceanu',sh:'kula',g:'#ffd040',p:{b:'#ffb020',l:'#fff0a0',s:'#ff6a1a',f:'#ffd040'},d:'Ogrzewa całe akwarium.'},
- straznieb:{t:'niebo',r:4,name:'Strażnik niebios',sh:'samoglow',g:'#c0f0ff',p:{b:'#4a6aaa',l:'#e0f4ff',s:'#ffd040',f:'#2a4a8a'},d:'Pilnuje bram ponad wodą.'}
+ straznieb:{t:'niebo',r:4,name:'Strażnik niebios',sh:'samoglow',g:'#c0f0ff',p:{b:'#4a6aaa',l:'#e0f4ff',s:'#ffd040',f:'#2a4a8a'},d:'Pilnuje bram ponad wodą.'},
+ utopiec:{t:'staw',r:5,name:'Utopiec',sh:'samoglow',g:'#9aff8a',p:{b:'#2a5a3a',l:'#8ad0a0',s:'#9aff8a',f:'#1a3a26'},d:'Wodny demon ze starych opowieści. Zbiera dusze w porcelanowe kubki.'},
+ kraken:{t:'rafa',r:5,name:'Kraken',sh:'osmiornica',g:'#ff6ab0',p:{b:'#a01a4a',l:'#ff8ac0',s:'#ffd040',f:'#5a0a26'},d:'Ten od zatapiania statków. Na rafie jest na urlopie.'},
+ lewotch:{t:'otchlan',r:5,name:'Lewiatan otchłani',sh:'rekin',g:'#4af0e0',p:{b:'#0e1a3a',l:'#4a6aa0',s:'#4af0e0',f:'#060c1e'},d:'Gdy przepływa, gasną wszystkie światła w głębinach.'},
+ narwalpol:{t:'lod',r:5,name:'Narwal Północy',sh:'miecz',g:'#c0f0ff',p:{b:'#e8f6ff',l:'#ffffff',s:'#8ad0ff',f:'#b0d8f0'},d:'Jego róg wskazuje gwiazdę polarną.'},
+ feniksla:{t:'wulkan',r:5,name:'Feniks lawy',sh:'toporek',g:'#ffb040',p:{b:'#ff3a0a',l:'#ffe08a',s:'#ffd040',f:'#a01a06'},d:'Spala się co sto lat i wypływa z lawy jak nowy.'},
+ pozgwiazd:{t:'kosmos',r:5,name:'Pożeracz gwiazd',sh:'rekin',g:'#c08aff',p:{b:'#1a0e3a',l:'#7a4ad0',s:'#ffffff',f:'#0e0626'},d:'Zjada gwiazdy na deser. Na obiad galaktyki.'},
+ rumakpos:{t:'atlantyda',r:5,name:'Rumak Posejdona',sh:'konik',g:'#5affd0',p:{b:'#2aa8a8',l:'#c0fff0',s:'#ffd040',f:'#126a6a'},d:'Ciągnął rydwan władcy mórz.'},
+ bazyliszek:{t:'jaskinia',r:5,name:'Bazyliszek',sh:'dlugi',g:'#5aff8a',p:{b:'#1a4a2a',l:'#8ad0a0',s:'#ffe040',f:'#0e2a16'},d:'Nie patrz mu w oczy. Serio.'},
+ rusalka:{t:'namorzyn',r:5,name:'Rusałka',sh:'wstega',g:'#d0ff8a',p:{b:'#4a8a5a',l:'#e0ffd0',s:'#ffffff',f:'#2a5a36'},d:'Śpiewa nad bagnem przy pełni księżyca.'},
+ krakczek:{t:'laguna',r:5,name:'Czekoladowy kraken',sh:'osmiornica',g:'#ffc0e8',p:{b:'#5a2a10',l:'#c08a5a',s:'#ff8ad0',f:'#3a1806'},d:'Macki z gorzkiej czekolady, przyssawki z lukru.'},
+ smokwaw:{t:'smok',r:5,name:'Smok Wawelski',sh:'dlugi',g:'#ff5a1a',p:{b:'#2a6a1a',l:'#a0d07a',s:'#ff5a1a',f:'#143a0e'},d:'Pokonany owcą z siarką. Ale wrócił.'},
+ zaratan:{t:'niebo',r:5,name:'Zaratan',sh:'zolw',b:1,g:'#fff0a0',p:{b:'#6a8a4a',l:'#e0f0c0',s:'#ffd040',f:'#3a5a2a'},d:'Żółw tak wielki, że żeglarze biorą go za wyspę.'}
 };
 
 const DT={
@@ -1642,7 +1656,7 @@ function spOf(f){
     d:Array.isArray(h.mu)?`Mutant z ikry (${h.pa[0]}). Mutacje: ${h.mu.map(m=>MUT[m]?MUT[m].n+' – '+MUT[m].d:'').filter(Boolean).join('; ')}.`:`Krzyżówka (pokolenie ${h.gen||1}): ${h.pa[0]} × ${h.pa[1]}.`};HSP.set(f.h,o)}
   return o;
 }
-const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r===4?2:1;
+const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r>=4?2:1;
 
 // ───────────────────────── ekonomia ─────────────────────────
 const cap=t=>4+S.tanks[t].capLvl;
@@ -1682,7 +1696,7 @@ function tankRate(t){
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>((1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl)*(1+.5*prLv('click'));
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
-const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6},PASSIVE=1;
+const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6},PASSIVE=1;
 const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>(20+10*(S.feedLvl||0))*prGrow();
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
@@ -1872,7 +1886,7 @@ function fishPal(s,sh){const sp=SP[s],b=skinPal(s);if(!sh)return b;const p={};fo
 function fishSprite(s,sh,flip){
   const k=s+sh+flip;if(SPR[k])return SPR[k];
   const sp=SP[s];
-  return SPR[k]=build(SHAPES[sp.sh],fishPal(s,sh),flip,sp.r===4?2:1);
+  return SPR[k]=build(SHAPES[sp.sh],fishPal(s,sh),flip,sp.r>=4?2:1);
 }
 
 // ───────────────────────── krzyżówki ─────────────────────────
@@ -2565,7 +2579,7 @@ function rollItem(tier,tid,r){
     return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<shinyCh()*4?1:0}}
   if(r==null)r=roll(C.w);
   if(C.kind==='x'||(C.kind==='f'&&Math.random()<MOD_CH))return modItem(r);
-  if(C.kind==='f'&&!(Math.random()<DECOR_CH))return{kind:'f',id:crPick(tier,tid,r),r,sh:Math.random()<shinyCh()?1:0};
+  if(C.kind==='f'&&(r>=5||!(Math.random()<DECOR_CH)))return{kind:'f',id:crPick(tier,tid,r),r,sh:Math.random()<shinyCh()?1:0};
   if(C.kind==='f')return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
   if(C.kind==='e')return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:0,egg:1};
   if(C.kind==='d'||Math.random()<DECOR_CH)return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
@@ -3030,7 +3044,7 @@ function drawBreed(dt){
 // Dwie dorosłe ryby tego samego gatunku w jednym akwarium co jakiś czas składają ikrę na dnie.
 // Ikra dojrzewa (czas zależy od rzadkości, liczony czasem gry + offline), potem można ją otworzyć:
 // wychodzi mutant gatunku rodziców z 1–3 losowymi mutacjami. Mutanty też składają ikrę, a mutacje się kumulują.
-const HATCH=[180,360,720,1500,2700],EGG_MAX=2,EGG_CH=1/480,MUT_MAX=4;
+const HATCH=[180,360,720,1500,2700,4500],EGG_MAX=2,EGG_CH=1/480,MUT_MAX=4;
 const eggs=()=>S.eggs||(S.eggs=[]);
 const MUT={
   kolor:{n:'Odmieniec',d:'inny kolor'},pasy:{n:'Pasy',d:'pręgi na ciele'},cetki:{n:'Cętki',d:'plamki na ciele'},
@@ -3055,7 +3069,7 @@ const MUTF={
 const snapOf=f=>f.h?{s:'hyb',sh:0,u:'e',h:f.h}:{s:f.s,sh:0,u:'e'};
 function makeMutant(egg){
   const par=egg.p,base=SP[egg.bs],pm=par.h&&Array.isArray(par.h.mu)?par.h.mu.filter(m=>MUT[m]):[],R=rnd(1+Math.floor(Math.random()*2147483000));
-  const pz=par.h?(par.h.z||1):(base.r===4?2:1);
+  const pz=par.h?(par.h.z||1):(base.r>=4?2:1);
   const pool=Object.keys(MUT).filter(m=>!pm.includes(m)&&!(m==='olbrzym'&&pz===2));
   const k=Math.random()<.7?1:Math.random()<.83?2:3,nw=[];
   while(nw.length<k&&pool.length&&pm.length+nw.length<MUT_MAX)nw.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
@@ -3171,7 +3185,7 @@ const ARCH={klasyk:[1,1,1,1],gupik:[.8,.9,.8,1.4],toporek:[.8,.9,1,1.3],krewetka
  rekin:[1.1,1.4,.9,1],pila:[1,1.5,1,.8],miecz:[.9,1.4,.8,1.3],wedkarz:[1,1.4,.9,.8],dlugi:[1.2,1.2,.9,.9],kalmar:[1.1,1.3,.8,1.1],
  meduza:[.9,1.2,.7,.9],osmiornica:[1,1.2,1,1],skalar:[.9,1.1,1,1.1],plaszczka:[1.2,1,1,1],ufo:[1,1.2,1.1,1],aksolotl:[1.3,.9,1,.9],
  mlot:[1.1,1.5,.9,.9],pirania:[.8,1.6,.7,1.2],rozgwiazda:[1.3,.7,1.5,.4],slimak:[1,.6,1.8,.4],jezyk:[1.3,1,1.4,.6],wstega:[1.3,1.1,.8,1],raszpla:[1.2,1.4,1.2,.6],diabel:[1.1,1.6,.9,.7]};
-const STAT_R=[1,1.6,2.5,4,6.5],STAT_N=['❤','⚔','◆','⚡'];
+const STAT_R=[1,1.6,2.5,4,6.5,10],STAT_N=['❤','⚔','◆','⚡'];
 function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 // „geny”: stałe ±15% do każdej statystyki, wyliczane z id ryby (nie trzeba ich zapisywać)
 const genes=f=>[0,1,2,3].map(i=>.85+.3*(h32(f.u+'#'+i)%10000)/10000);
@@ -3451,6 +3465,7 @@ const ACH=[
  ['sh1','Błysk!','pierwsza błyszcząca ryba',1,()=>[albSh(),1],'✦'],
  ['sh10','Lśniąca kolekcja','10 błyszczących gatunków',4,()=>[albSh(),10],'💎'],
  ['sh40','Oślepiający blask','40 błyszczących gatunków',10,()=>[albSh(),40],'🌟'],
+ ['myth','Mit','mityczna ryba w albumie',5,()=>[SPK.filter(k=>SP[k].r===5&&colF()[k]).length,1],'🌈'],
  ['leg','Legenda','legendarna ryba w albumie',2,()=>[SPK.filter(k=>SP[k].r===4&&colF()[k]).length,1],'🐉'],
  ['dec20','Dekorator','20 dekoracji w albumie',2,()=>[albD(),20],'🪸'],
  ['decall','Architekt głębin','wszystkie dekoracje',10,()=>[albD(),DECK.length],'🏛'],
