@@ -914,6 +914,20 @@ if(!S||!S.tanks) S=fresh();
 delete S.album;delete S.dalbum; // album usunięty z gry
 for(const t of TIDS)if(!S.tanks[t])S.tanks[t]={un:false,capLvl:0,fish:[],decor:[]};
 for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.h&&!f.h.pm)f.h.pm=rollPm();
+// Krzyżówki ze starym wzorem (1.5× sumy rodziców) przeliczamy na nowy (lepszy + połowa słabszego).
+// 1. pokolenie: rodzice to zwykłe gatunki, więc liczymy dokładnie z ich nazw.
+// Dalsze pokolenia: przodkowie nieznani -> obcinamy do granicy nowego wzoru: dochód rzadkości × (1 + 0.5 × pokolenie).
+// Nowe krzyżówki mają f:2 i nie są ruszane (także przy odbiorze kodu).
+function normHyb(h){
+  if(!h||h.f===2||h.v==null){if(h)h.f=2;return}
+  const gen=h.gen||1,byName=n=>Object.values(SP).find(sp=>sp.name===n);
+  let v;
+  if(gen===1){const a=byName(h.pa[0]),b=byName(h.pa[1]);
+    if(a&&b){const ia=RAR[a.r].inc,ib=RAR[b.r].inc;v=(Math.max(ia,ib)+.5*Math.min(ia,ib))*(h.r>Math.max(a.r,b.r)?1.3:1)}}
+  if(v==null)v=RAR[h.r].inc*(1+.5*gen);
+  h.v=Math.min(h.v,v);h.f=2;
+}
+for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.h)normHyb(f.h);
 function save(){S.last=Date.now();localStorage.setItem(SAVE,JSON.stringify(S));}
 
 // gatunek ryby: zwykła ryba -> SP, krzyżówka -> opis zapisany w samej rybie (f.h)
@@ -1130,7 +1144,7 @@ function breedFish(A,B){
   for(let i=0;i<12;i++){const g=crossGrids(GA,GB,rnd(1+Math.floor(Math.random()*2147483000)));if(!G||cnt(g)>cnt(G))G=g;if(cnt(G)>=need)break}
   const top=Math.max(sa.r,sb.r),up=top<4&&Math.random()<.15,gl=[sa.g,sb.g].filter(Boolean);
   const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
-    pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
+    pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),f:2,gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
   const f={u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0};
   f.xp=growMax(f)/2; // potomek rodzi się w połowie dorastania
   return{f,up};
@@ -1794,7 +1808,7 @@ function importFish(){
     const D=DEC[o.d];const z=Math.max(1,Math.min(MAXZ,Math.round(+o.z||1)));S.tanks[t].decor.push({u:o.u,d:o.d,z,x:Math.min(320-decSprite(o.d).width*z,20+Math.random()*260),y:SAND+6+Math.random()*20});S.used.push(o.u);
     ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → ${TANKS[t].name}`);fanfare(D.r);return;
   }
-  const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y)nf.h=o.y;
+  const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y){normHyb(o.y);nf.h=o.y}
   const sp=spOf(nf),t=sp.t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
   if(S.tanks[t].fish.length>=cap(t)){toast(`${TANKS[t].name} jest pełny.`);return}
