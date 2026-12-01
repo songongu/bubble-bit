@@ -2513,7 +2513,10 @@ function spOf(f){
 const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r>=4?2:1;
 
 // ───────────────────────── ekonomia ─────────────────────────
-const cap=t=>4+S.tanks[t].capLvl;
+// kupione za prestiż miejsca (przy przenoszeniu ryb) zostają na stałe, także po resecie
+const prSlots=t=>(S.pr.slots&&S.pr.slots[t])||0;
+const slotCost=t=>25*(prSlots(t)+1);
+const cap=t=>4+S.tanks[t].capLvl+prSlots(t);
 // krzyżówka: h.v = dochód w „jednostkach” (bez mnożnika zbiornika); potomek dostaje 1.5× sumy rodziców
 const HYB_BONUS=1.2,HYB_UP=1.3;
 const hybV=f=>f.h.v??RAR[f.h.r].inc*HYB_BONUS;
@@ -3645,19 +3648,26 @@ function fstorePanel(t){const L=[...fstore(t)].sort((a,b)=>spOf(b).r-spOf(a).r),
 // przeniesienie ryby do innego akwarium za punkty prestiżu (trafia do akwarium, a gdy pełne, do jego magazynu)
 function moveAsk(u){const t=S.active,f=S.tanks[t].fish.find(x=>x.u===u)||fstore(t).find(x=>x.u===u);if(!f)return;
   if(S.pr.pts<MOVE_PTS){toast(`Przeniesienie kosztuje ${MOVE_PTS} pkt prestiżu (masz ${S.pr.pts}).`);return}
-  const ok=TIDS.filter(x=>x!==t&&S.tanks[x].un&&(S.tanks[x].fish.length<cap(x)||fstore(x).length<FSTORE_MAX));
-  if(!ok.length){toast('Brak innego odblokowanego akwarium z wolnym miejscem.');return}
+  const ok=TIDS.filter(x=>x!==t&&S.tanks[x].un);
+  if(!ok.length){toast('Brak innego odblokowanego akwarium.');return}
   M=null;document.getElementById('modal').classList.remove('hide');mc.style.display='none';
   document.getElementById('mTitle').textContent=`Przenieś: ${f.n} (${spOf(f).name})`;
   document.getElementById('mText').innerHTML=`<div class="small">Koszt: <b style="color:#ffe07c">${MOVE_PTS} pkt prestiżu</b>. Ryba zarabia tyle samo w każdym akwarium, ale korzysta z jego dekoracji i premii za gatunki, i można ją tam krzyżować z miejscowymi rybami.</div>
-    <div class="btns" style="justify-content:center;flex-wrap:wrap;margin-top:8px">${ok.map(x=>`<button onclick="moveFish('${u}','${x}')">${TANKS[x].name}${S.tanks[x].fish.length>=cap(x)?' (do magazynu)':''}</button>`).join('')}</div>`;
+    <div class="small" style="margin-top:4px">Gdy akwarium jest pełne, możesz dokupić w nim <b>stałe miejsce na rybę</b> za punkty prestiżu (zostaje też po resecie; każde kolejne w tym akwarium droższe o 25 pkt).</div>
+    <div class="list" style="margin-top:8px">${ok.map(x=>{const full=S.tanks[x].fish.length>=cap(x),stOk=fstore(x).length<FSTORE_MAX,sc=MOVE_PTS+slotCost(x);
+      return`<div class="small" style="display:flex;gap:6px;align-items:center;justify-content:space-between;padding:2px 0"><b style="color:var(--ink)">${TANKS[x].name}</b> <span>${S.tanks[x].fish.length}/${cap(x)}</span><span class="btns">
+        ${full?(stOk?`<button onclick="moveFish('${u}','${x}')">do magazynu · ${MOVE_PTS}</button>`:''):`<button onclick="moveFish('${u}','${x}')">przenieś · ${MOVE_PTS}</button>`}
+        ${full?`<button class="ok" ${S.pr.pts<sc?'disabled':''} onclick="moveFish('${u}','${x}',1)">+ miejsce · ${sc} pkt</button>`:''}</span></div>`}).join('')}</div>`;
   document.getElementById('mBtns').innerHTML=`<button onclick="closeModal()">ANULUJ</button>`}
-function moveFish(u,to){const t=S.active,T=S.tanks[t];let f=T.fish.find(x=>x.u===u),inSt=false;if(!f){f=fstore(t).find(x=>x.u===u);inSt=!!f}
-  if(!f||S.pr.pts<MOVE_PTS||!S.tanks[to].un)return;const D=S.tanks[to],full=D.fish.length>=cap(to);
+function moveFish(u,to,buy){const t=S.active,T=S.tanks[t];let f=T.fish.find(x=>x.u===u),inSt=false;if(!f){f=fstore(t).find(x=>x.u===u);inSt=!!f}
+  if(!f||!S.tanks[to].un)return;const D=S.tanks[to];buy=buy&&D.fish.length>=cap(to);
+  const price=MOVE_PTS+(buy?slotCost(to):0);if(S.pr.pts<price){toast(`Potrzeba ${price} pkt prestiżu (masz ${S.pr.pts}).`);return}
+  if(buy){S.pr.slots=S.pr.slots||{};S.pr.slots[to]=prSlots(to)+1}
+  const full=D.fish.length>=cap(to);
   if(full&&fstore(to).length>=FSTORE_MAX){toast('Tam nie ma już miejsca.');return}
-  S.pr.pts-=MOVE_PTS;if(inSt)T.fst=fstore(t).filter(x=>x!==f);else T.fish=T.fish.filter(x=>x!==f);
+  S.pr.pts-=price;if(inSt)T.fst=fstore(t).filter(x=>x!==f);else T.fish=T.fish.filter(x=>x!==f);
   (full?fstore(to):D.fish).push(f);if(selU===u)closeCard();bsel=bsel.filter(x=>x!==u);
-  closeModal();syncEnts();save();renderAll();toast(`${f.n} przeniesiona → ${TANKS[to].name}${full?' (magazyn)':''} · −${MOVE_PTS} pkt`);fanfare(2)}
+  closeModal();syncEnts();save();renderAll();toast(`${f.n} przeniesiona → ${TANKS[to].name}${full?' (magazyn)':buy?' (nowe miejsce)':''} · −${price} pkt`);fanfare(2)}
 // ── otwieranie wielu skrzynek naraz: ryby czekają w S.bulk (zapisane, odświeżenie ich nie zje), można je od razu sprzedać według rzadkości ──
 function bulkOpen(tier,n){
   if(M||S.bulk)return;
