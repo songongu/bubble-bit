@@ -1523,7 +1523,7 @@ function importFish(){
 }
 
 // ───────────────────────── interfejs ─────────────────────────
-let tab='sklep',selU=null,bsel=[];
+let tab='sklep',selU=null,bsel=[],lastPanelTab=null;
 function growAll(dt,quiet){for(const t of TIDS)if(S.tanks[t].un)for(const f of S.tanks[t].fish){const m=growMax(f);
   if((f.xp||0)<m){f.xp=Math.min(m,(f.xp||0)+dt);if(f.xp>=m&&t===S.active&&!quiet)grownUp(f)}}}
 function grownUp(f){const e=ents.find(x=>x.f.u===f.u);if(e){burst(e.x+e.w/2,e.y+e.h/2,'#ffcc33',14);pop(e.x+e.w/2,e.y-2,'DOROSŁA!','#ffe080')}
@@ -1649,7 +1649,12 @@ function renderPanel(){
     if(S.lastCode)h+=`<div class="card"><h3>OSTATNIO WYSŁANY KOD</h3><textarea id="outc" readonly>${S.lastCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button><button onclick="S.lastCode='';save();renderPanel()">WYCZYŚĆ</button></div></div>`;
     h+=`<div class="card"><h3>ODBIERZ RYBĘ LUB DEKORACJĘ</h3><textarea id="imp" placeholder="wklej kod AKW-..."></textarea><div style="margin-top:6px"><button class="ok" onclick="importFish()">ODBIERZ</button></div></div>`;
   }
+  // zachowaj przewinięcie list (np. po sprzedaży ryby lista nie skacze do góry)
+  const keep=tab===lastPanelTab?[...P.querySelectorAll('.list')].map(l=>l.scrollTop):[],py=scrollY;
   P.innerHTML=h;updCosts();
+  P.querySelectorAll('.list').forEach((l,i)=>{if(keep[i])l.scrollTop=keep[i]});
+  if(scrollY!==py)scrollTo(scrollX,py);
+  lastPanelTab=tab;
 }
 function renderAll(){renderTanks();renderPanel()}
 function buyUp(id){
