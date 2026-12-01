@@ -95,6 +95,7 @@ a{color:#7fe0ff}
   <div class="coins"><span class="coin"></span><span id="coins">0</span></div>
   <div class="rate"><span id="rate">0</span>/s · klik: <span id="clickv">1</span></div>
   <div class="sp"></div>
+  <button id="musBtn" onclick="toggleMusic()" title="spokojna muzyka 8-bit lofi">MUZYKA: TAK</button>
   <button id="muteBtn">DŹWIĘK: TAK</button>
   <button id="resetBtn" class="bad">RESET</button>
 </header>
@@ -1028,6 +1029,102 @@ function beep(f,d=.08,type='square',v=.05,f2){
 // r może dojść do 6 (legendarna + błysk), więc nuty muszą sięgać indeksu 7: wcześniej n[6]=undefined wywalało AudioParam
 const FAN=[523,659,784,1047,1319,1568,2093,2637];
 function fanfare(r){for(let i=0;i<=Math.min(r+1,FAN.length-1);i++)setTimeout(()=>beep(FAN[i],.14,'square',.05),i*90);}
+// ───────────────────────── muzyka: spokojne 8-bit lofi ─────────────────────────
+// Generowana na bieżąco: jazzowe akordy (pulse 25% przez filtr), basowy trójkąt, rzadka melodia pentatoniczna,
+// miękka perkusja z „swingiem”, delikatne chwianie stroju (taśma) i trzaski płyty. Co 8 taktów nowa progresja i motyw.
+const MUS={on:false,next:0,step:0,timer:null,bus:null,crackle:null,sec:null,motif:null};
+const MBPM=72,MSTEP=60/MBPM/2,MSWING=.16;
+const mtof=m=>440*2**((m-69)/12);
+// akordy (MIDI), tonacja C-dur / a-moll
+const MCH={Fmaj7:[53,57,60,64],Em7:[52,55,59,62],Dm9:[50,53,57,60,64],Cmaj7:[48,52,55,59],Am7:[45,52,55,60],Dm7:[50,53,57,60],
+  G7:[43,53,55,59],G6:[43,52,55,59],Am9:[45,52,55,59,60],Fmaj9:[41,52,55,57,60],Em9:[40,50,55,59,62],Cadd9:[48,55,62,64]};
+const MPROG=[['Fmaj7','Em7','Dm9','Cmaj7'],['Am7','Dm7','G7','Cmaj7'],['Dm9','G6','Cmaj7','Am9'],['Fmaj9','Em9','Am7','Cadd9'],['Fmaj7','G6','Em7','Am7']];
+const MPENTA=[72,74,76,79,81,84,86,88];
+function musPulse(){if(MUS.pw)return MUS.pw;const n=32,re=new Float32Array(n),im=new Float32Array(n);
+  for(let k=1;k<n;k++)im[k]=2/(k*Math.PI)*Math.sin(k*Math.PI*.25); // pulse 25%
+  return MUS.pw=AC.createPeriodicWave(re,im)}
+function musNoise(sec,crack){const b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=crack?(Math.random()<.0004?(Math.random()-.5)*1.6:(Math.random()-.5)*.03):Math.random()*2-1;return b}
+function musInit(){
+  if(MUS.bus)return;
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.Q.value=.3;
+  MUS.bus=AC.createGain();MUS.bus.gain.value=0;MUS.bus.connect(lp).connect(AC.destination);
+  MUS.noise=musNoise(1);
+}
+// tape wobble: mała, wolna zmiana stroju wspólna dla wszystkich nut
+const wob=t=>Math.sin(t*.9)*9+Math.sin(t*2.3)*3;
+function musNote(t,midi,dur,o){
+  const osc=AC.createOscillator(),g=AC.createGain();
+  if(o.type==='pulse')osc.setPeriodicWave(musPulse());else osc.type=o.type;
+  osc.frequency.value=mtof(midi);osc.detune.setValueAtTime(wob(t)+(o.det||0),t);osc.detune.linearRampToValueAtTime(wob(t+dur),t+dur);
+  let node=osc;
+  if(o.lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;node.connect(f);node=f}
+  if(o.vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5;lg.gain.value=o.vib;l.connect(lg).connect(osc.detune);l.start(t);l.stop(t+dur+.5)}
+  const a=o.a||.01,r=o.r||.2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.v,t+a);g.gain.setValueAtTime(o.v,t+Math.max(a,dur-r));g.gain.linearRampToValueAtTime(0,t+dur);
+  node.connect(g).connect(MUS.bus);osc.start(t);osc.stop(t+dur+.05);
+}
+function musDrum(t,kind){
+  if(kind==='k'){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);
+    g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(MUS.bus);o.start(t);o.stop(t+.32);return}
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=MUS.noise;
+  if(kind==='s'){f.type='bandpass';f.frequency.value=1500;f.Q.value=.8;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.22)}
+  else{f.type='highpass';f.frequency.value=6500;g.gain.setValueAtTime(kind==='H'?.05:.03,t);g.gain.exponentialRampToValueAtTime(.001,t+(kind==='H'?.12:.05))}
+  s.connect(f).connect(g).connect(MUS.bus);s.start(t,Math.random()*.5);s.stop(t+.3);
+}
+// motyw melodii na 2 takty (16 ósemek): rzadkie nuty, ruch krokowy po pentatonice, potem powtarzany z wariacją
+function musMotif(){const m=[];let i=Math.floor(Math.random()*4)+1;
+  for(let k=0;k<16;k++){if(Math.random()<(k%4===0?.5:.28)){i=Math.max(0,Math.min(MPENTA.length-1,i+pick([-2,-1,-1,1,1,2,0])));m.push({n:MPENTA[i],l:Math.random()<.35?3:Math.random()<.5?2:1})}else m.push(null)}
+  return m}
+function musStep(t,st){
+  const bar=Math.floor(st/8),k=st%8,secN=Math.floor(bar/8);
+  if(st%64===0||!MUS.sec){MUS.sec=pick(MPROG);MUS.motif=musMotif();MUS.drums=Math.random()<.85}
+  const chord=MCH[MUS.sec[Math.floor(bar/2)%4]];
+  // akord: na początku każdego taktu, miękko wybrzmiewa
+  if(k===0)chord.forEach((m,i)=>musNote(t+i*.025,m,MSTEP*8*.98,{type:'pulse',v:.045,a:.25,r:1.1,lp:900+200*Math.sin(st*.05),det:(i-1.5)*4}));
+  // bas
+  if(k===0)musNote(t,chord[0]-12,MSTEP*3,{type:'triangle',v:.28,a:.02,r:.3});
+  if(k===3&&Math.random()<.6)musNote(t,chord[0]-12+(Math.random()<.5?7:12),MSTEP*1.5,{type:'triangle',v:.2,a:.02,r:.2});
+  if(k===6)musNote(t,chord[0]-12+pick([0,7,5]),MSTEP*2,{type:'triangle',v:.22,a:.02,r:.3});
+  // melodia (co drugi raz z wariacją, w niektórych sekcjach cisza)
+  if(bar%8<6){const n=MUS.motif[(bar%2)*8+k];
+    if(n&&!(bar%4>=2&&Math.random()<.25))musNote(t,n.n+(bar%4>=2&&Math.random()<.2?pick([-2,2,0]):0),MSTEP*n.l,{type:'pulse',v:.05,a:.015,r:.25,lp:2200,vib:6})}
+  // perkusja
+  if(MUS.drums&&bar%32!==31){
+    if(k===0||(k===5&&Math.random()<.7))musDrum(t,'k');
+    if(k===2||k===6)musDrum(t,'s');
+    if(Math.random()<.8)musDrum(t,k%2?'h':'H');
+  }
+}
+function musTick(){
+  if(!MUS.on||!AC)return;
+  while(MUS.next<AC.currentTime+.6){
+    const sw=MUS.step%2?MSTEP*MSWING:0;musStep(MUS.next+sw,MUS.step);MUS.next+=MSTEP;MUS.step++}
+}
+function musicStart(){
+  if(MUS.on||S.music===false)return;
+  try{AC=AC||new AudioContext();}catch(e){return}
+  if(AC.state==='suspended')AC.resume();
+  musInit();MUS.on=true;MUS.step=0;MUS.sec=null;MUS.next=AC.currentTime+.15;
+  const t=AC.currentTime;MUS.bus.gain.cancelScheduledValues(t);MUS.bus.gain.setValueAtTime(MUS.bus.gain.value,t);MUS.bus.gain.linearRampToValueAtTime(.5,t+2);
+  // trzaski płyty w pętli
+  const c=AC.createBufferSource(),cg=AC.createGain();c.buffer=musNoise(4,1);c.loop=true;cg.gain.value=.35;c.connect(cg).connect(MUS.bus);c.start();MUS.crackle=c;
+  musTick();MUS.timer=setInterval(musTick,120);
+}
+function musicStop(){
+  if(!MUS.on)return;MUS.on=false;clearInterval(MUS.timer);if(!AC||!MUS.bus)return;
+  const t=AC.currentTime;MUS.bus.gain.cancelScheduledValues(t);MUS.bus.gain.setValueAtTime(MUS.bus.gain.value,t);MUS.bus.gain.linearRampToValueAtTime(0,t+.6);
+  const c=MUS.crackle;MUS.crackle=null;if(c)c.stop(t+.7);
+  // stary bus odłączamy po wyciszeniu, żeby zaplanowane nuty nie zagrały po ponownym włączeniu
+  const b=MUS.bus;MUS.bus=null;setTimeout(()=>b.disconnect(),900);
+}
+function musBtn(){const b=document.getElementById('musBtn');if(b)b.textContent='MUZYKA: '+(S.music===false?'NIE':'TAK')}
+function toggleMusic(){S.music=S.music===false;save();musBtn();if(S.music)musicStart();else musicStop()}
+// przeglądarka pozwala zagrać dopiero po pierwszym kliknięciu albo klawiszu
+function musGesture(){if(S.music!==false)musicStart()}
+document.addEventListener('pointerdown',musGesture,true);document.addEventListener('keydown',musGesture,true);
+// karta w tle: setInterval jest dławiony, więc zamiast rwanej muzyki pauzujemy
+document.addEventListener('visibilitychange',()=>{if(!MUS.on||!AC)return;if(document.hidden)AC.suspend();else{AC.resume();MUS.next=Math.max(MUS.next,AC.currentTime+.1)}});
 
 // ───────────────────────── sprite'y ─────────────────────────
 function hex2rgb(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]}
@@ -2368,7 +2465,7 @@ addEventListener('keydown',e=>{if(dlgCb){if(e.key==='Enter'){e.preventDefault();
   if(e.shiftKey&&(e.key==='K'||e.key==='k')){setAuto(!S.auto);return}
   if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&document.body.classList.contains('fs')&&!document.fullscreenElement)document.body.classList.remove('fs')});
 document.getElementById('muteBtn').onclick=e=>{S.mute=!S.mute;e.target.textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');save()};
-document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');
+document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');musBtn();
 document.getElementById('title').addEventListener('click',()=>{const now=Date.now();titleClicks=titleClicks.filter(t=>now-t<2000);titleClicks.push(now);
   if(titleClicks.length>=5){titleClicks=[];setAuto(!S.auto)}});
 document.getElementById('autoTag').onclick=()=>setAuto(false);
