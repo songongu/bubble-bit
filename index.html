@@ -189,8 +189,12 @@ const TANKS={
  namorzyn:{name:'Namorzynowe bagno',mult:1e8,cost:5e13,cm:7e7},
  laguna:{name:'Cukierkowa laguna',mult:1e9,cost:8e14,cm:7e8},
  smok:{name:'Smocze gniazdo',mult:1e10,cost:1.5e16,cm:7e9},
- niebo:{name:'Niebiańskie wody',mult:1e11,cost:3e17,cm:7e10}};
-const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo'];
+ niebo:{name:'Niebiańskie wody',mult:1e11,cost:3e17,cm:7e10},
+ oaza:{name:'Pustynna oaza',mult:1e12,cost:6e18,cm:7e11},
+ neon:{name:'Neonowe miasto',mult:1e13,cost:1.2e20,cm:7e12},
+ koi:{name:'Ogród koi',mult:1e14,cost:2.5e21,cm:7e13},
+ cien:{name:'Kraina cieni',mult:1e15,cost:5e22,cm:7e14}};
+const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo','oaza','neon','koi','cien'];
 // kind: f = ryby i ozdoby, d = tylko ozdoby, e = ikra (z niej mutant), m = tajemnicza (może być pusta)
 // stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
 const CRATES=[
@@ -827,7 +831,99 @@ const SP={
  rusalka:{t:'namorzyn',r:5,name:'Rusałka',sh:'wstega',g:'#d0ff8a',p:{b:'#4a8a5a',l:'#e0ffd0',s:'#ffffff',f:'#2a5a36'},d:'Śpiewa nad bagnem przy pełni księżyca.'},
  krakczek:{t:'laguna',r:5,name:'Czekoladowy kraken',sh:'osmiornica',g:'#ffc0e8',p:{b:'#5a2a10',l:'#c08a5a',s:'#ff8ad0',f:'#3a1806'},d:'Macki z gorzkiej czekolady, przyssawki z lukru.'},
  smokwaw:{t:'smok',r:5,name:'Smok Wawelski',sh:'dlugi',g:'#ff5a1a',p:{b:'#2a6a1a',l:'#a0d07a',s:'#ff5a1a',f:'#143a0e'},d:'Pokonany owcą z siarką. Ale wrócił.'},
- zaratan:{t:'niebo',r:5,name:'Zaratan',sh:'zolw',b:1,g:'#fff0a0',p:{b:'#6a8a4a',l:'#e0f0c0',s:'#ffd040',f:'#3a5a2a'},d:'Żółw tak wielki, że żeglarze biorą go za wyspę.'}
+ zaratan:{t:'niebo',r:5,name:'Zaratan',sh:'zolw',b:1,g:'#fff0a0',p:{b:'#6a8a4a',l:'#e0f0c0',s:'#ffd040',f:'#3a5a2a'},d:'Żółw tak wielki, że żeglarze biorą go za wyspę.'},
+ piaskowiec:{t:'oaza',r:0,name:'Piaskowiec',sh:'klasyk',p:{b:'#d8b878',l:'#f8e8c0',s:'#a8884a',f:'#c0a060'},d:'Zakopuje się w piasku i drzemie.'},
+ daktylek:{t:'oaza',r:0,name:'Daktylek',sh:'kula',p:{b:'#8a4a1a',l:'#c08a5a',s:'#5a2a0a',f:'#a06a3a'},d:'Słodki i pomarszczony.'},
+ karawan:{t:'oaza',r:0,name:'Karawaniarz',sh:'gupik',p:{b:'#e0a040',l:'#ffe0a0',s:'#a06a1a',f:'#ffd06a'},d:'Pływa zawsze w szeregu.'},
+ krabpust:{t:'oaza',r:0,name:'Krab pustynny',sh:'rak',b:1,p:{b:'#d0a060',l:'#f8d8a0',s:'#8a5a2a',f:'#b08040'},d:'Chowa się przed słońcem pod liściem palmy.'},
+ slimoaz:{t:'oaza',r:0,name:'Ślimak oazowy',sh:'slimak',b:1,p:{b:'#c0a070',l:'#f0e0b0',s:'#4ab0a0',f:'#a08a5a'},d:'Muszlę ma w kolorze wydmy.'},
+ skorpryb:{t:'oaza',r:1,name:'Skorpionica',sh:'raszpla',b:1,p:{b:'#a07a3a',l:'#e0c08a',s:'#3a2a10',f:'#c09a5a'},d:'Ma ogon z żądłem. Na wszelki wypadek.'},
+ mirazek:{t:'oaza',r:1,name:'Mirażek',sh:'dyskowiec',g:'#ffe0a0',p:{b:'#ffd080',l:'#fff8e0',s:'#80d0ff',f:'#ffe0a0'},d:'Widzisz go? Na pewno?'},
+ kaktusik:{t:'oaza',r:1,name:'Kaktusik',sh:'jezyk',b:1,p:{b:'#4a8a3a',l:'#a0d07a',s:'#ff7aa8',f:'#2a5a1a'},d:'Kłuje, ale kwitnie.'},
+ wielblad:{t:'oaza',r:1,name:'Wielbłądnik',sh:'kula',p:{b:'#c09a5a',l:'#e8d0a0',s:'#8a6a3a',f:'#a8844a'},d:'Ma garb pełen wody. Na zapas.'},
+ palmowiec:{t:'oaza',r:1,name:'Palmowiec',sh:'wstega',p:{b:'#3a8a3a',l:'#a0e07a',s:'#8a5a2a',f:'#2a6a2a'},d:'Faluje jak liście palmy na wietrze.'},
+ faraon:{t:'oaza',r:2,name:'Faraonek',sh:'skalar',g:'#ffd040',p:{b:'#2a4a9a',l:'#ffd040',s:'#ffd040',f:'#1a2a6a'},d:'Nosi złote paski jak nemes.'},
+ kobra:{t:'oaza',r:2,name:'Kobra wodna',sh:'dlugi',p:{b:'#c09a3a',l:'#f0e0a0',s:'#5a3a10',f:'#a07a2a'},d:'Rozkłada kaptur, gdy się złości.'},
+ sfinksik:{t:'oaza',r:2,name:'Sfinksik',sh:'samoglow',p:{b:'#d8b878',l:'#f8e8c0',s:'#3a6ad0',f:'#b0904a'},d:'Zadaje zagadki. Nikt jeszcze nie zgadł.'},
+ skarabeusz:{t:'oaza',r:2,name:'Skarabeusz',sh:'zolw',b:1,g:'#5affb0',p:{b:'#1a6a5a',l:'#5affb0',s:'#ffd040',f:'#0e3a30'},d:'Turla kulkę piasku przez całe akwarium.'},
+ beduin:{t:'oaza',r:2,name:'Beduin',sh:'miecz',p:{b:'#4a4ab0',l:'#e0e0ff',s:'#ffd040',f:'#2a2a6a'},d:'Zna drogę przez każdą wydmę.'},
+ dzin:{t:'oaza',r:3,name:'Dżin',sh:'meduza',g:'#5ad0ff',p:{b:'#3a8ad0',l:'#c0f0ff',s:'#ffd040',f:'#1a5a9a'},d:'Spełnia trzy życzenia. Ale tylko rybie.'},
+ burzapias:{t:'oaza',r:3,name:'Burza piaskowa',sh:'plaszczka',p:{b:'#c0904a',l:'#f0d8a0',s:'#8a5a2a',f:'#a07a3a'},d:'Gdy przepływa, nic nie widać.'},
+ mumia:{t:'oaza',r:3,name:'Mumia',sh:'klasyk',p:{b:'#e0d8c0',l:'#fffaf0',s:'#a09880',f:'#c8c0a8'},d:'Owinięta bandażami od czterech tysięcy lat.'},
+ oazowiec:{t:'oaza',r:3,name:'Strażnik źródła',sh:'toporek',g:'#5affd0',p:{b:'#2aa8a0',l:'#c0fff0',s:'#ffd040',f:'#126a64'},d:'Pilnuje, żeby woda w oazie nigdy nie wyschła.'},
+ feniksp:{t:'oaza',r:4,name:'Złoty sfinks',sh:'rekin',g:'#ffd040',p:{b:'#e0a820',l:'#fff0a0',s:'#3a6ad0',f:'#a07010'},d:'Strzeże piramid od zawsze.'},
+ ra:{t:'oaza',r:4,name:'Oko Ra',sh:'kula',g:'#ffe060',p:{b:'#ffc020',l:'#fff8c0',s:'#3a3ab0',f:'#e09010'},d:'Widzi wszystko, co dzieje się w oazie.'},
+ wazpust:{t:'oaza',r:4,name:'Wąż pustyni',sh:'dlugi',g:'#ffd080',p:{b:'#d0904a',l:'#ffe0a0',s:'#5a2a0a',f:'#a06020'},d:'Pełznie po dnie, zostawiając fale w piasku.'},
+ pikselek:{t:'neon',r:0,name:'Pikselek',sh:'kula',g:'#5affff',p:{b:'#2a2a5a',l:'#5affff',s:'#ff4ad0',f:'#1a1a3a'},d:'Składa się z czterech pikseli. Dosłownie.'},
+ neonek2:{t:'neon',r:0,name:'Neonówka',sh:'gupik',g:'#ff4ad0',p:{b:'#3a1a5a',l:'#ff4ad0',s:'#5affff',f:'#2a0e3a'},d:'Świeci na różowo przez całą noc.'},
+ bajcik:{t:'neon',r:0,name:'Bajcik',sh:'klasyk',p:{b:'#4a4a6a',l:'#a0a0c0',s:'#5aff8a',f:'#2a2a4a'},d:'Ma 8 bitów i jest z tego dumny.'},
+ krabcyb:{t:'neon',r:0,name:'Cyberkrab',sh:'rak',b:1,g:'#5affff',p:{b:'#3a3a4a',l:'#8a8aa0',s:'#5affff',f:'#1a1a2a'},d:'Szczypce na baterie.'},
+ dronik:{t:'neon',r:0,name:'Dronik',sh:'ufo',p:{b:'#5a5a7a',l:'#c0c0e0',s:'#ff4a4a',f:'#3a3a5a'},d:'Brzęczy i robi zdjęcia.'},
+ glitch:{t:'neon',r:1,name:'Glitch',sh:'dyskowiec',g:'#ff4ad0',p:{b:'#ff4ad0',l:'#5affff',s:'#ffff4a',f:'#4a1a6a'},d:'Czasem znika na klatkę.'},
+ kabelek:{t:'neon',r:1,name:'Kabelek',sh:'dlugi',p:{b:'#2a2a3a',l:'#5a5a6a',s:'#ffd040',f:'#1a1a2a'},d:'Wije się między ruterami.'},
+ hologram:{t:'neon',r:1,name:'Hologram',sh:'meduza',g:'#5affff',p:{b:'#5affff',l:'#e0ffff',s:'#a0a0ff',f:'#3ad0d0'},d:'Przenikliwy. Przez niego też widać.'},
+ robryba:{t:'neon',r:1,name:'Robo-ryba',sh:'klasyk',p:{b:'#a0a8b8',l:'#e0e8f0',s:'#ff4a4a',f:'#6a7080'},d:'Pływa na śrubkach. Czasem trzeszczy.'},
+ laserek:{t:'neon',r:1,name:'Laserek',sh:'miecz',g:'#ff4a4a',p:{b:'#3a0a1a',l:'#ff8a8a',s:'#ff2a2a',f:'#1a0a0a'},d:'Nos świeci laserem. Nie celuj w oczy.'},
+ synthwave:{t:'neon',r:2,name:'Synthwave',sh:'skalar',g:'#ff4ad0',p:{b:'#ff6a2a',l:'#ffd040',s:'#ff4ad0',f:'#6a1a8a'},d:'Ma paski w kolorze zachodu słońca z lat 80.'},
+ serwerek:{t:'neon',r:2,name:'Serwerek',sh:'samoglow',g:'#5aff8a',p:{b:'#2a2a3a',l:'#5aff8a',s:'#ff4a4a',f:'#1a1a2a'},d:'Mruga diodami, gdy myśli.'},
+ wirusik:{t:'neon',r:2,name:'Wirusik',sh:'jezyk',b:1,g:'#5aff5a',p:{b:'#1a5a1a',l:'#5aff5a',s:'#ff4a4a',f:'#0e3a0e'},d:'Lepiej trzymać go na kwarantannie.'},
+ pixmanta:{t:'neon',r:2,name:'Pikselowa manta',sh:'plaszczka',g:'#5affff',p:{b:'#1a1a5a',l:'#5a5aff',s:'#5affff',f:'#0e0e3a'},d:'Rozdzielczość: niska. Styl: wysoki.'},
+ hakerka:{t:'neon',r:2,name:'Hakerka',sh:'pirania',p:{b:'#1a1a1a',l:'#5a5a5a',s:'#5aff5a',f:'#0e0e0e'},d:'Włamuje się do akwariów sąsiadów.'},
+ cyborek:{t:'neon',r:3,name:'Cyborg-rekin',sh:'rekin',g:'#ff4a4a',p:{b:'#6a7080',l:'#c0c8d8',s:'#ff2a2a',f:'#3a4050'},d:'Pół rekin, pół maszyna, w całości kłopot.'},
+ neonsmok:{t:'neon',r:3,name:'Neonowy wąż',sh:'wstega',g:'#ff4ad0',p:{b:'#ff4ad0',l:'#ffd0f0',s:'#5affff',f:'#8a1a6a'},d:'Wije się jak reklama nad ulicą.'},
+ mechosm:{t:'neon',r:3,name:'Mecha-ośmiornica',sh:'osmiornica',p:{b:'#5a6070',l:'#a0a8b8',s:'#ffd040',f:'#2a3040'},d:'Osiem ramion, osiem narzędzi.'},
+ ai:{t:'neon',r:3,name:'Sztuczna Ryba',sh:'toporek',g:'#5affff',p:{b:'#2a3a5a',l:'#c0f0ff',s:'#5affff',f:'#1a2a4a'},d:'Twierdzi, że jest prawdziwą rybą.'},
+ mainframe:{t:'neon',r:4,name:'Mainframe',sh:'samoglow',g:'#5aff8a',p:{b:'#1a2a1a',l:'#5aff8a',s:'#ffffff',f:'#0e1a0e'},d:'Liczy całe miasto. I wszystkie ryby w nim.'},
+ neonrek:{t:'neon',r:4,name:'Neonowy lewiatan',sh:'rekin',g:'#ff4ad0',p:{b:'#1a0a2a',l:'#ff4ad0',s:'#5affff',f:'#0e0618'},d:'Świeci jak całe miasto nocą.'},
+ kodsmok:{t:'neon',r:4,name:'Smok z kodu',sh:'dlugi',g:'#5aff5a',p:{b:'#0e1a0e',l:'#5aff5a',s:'#e0ffe0',f:'#061006'},d:'Napisany w jedną noc. Działa za pierwszym razem.'},
+ koimaly:{t:'koi',r:0,name:'Koi kohaku',sh:'klasyk',p:{b:'#ffffff',l:'#fff8f0',s:'#e03a2a',f:'#f0e8e0'},d:'Białe z czerwonymi plamami. Klasyka.'},
+ zlotkoi:{t:'koi',r:0,name:'Koi yamabuki',sh:'klasyk',p:{b:'#ffc030',l:'#fff0a0',s:'#e09010',f:'#ffd860'},d:'Złote jak jesienny liść.'},
+ bambusik:{t:'koi',r:0,name:'Bambusik',sh:'miecz',p:{b:'#6a9a3a',l:'#c0e08a',s:'#3a6a1a',f:'#8ab05a'},d:'Rośnie o metr dziennie. Prawie.'},
+ zabkoi:{t:'koi',r:0,name:'Żabka ogrodowa',sh:'kula',p:{b:'#5a9a3a',l:'#c0e08a',s:'#2a5a1a',f:'#7ab05a'},d:'Siedzi na liściu lotosu i kumka haiku.'},
+ krabkoi:{t:'koi',r:0,name:'Krab ogrodnik',sh:'rak',b:1,p:{b:'#a03a2a',l:'#e08a6a',s:'#5a1a0a',f:'#c05a3a'},d:'Grabi piasek w równe wzory.'},
+ showa:{t:'koi',r:1,name:'Koi showa',sh:'klasyk',p:{b:'#1a1a1a',l:'#ffffff',s:'#e03a2a',f:'#2a2a2a'},d:'Czarna z czerwienią i bielą.'},
+ lampionik:{t:'koi',r:1,name:'Lampionik',sh:'kula',g:'#ffb040',p:{b:'#e04a2a',l:'#ffd08a',s:'#1a1a1a',f:'#a02a1a'},d:'Świeci ciepło w wieczornym stawie.'},
+ wachlarz:{t:'koi',r:1,name:'Wachlarzyk',sh:'toporek',p:{b:'#e0a0c0',l:'#fff0f8',s:'#a03a6a',f:'#f0c0d8'},d:'Chłodzi się płetwami.'},
+ sakura:{t:'koi',r:1,name:'Sakurka',sh:'gupik',p:{b:'#ffb0d0',l:'#fff0f8',s:'#ff7ab0',f:'#ffd0e4'},d:'Kwitnie raz w roku.'},
+ zolwkoi:{t:'koi',r:1,name:'Żółw długowieczny',sh:'zolw',b:1,p:{b:'#4a6a3a',l:'#a0c07a',s:'#2a3a1a',f:'#6a8a4a'},d:'Ma tysiąc lat i jeszcze się nie spieszy.'},
+ tancho:{t:'koi',r:2,name:'Koi tancho',sh:'klasyk',g:'#ff4a3a',p:{b:'#ffffff',l:'#ffffff',s:'#e02a1a',f:'#f0f0f0'},d:'Ma czerwoną kropkę na głowie jak flaga.'},
+ samuraj:{t:'koi',r:2,name:'Rybi samuraj',sh:'miecz',p:{b:'#2a2a3a',l:'#a0a0b0',s:'#e03a2a',f:'#1a1a2a'},d:'Honor ponad wszystko. Nawet ponad karmę.'},
+ origami:{t:'koi',r:2,name:'Origami',sh:'plaszczka',p:{b:'#e0e8f0',l:'#ffffff',s:'#e04a3a',f:'#c0c8d0'},d:'Złożona z jednej kartki papieru.'},
+ gejsza:{t:'koi',r:2,name:'Gejsza',sh:'skalar',p:{b:'#ffffff',l:'#fff8f8',s:'#e03a5a',f:'#2a2a3a'},d:'Porusza się z niezwykłą gracją.'},
+ kamlamp:{t:'koi',r:2,name:'Kamienny lampion',sh:'samoglow',g:'#ffd07a',p:{b:'#8a8a8a',l:'#c0c0c0',s:'#ffd07a',f:'#5a5a5a'},d:'Stoi w stawie, choć umie pływać.'},
+ ninja:{t:'koi',r:3,name:'Ryba-ninja',sh:'pirania',p:{b:'#1a1a2a',l:'#3a3a4a',s:'#e03a2a',f:'#0e0e1a'},d:'Nikt jej nie widział. I o to chodzi.'},
+ tengu:{t:'koi',r:3,name:'Tengu',sh:'toporek',g:'#ff6a4a',p:{b:'#c02a1a',l:'#ff8a6a',s:'#1a1a1a',f:'#8a1a0a'},d:'Długonosy duch gór, który zszedł do stawu.'},
+ kitsune:{t:'koi',r:3,name:'Kitsune',sh:'wstega',g:'#ffb040',p:{b:'#ff8a2a',l:'#ffffff',s:'#ffd040',f:'#c05a10'},d:'Lisi duch z dziewięcioma płetwami.'},
+ koigold:{t:'koi',r:3,name:'Koi ogon',sh:'dyskowiec',g:'#ffd040',p:{b:'#ffd040',l:'#fff8d0',s:'#e03a2a',f:'#e0a020'},d:'Mówią, że przyniósł cesarzowi szczęście.'},
+ smokkoi:{t:'koi',r:4,name:'Koi, który został smokiem',sh:'dlugi',g:'#ffd040',p:{b:'#e03a2a',l:'#ffd0a0',s:'#ffd040',f:'#8a1a0a'},d:'Przepłynął wodospad i zmienił się w smoka.'},
+ sakuraw:{t:'koi',r:4,name:'Duch sakury',sh:'meduza',g:'#ffc0e0',p:{b:'#ffb0d0',l:'#ffffff',s:'#ff7ab0',f:'#ffd0e4'},d:'Pojawia się tylko, gdy kwitną wiśnie.'},
+ cesarkoi:{t:'koi',r:4,name:'Cesarski karp',sh:'kula',g:'#ffe060',p:{b:'#ffd040',l:'#ffffff',s:'#e03a2a',f:'#e0a020'},d:'Najstarszy karp w ogrodzie cesarza.'},
+ cienik:{t:'cien',r:0,name:'Cienik',sh:'klasyk',p:{b:'#2a2a3a',l:'#5a5a6a',s:'#1a1a26',f:'#3a3a4a'},d:'Płynie tam, gdzie nie ma światła.'},
+ upiorek:{t:'cien',r:0,name:'Upiorek',sh:'meduza',g:'#c0c0ff',p:{b:'#c0c0e0',l:'#ffffff',s:'#8a8ab0',f:'#a0a0c8'},d:'Mówi „buu”. Bez przekonania.'},
+ kosciotr:{t:'cien',r:0,name:'Kościotrup',sh:'klasyk',p:{b:'#e0e0d0',l:'#ffffff',s:'#8a8a7a',f:'#c0c0b0'},d:'Same ości. I uśmiech.'},
+ nietoper2:{t:'cien',r:0,name:'Nocnik',sh:'plaszczka',p:{b:'#2a1a3a',l:'#5a4a6a',s:'#ff4a4a',f:'#1a0e26'},d:'Śpi w dzień, pływa w nocy.'},
+ pajak:{t:'cien',r:0,name:'Pajęczak wodny',sh:'rak',b:1,p:{b:'#1a1a1a',l:'#4a4a4a',s:'#ff3a3a',f:'#0e0e0e'},d:'Tka sieci z bąbelków.'},
+ dynia:{t:'cien',r:1,name:'Dyniak',sh:'kula',g:'#ffa020',p:{b:'#ff8a1a',l:'#ffd07a',s:'#1a1a1a',f:'#c05a0a'},d:'Świeci od środka. Zawsze w październiku.'},
+ widmocien:{t:'cien',r:1,name:'Widmo',sh:'wstega',g:'#a0a0ff',p:{b:'#6a6aa0',l:'#d0d0ff',s:'#ffffff',f:'#3a3a6a'},d:'Przenika przez szkło akwarium.'},
+ kruk:{t:'cien',r:1,name:'Kruczek',sh:'miecz',p:{b:'#1a1a2a',l:'#4a4a6a',s:'#c0c0ff',f:'#0e0e1a'},d:'Kracze pod wodą. Bąbelkami.'},
+ swiecznik:{t:'cien',r:1,name:'Świecznik',sh:'samoglow',g:'#ffd07a',p:{b:'#3a2a1a',l:'#ffd07a',s:'#ffffff',f:'#1a0e06'},d:'Nosi na głowie zapaloną świeczkę.'},
+ zombie:{t:'cien',r:1,name:'Ryba-zombie',sh:'pirania',p:{b:'#6a8a5a',l:'#a0c08a',s:'#5a1a1a',f:'#3a5a2a'},d:'Mózgiii... to znaczy karmyyy...'},
+ banshee:{t:'cien',r:2,name:'Banshee',sh:'meduza',g:'#e0e0ff',p:{b:'#d0d0ff',l:'#ffffff',s:'#8a8aff',f:'#a0a0e0'},d:'Jej krzyk słychać w każdym akwarium.'},
+ kostusia:{t:'cien',r:2,name:'Kostusia',sh:'toporek',p:{b:'#1a1a1a',l:'#e0e0e0',s:'#8a5aff',f:'#0e0e0e'},d:'Nosi kosę. Na szczęście z plastiku.'},
+ wampirek:{t:'cien',r:2,name:'Wampirek',sh:'skalar',p:{b:'#1a0e1a',l:'#a01a2a',s:'#ffffff',f:'#0e060e'},d:'Pije tylko sok pomidorowy. Podobno.'},
+ czarnykot:{t:'cien',r:2,name:'Czarny kot',sh:'klasyk',g:'#ffe040',p:{b:'#1a1a1a',l:'#3a3a3a',s:'#ffe040',f:'#0e0e0e'},d:'Przepływa przed tobą. Na szczęście?'},
+ ognikbl:{t:'cien',r:2,name:'Błędny ognik',sh:'gupik',g:'#5affd0',p:{b:'#1a5a4a',l:'#5affd0',s:'#ffffff',f:'#0e3a30'},d:'Prowadzi w głąb ciemności.'},
+ licz:{t:'cien',r:3,name:'Licz',sh:'samoglow',g:'#5aff8a',p:{b:'#2a3a2a',l:'#a0c0a0',s:'#5aff8a',f:'#1a261a'},d:'Ukrył duszę w muszli. Ciekawe której.'},
+ cienmanta:{t:'cien',r:3,name:'Manta cieni',sh:'plaszczka',g:'#8a5aff',p:{b:'#0e0e1a',l:'#3a2a5a',s:'#8a5aff',f:'#06060e'},d:'Gasi światło skrzydłami.'},
+ upiorrek:{t:'cien',r:3,name:'Upiorny rekin',sh:'rekin',g:'#c0c0ff',p:{b:'#6a6a8a',l:'#e0e0ff',s:'#ffffff',f:'#3a3a5a'},d:'Zatonął dawno temu i nadal pływa.'},
+ kraken2:{t:'cien',r:3,name:'Kraken cieni',sh:'osmiornica',g:'#8a5aff',p:{b:'#1a0e2a',l:'#5a3a8a',s:'#c08aff',f:'#0e0618'},d:'Jego macki to po prostu cienie.'},
+ ksiezyc:{t:'cien',r:4,name:'Księżycowy duch',sh:'kula',g:'#e0e8ff',p:{b:'#c0c8e0',l:'#ffffff',s:'#8a90b0',f:'#a0a8c8'},d:'Pojawia się tylko przy pełni.'},
+ ponury:{t:'cien',r:4,name:'Ponury Żniwiarz',sh:'diabel',g:'#8a5aff',p:{b:'#0e0e14',l:'#3a3a4a',s:'#8a5aff',f:'#06060a'},d:'Jego latarenka zbiera dusze ryb.'},
+ nocsmok:{t:'cien',r:4,name:'Smok nocy',sh:'dlugi',g:'#5a5aff',p:{b:'#0e0e2a',l:'#3a3a8a',s:'#c0c0ff',f:'#06061a'},d:'Pożera światło gwiazd.'},
+ dzinlampy:{t:'oaza',r:5,name:'Dżin z lampy',sh:'samoglow',g:'#5ad0ff',p:{b:'#2a6ad0',l:'#c0f0ff',s:'#ffd040',f:'#1a3a8a'},d:'Uwięziony w lampie od tysiąca lat. Spełnia jedno życzenie: więcej monet.'},
+ arcyai:{t:'neon',r:5,name:'Osobliwość',sh:'kula',g:'#ff4ad0',p:{b:'#0e0e1a',l:'#ff4ad0',s:'#5affff',f:'#06060e'},d:'Inteligencja, która zjadła cały internet.'},
+ ryujin:{t:'koi',r:5,name:'Ryūjin',sh:'dlugi',g:'#5affd0',p:{b:'#1a6a5a',l:'#c0fff0',s:'#ffd040',f:'#0e3a30'},d:'Smoczy król morza. Ma perłę, która rządzi przypływami.'},
+ nyx:{t:'cien',r:5,name:'Nyks',sh:'plaszczka',g:'#c08aff',p:{b:'#06060e',l:'#3a2a6a',s:'#ffffff',f:'#020206'},d:'Bogini nocy. Gdy się rusza, gasną gwiazdy.'}
 };
 
 const DT={
@@ -1528,7 +1624,11 @@ const THEMES={
  namorzyn:{water:['#5a6a3a','#4a5a30','#3a4a26','#2c3a1e','#1e2a14'],sand:['#3a3020','#4a3e2a','#2a2216','#5a4a30'],back:'#22301a',amb:'fireflies',plant:{a:'#3a5a1a',c:'#8ac04a'},anem:{a:'#c0a040',c:'#fff0a0',o:'#5a4a10'}},
  laguna:{water:['#ffd0e8','#f8b0d8','#e090c8','#c878b8','#a860a0'],sand:['#fff0f8','#ffe0ec','#ffffff','#ffc8e0'],back:'#d880c0',amb:'sparkle',plant:{a:'#4ad0a0',c:'#c0ffe8'},anem:{a:'#ff5a8a',c:'#ffffff',o:'#a02a5a'}},
  smok:{water:['#4a1a1a','#3a1212','#2c0e0e','#200a0a','#160606'],sand:['#6a4a14','#8a6a1a','#4a3010','#c0901a'],back:'#3a1010',amb:'embers',plant:{a:'#6a1a0a',c:'#ffb040'},anem:{a:'#ffd040',c:'#fff0a0',o:'#7a5a10'}},
- niebo:{water:['#e8f6ff','#c8e8ff','#a0d4fa','#7ab8f0','#5a9ce0'],sand:['#ffffff','#f0f6ff','#e0ecf8','#fff8e0'],back:'#b8daf8',amb:'rays',plant:{a:'#e0c060',c:'#fff8c0'},anem:{a:'#ffffff',c:'#fff0a0',o:'#c0a040'}}};
+ niebo:{water:['#e8f6ff','#c8e8ff','#a0d4fa','#7ab8f0','#5a9ce0'],sand:['#ffffff','#f0f6ff','#e0ecf8','#fff8e0'],back:'#b8daf8',amb:'rays',plant:{a:'#e0c060',c:'#fff8c0'},anem:{a:'#ffffff',c:'#fff0a0',o:'#c0a040'}},
+ oaza:{water:['#8ae8e0','#5ad0d0','#3ab0b8','#2a90a0','#1a7088'],sand:['#f0d8a0','#e0c080','#f8e8c0','#d0a860'],back:'#c0a060',amb:'rays',plant:{a:'#3a8a3a',c:'#a0e07a'},anem:{a:'#ffa040',c:'#fff0c0',o:'#8a4a10'}},
+ neon:{water:['#1a0e3a','#140a30','#0e0826','#0a061c','#060412'],sand:['#2a2a3a','#3a3a4a','#1a1a26','#5a5aff'],back:'#2a1a4a',amb:'rain',plant:{a:'#1a6a6a',c:'#5affff'},anem:{a:'#ff4ad0',c:'#ffd0f0',o:'#6a1a5a'}},
+ koi:{water:['#a0d8c8','#7ac0b0','#5aa898','#3a8a7a','#2a6a5a'],sand:['#c8c0b0','#b8b0a0','#e0d8c8','#a8a090'],back:'#3a6a5a',amb:'petals',plant:{a:'#3a7a3a',c:'#ffb0d0'},anem:{a:'#ff7ab0',c:'#ffffff',o:'#8a2a5a'}},
+ cien:{water:['#2a2a3a','#20202e','#181824','#10101a','#0a0a10'],sand:['#1a1a22','#2a2a32','#121218','#3a3a4a'],back:'#14141e',amb:'wisps',plant:{a:'#2a2a3a',c:'#8a5aff'},anem:{a:'#5a3a8a',c:'#c0a0ff',o:'#1a0e2a'}}};
 
 // ───────────────────────── stan ─────────────────────────
 const SAVE='pikselowe-akwarium-v1';
@@ -1700,7 +1800,7 @@ function tankRate(t){
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>((1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl)*(1+.5*prLv('click'));
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
-const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6},PASSIVE=1;
+const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6,oaza:6.5,neon:7,koi:7.5,cien:8},PASSIVE=1;
 const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>(20+10*(S.feedLvl||0))*prGrow();
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
@@ -2331,6 +2431,31 @@ function makeBg(tid){
     for(let k=0;k<3;k++){const cx=50+k*110+R()*30,cy=60+R()*40,w=24+R()*16;
       g.fillStyle='#8ac06a';g.fillRect(Math.round(cx-w/2),Math.round(cy),Math.round(w),3);g.fillStyle='#a08a6a';for(let y=3;y<16;y++){const ww=w*(1-y/16);g.fillRect(Math.round(cx-ww/2),Math.round(cy+y),Math.max(1,Math.round(ww)),1)}}
     g.fillStyle=th.back;
+  }else if(tid==='oaza'){
+    // wydmy na horyzoncie i palmy nad wodą
+    g.fillStyle='#e0c080';for(let x=0;x<320;x++){const h=30+Math.sin(x*.02)*14+Math.sin(x*.05+1)*6;g.fillRect(x,Math.round(SAND+2-h),1,Math.round(h))}
+    for(let k=0;k<5;k++){const cx=20+k*70+R()*30,h=60+R()*40;g.fillStyle='#7a5a2a';for(let y=0;y<h;y++)g.fillRect(Math.round(cx+Math.sin(y*.04)*6),SAND+2-y,3,1);
+      g.fillStyle='#3a8a3a';const tx=Math.round(cx+Math.sin(h*.04)*6),ty=SAND+2-h;for(let a=0;a<6;a++){const an=a/6*Math.PI*2;for(let i=0;i<16;i++)g.fillRect(Math.round(tx+Math.cos(an)*i),Math.round(ty+Math.sin(an)*i*.5+i*i*.03),2,1)}}
+    g.fillStyle=th.back;
+  }else if(tid==='neon'){
+    // wieżowce z neonowymi oknami
+    for(let k=0;k<16;k++){const x=k*21+R()*8,w=14+R()*10,h=40+R()*100;g.fillStyle='#120c24';g.fillRect(Math.round(x),Math.round(SAND+2-h),Math.round(w),Math.round(h));
+      const NC=['#ff4ad0','#5affff','#ffe04a'];for(let y=SAND-h+6;y<SAND-4;y+=5)for(let xx=x+2;xx<x+w-2;xx+=4)if(R()<.35){g.fillStyle=NC[Math.floor(R()*3)];g.globalAlpha=.6;g.fillRect(Math.round(xx),Math.round(y),2,2)}
+      g.globalAlpha=1;if(R()<.4){g.fillStyle=R()<.5?'#ff4ad0':'#5affff';g.fillRect(Math.round(x),Math.round(SAND+2-h),Math.round(w),1)}}
+    g.fillStyle=th.back;
+  }else if(tid==='koi'){
+    // brama torii, mostek i kamienne lampiony
+    const tx=200,tw=70,th2=70;g.fillStyle='#c02a1a';g.fillRect(tx,SAND+2-th2,5,th2);g.fillRect(tx+tw-5,SAND+2-th2,5,th2);g.fillRect(tx-8,SAND+2-th2-6,tw+16,5);g.fillRect(tx-2,SAND+2-th2+8,tw+4,3);g.fillStyle='#2a1a1a';g.fillRect(tx-10,SAND+2-th2-9,tw+20,3);
+    g.fillStyle='#8a3a2a';for(let x=0;x<120;x++){const y=Math.round(SAND-40+Math.pow((x-60)/60,2)*20);g.fillRect(20+x,y,1,3);if(x%12===0)g.fillRect(20+x,y,1,SAND-y)}
+    g.fillStyle='#7a7a7a';for(const lx of[160,290]){g.fillRect(lx,SAND-20,6,22);g.fillRect(lx-4,SAND-26,14,6);g.fillStyle='#ffd07a';g.fillRect(lx+1,SAND-18,4,4);g.fillStyle='#7a7a7a'}
+    g.fillStyle=th.back;
+  }else if(tid==='cien'){
+    // martwe drzewa, krzywe nagrobki i księżyc
+    g.fillStyle='#d8dcf0';for(let y=-14;y<=14;y++)for(let x=-14;x<=14;x++)if(x*x+y*y<=196&&(x+5)**2+(y-3)**2>110)g.fillRect(60+x,40+y,1,1);
+    g.fillStyle='#0a0a12';for(let k=0;k<5;k++){const cx=R()*320,h=50+R()*50;g.fillRect(Math.round(cx),SAND+2-h,3,h);
+      for(let b=0;b<5;b++){let x=cx,y=SAND+2-h+b*h/6;const d=R()<.5?-1:1;for(let i=0;i<18;i++){g.fillRect(Math.round(x),Math.round(y),1,1);x+=d*(.6+R()*.6);y-=R()*.8}}}
+    g.fillStyle='#2a2a36';for(let k=0;k<9;k++){const x=Math.round(R()*310),h=8+Math.round(R()*8),lean=R()<.5?0:1;g.fillRect(x+lean,SAND+2-h,7,h);g.fillRect(x+1+lean,SAND+1-h,5,1);g.fillStyle='#14141c';g.fillRect(x+3+lean,SAND-h+3,1,4);g.fillRect(x+2+lean,SAND-h+4,3,1);g.fillStyle='#2a2a36'}
+    g.fillStyle=th.back;
   }else if(tid==='lod'){
     for(let k=0;k<9;k++){const cx=R()*320,h=30+R()*60,w=14+R()*26;
       for(let y=0;y<h;y++){const ww=w*(1-y/h);g.fillRect(Math.round(cx-ww/2),SAND+2-y,Math.max(1,Math.round(ww)),1)}}
@@ -2444,6 +2569,16 @@ function draw(){
   }else if(th.amb==='fireflies'){
     for(const s of snow){const a=.5+.5*Math.sin(T*(2+s.v*.5)+s.x*5);if(a<.5)continue;const x=Math.round((s.x*7+Math.sin(T*.4+s.v)*12)%320),y=Math.round(20+s.v*37%(SAND-30)+Math.cos(T*.6+s.x)*6);
       ctx.globalAlpha=s.a*a;ctx.fillStyle='#d0ff6a';ctx.fillRect(x,y,1,1);ctx.globalAlpha=s.a*a*.3;ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}
+    ctx.globalAlpha=1;
+  }else if(th.amb==='rain'){
+    ctx.fillStyle='#8ac0ff';for(const s of snow){const y=((s.y*3+T*60*s.v/3)%SAND),x=(s.x*5+y*.2)%320;ctx.globalAlpha=s.a*.5;ctx.fillRect(Math.round(x),Math.round(y),1,3)}
+    ctx.globalAlpha=1;
+  }else if(th.amb==='petals'){
+    for(const s of snow){const y=(s.y+T*6*s.v/3)%SAND,x=(s.x+Math.sin(T*.8+s.v*3)*14+T*4)%320;ctx.globalAlpha=s.a+.2;ctx.fillStyle=s.v>4?'#ffd0e4':'#ff9ac4';ctx.fillRect(Math.round(x),Math.round(y),2,1);ctx.fillRect(Math.round(x)+1,Math.round(y)+1,1,1)}
+    ctx.globalAlpha=1;
+  }else if(th.amb==='wisps'){
+    for(const s of snow){const a=.5+.5*Math.sin(T*(1+s.v*.3)+s.x*2);if(a<.45)continue;const x=Math.round((s.x*7+T*3*s.v)%320),y=Math.round(30+s.v*37%(SAND-40)+Math.sin(T*.7+s.x)*8);
+      ctx.globalAlpha=s.a*a;ctx.fillStyle=s.v>4?'#5affd0':'#a08aff';ctx.fillRect(x,y,2,2);ctx.globalAlpha=s.a*a*.25;ctx.fillRect(x-2,y-1,6,4)}
     ctx.globalAlpha=1;
   }else if(th.amb==='stars'){
     for(const s of snow){const a=.5+.5*Math.sin(T*(1+s.v*.3)+s.x);ctx.globalAlpha=s.a*a;ctx.fillStyle='#ffffff';const x=Math.round(s.x*7%320),y=Math.round(s.v*37%SAND);
@@ -2598,8 +2733,9 @@ function grant(res,tid){
   else if(res.egg){const tot=HATCH[res.r];eggs().push({u:uid(),t:tid,bs:res.id,p:{s:res.id,sh:0,u:'e'},x:Math.round(15+Math.random()*280),y:Math.round(SAND+8+Math.random()*18),left:tot,tot});
     extra=`<div>Ikra leży na dnie akwarium · wykluje się za ${fmtT(tot)} i wyjdzie z niej mutant</div>`}
   else if(res.kind==='f'){
-    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);fu=f.u;
-    extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`;
+    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};fu=f.u;
+    if(tank.fish.length>=cap(tid)&&fstore(tid).length<FSTORE_MAX){fstore(tid).push(f);extra=`<div>Akwarium pełne: ${esc(f.n)} czeka w <b style="color:#ffe07c">magazynie ryb</b> (zakładka Ryby)</div>`}
+    else{tank.fish.push(f);extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`}
   }else{
     if(tank.decor.length>=MAXDEC){const r=toStore({u:uid(),d:res.id,z:1},tid);extra=r?`<div>Akwarium ma komplet dekoracji: <b style="color:#ffe07c">trafiła do magazynu</b> (zakładka Dekoracje)</div>`:`<div>Magazyn pełny, sprzedana za ${fmt(decSell({d:res.id},tid))}</div>`;
       toast(r?`${DEC[res.id].name} → magazyn dekoracji`:`Magazyn pełny: ${DEC[res.id].name} sprzedana`)}
@@ -2627,7 +2763,7 @@ function openCrate(tier,free){
   if(!free){
     if(c.stock&&crateStock(tier)<1){toast(`${c.name}: brak w sklepie, następna za ${fmtT(S.stockT[tier]||c.stock.s)}.`);return}
     if(S.coins<cost){toast('Za mało monet.');return}
-    if((c.kind==='f'||c.kind==='m')&&S.tanks[tid].fish.length>=cap(tid)){toast('Akwarium pełne: sprzedaj albo wyślij rybę, albo kup większy zbiornik.');return}
+    if((c.kind==='f'||c.kind==='m')&&S.tanks[tid].fish.length>=cap(tid)&&fstore(tid).length>=FSTORE_MAX){toast('Akwarium i magazyn ryb są pełne: sprzedaj albo wyślij rybę.');return}
     if(c.kind==='e'&&eggs().filter(e=>e.t===tid).length>=CRATE_EGG_MAX){toast('Na dnie leży już za dużo ikry: najpierw ją wykluj.');return}
     S.coins-=cost;if(c.stock){if(crateStock(tier)>=c.stock.max)S.stockT[tier]=c.stock.s;S.stock[tier]--}
   }
@@ -2658,7 +2794,7 @@ function reveal(){
     <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.isNew?`<div style="color:#7cf0ff;letter-spacing:1px">📖 NOWOŚĆ W ALBUMIE${res.sh?' (błyszcząca)':''}</div>`:''}${M.extra}
     <div class="small">${res.kind==='x'?MODS[res.id].d:res.kind==='c'?'':res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
   const cost=crateCost(M.tier,M.tid),c=CRATES[M.tier],out=c.stock&&crateStock(M.tier)<1;
-  const nf=M.fu&&S.tanks[M.tid].fish.find(x=>x.u===M.fu);
+  const nf=M.fu&&(S.tanks[M.tid].fish.find(x=>x.u===M.fu)||fstore(M.tid).find(x=>x.u===M.fu));
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${res.kind==='c'?'OK':'SUPER!'}</button>${nf?` <button class="bad" id="mSell" onclick="sellNew()" title="klawisz S">SPRZEDAJ (${fmt(fishSell(nf))})</button>`:''} <button onclick="again()" title="spacja" ${out?'disabled':`data-cost="${cost}"`}>${out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
   if(res.kind==='c')beep(220,.25,'triangle',.06,110);else fanfare(res.r+(res.sh?2:0));renderAll();
 }
@@ -2691,8 +2827,8 @@ function tickCrates(dt,offline){
 function again(){const t=M.tier;closeModal();openCrate(t)}
 // natychmiastowa sprzedaż ryby prosto z okna skrzynki
 function sellNew(){
-  if(!M||!M.done||!M.fu)return;const T=S.tanks[M.tid],f=T.fish.find(x=>x.u===M.fu);if(!f)return;
-  stat('sold');const v=fishSell(f);gain(v);T.fish=T.fish.filter(x=>x.u!==f.u);if(selU===f.u)closeCard();M.fu=null;
+  if(!M||!M.done||!M.fu)return;const T=S.tanks[M.tid],f=T.fish.find(x=>x.u===M.fu)||fstore(M.tid).find(x=>x.u===M.fu);if(!f)return;
+  stat('sold');const v=fishSell(f);gain(v);T.fish=T.fish.filter(x=>x.u!==f.u);T.fst=fstore(M.tid).filter(x=>x.u!==f.u);if(selU===f.u)closeCard();M.fu=null;
   if(M.tid===S.active)syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll();
   const b=document.getElementById('mSell');if(b){b.outerHTML=`<span class="small" style="color:var(--gold)">Sprzedano za ${fmt(v)}</span>`}
   updCosts();
@@ -2705,6 +2841,41 @@ addEventListener('keydown',e=>{if(!M&&S.bulk&&e.key==='Enter'&&!dlgCb){e.prevent
   else if(e.key==='Enter'){e.preventDefault();closeModal()}
   else if(e.key===' '){e.preventDefault();const b=[...document.querySelectorAll('#mBtns button')].pop();if(b&&!b.disabled)again()}});
 function closeModal(){if(M&&!M.done)return;if(S.bulk)bulkTake();document.getElementById('modal').classList.add('hide');mc.style.display='';M=null}
+// ── magazyn ryb: każde akwarium ma własny; ryby w magazynie nie zarabiają i nie rosną ──
+const FSTORE_MAX=20,MOVE_PTS=50;
+const fstore=t=>S.tanks[t].fst||(S.tanks[t].fst=[]);
+function toFstore(u){const t=S.active,T=S.tanks[t],f=T.fish.find(x=>x.u===u);if(!f)return;
+  if(fstore(t).length>=FSTORE_MAX){toast('Magazyn ryb jest pełny.');return}
+  T.fish=T.fish.filter(x=>x!==f);fstore(t).push(f);if(selU===u)closeCard();bsel=bsel.filter(x=>x!==u);syncEnts();beep(500,.06,'triangle',.04,350);save();renderAll()}
+function fromFstore(u){const t=S.active,T=S.tanks[t],f=fstore(t).find(x=>x.u===u);if(!f)return;
+  if(T.fish.length>=cap(t)){toast('Akwarium jest pełne.');return}
+  T.fst=fstore(t).filter(x=>x!==f);T.fish.push(f);syncEnts();beep(700,.06,'triangle',.04,1000);save();renderAll()}
+function sellFstore(u){const t=S.active,f=fstore(t).find(x=>x.u===u);if(!f)return;const v=fishSell(f);gain(v);stat('sold');
+  S.tanks[t].fst=fstore(t).filter(x=>x!==f);beep(400,.08,'triangle',.05,250);save();renderAll()}
+function fstorePanel(t){const L=[...fstore(t)].sort((a,b)=>spOf(b).r-spOf(a).r),room=S.tanks[t].fish.length<cap(t);
+  let h=`<div class="card"><h3>MAGAZYN RYB · ${TANKS[t].name.toUpperCase()} (${L.length}/${FSTORE_MAX})</h3><div class="small" style="margin-bottom:6px">Ryby w magazynie nie zarabiają i nie rosną. Trafiają tu z przycisku ▼ i ze skrzynek, gdy akwarium jest pełne. ⇄ przenosi rybę do innego akwarium za <b style="color:#ffe07c">${MOVE_PTS} pkt prestiżu</b> (masz ${S.pr.pts}).</div>`;
+  if(!L.length)return h+`<div class="small">Pusto.</div></div>`;
+  h+=`<div class="list">`;
+  for(const f of L){const sp=spOf(f);
+    h+=`<div class="item">${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}<div class="small"><span class="r${sp.r}">${sp.name}</span> · ${stage(f)}</div></div>
+    <div class="btns"><button class="ok" ${room?'':'disabled'} onclick="fromFstore('${f.u}')">WSTAW</button><button onclick="sellFstore('${f.u}')">${fmt(fishSell(f))}</button><button title="przenieś (${MOVE_PTS} pkt)" onclick="moveAsk('${f.u}')">⇄</button></div></div>`}
+  return h+`</div></div>`}
+// przeniesienie ryby do innego akwarium za punkty prestiżu (trafia do akwarium, a gdy pełne, do jego magazynu)
+function moveAsk(u){const t=S.active,f=S.tanks[t].fish.find(x=>x.u===u)||fstore(t).find(x=>x.u===u);if(!f)return;
+  if(S.pr.pts<MOVE_PTS){toast(`Przeniesienie kosztuje ${MOVE_PTS} pkt prestiżu (masz ${S.pr.pts}).`);return}
+  const ok=TIDS.filter(x=>x!==t&&S.tanks[x].un&&(S.tanks[x].fish.length<cap(x)||fstore(x).length<FSTORE_MAX));
+  if(!ok.length){toast('Brak innego odblokowanego akwarium z wolnym miejscem.');return}
+  M=null;document.getElementById('modal').classList.remove('hide');mc.style.display='none';
+  document.getElementById('mTitle').textContent=`Przenieś: ${f.n} (${spOf(f).name})`;
+  document.getElementById('mText').innerHTML=`<div class="small">Koszt: <b style="color:#ffe07c">${MOVE_PTS} pkt prestiżu</b>. Ryba zarabia tyle samo w każdym akwarium, ale korzysta z jego dekoracji i premii za gatunki, i można ją tam krzyżować z miejscowymi rybami.</div>
+    <div class="btns" style="justify-content:center;flex-wrap:wrap;margin-top:8px">${ok.map(x=>`<button onclick="moveFish('${u}','${x}')">${TANKS[x].name}${S.tanks[x].fish.length>=cap(x)?' (do magazynu)':''}</button>`).join('')}</div>`;
+  document.getElementById('mBtns').innerHTML=`<button onclick="closeModal()">ANULUJ</button>`}
+function moveFish(u,to){const t=S.active,T=S.tanks[t];let f=T.fish.find(x=>x.u===u),inSt=false;if(!f){f=fstore(t).find(x=>x.u===u);inSt=!!f}
+  if(!f||S.pr.pts<MOVE_PTS||!S.tanks[to].un)return;const D=S.tanks[to],full=D.fish.length>=cap(to);
+  if(full&&fstore(to).length>=FSTORE_MAX){toast('Tam nie ma już miejsca.');return}
+  S.pr.pts-=MOVE_PTS;if(inSt)T.fst=fstore(t).filter(x=>x!==f);else T.fish=T.fish.filter(x=>x!==f);
+  (full?fstore(to):D.fish).push(f);if(selU===u)closeCard();bsel=bsel.filter(x=>x!==u);
+  closeModal();syncEnts();save();renderAll();toast(`${f.n} przeniesiona → ${TANKS[to].name}${full?' (magazyn)':''} · −${MOVE_PTS} pkt`);fanfare(2)}
 // ── otwieranie wielu skrzynek naraz: ryby czekają w S.bulk (zapisane, odświeżenie ich nie zje), można je od razu sprzedać według rzadkości ──
 function bulkOpen(tier,n){
   if(M||S.bulk)return;
@@ -2736,7 +2907,7 @@ function showBulk(){const B=S.bulk;if(!B)return;M=null;
   if(L.length){h+=`<div class="small" style="margin-top:6px">Sprzedaj ryby do rzadkości (włącznie):</div>`;
     h+=`<div class="btns" style="justify-content:center;flex-wrap:wrap;margin:4px 0">${[0,1,2,3,4].filter(r=>cnt[r]).map(r=>{const v=L.filter(f=>SP[f.s].r<=r&&!(bulkKeepSh&&f.sh));return`<button class="r${r}" ${v.length?'':'disabled'} onclick="bulkSell(${r})">${RAR[r].name.toUpperCase()} (${v.length} · ${fmt(v.reduce((a,f)=>a+fishSell(f),0))})</button>`}).join('')}</div>`;
     h+=`<label class="small"><input type="checkbox" ${bulkKeepSh?'checked':''} onchange="bulkKeepSh=this.checked;showBulk()"> nie sprzedawaj błyszczących</label>`;
-    h+=`<div class="small" style="margin-top:4px">Wolnych miejsc w akwarium: <b>${room}</b>${L.length>room?` · reszta (${L.length-room} najsłabszych) zostanie sprzedana przy zabraniu`:''}</div>`}
+    h+=`<div class="small" style="margin-top:4px">Wolnych miejsc w akwarium: <b>${room}</b>${L.length>room?` · nadmiar trafi do magazynu ryb (wolne: ${Math.max(0,FSTORE_MAX-fstore(B.tid).length)}), a co się nie zmieści, zostanie sprzedane`:''}</div>`}
   document.getElementById('mText').innerHTML=h;
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${L.length?'ZABIERZ DO AKWARIUM':'OK'}</button>`;
 }
@@ -2745,7 +2916,8 @@ function bulkSell(r){const B=S.bulk;if(!B)return;const sold=B.fish.filter(f=>SP[
   toast(`Sprzedano ${sold.length} ryb za ${fmt(v)}`);beep(900,.08,'triangle',.05,600);save();renderAll();showBulk()}
 function bulkTake(){const B=S.bulk;if(!B)return;S.bulk=null;const T=S.tanks[B.tid];
   const L=[...B.fish].sort((a,b)=>SP[b.s].r-SP[a.s].r||b.sh-a.sh),room=Math.max(0,cap(B.tid)-T.fish.length);
-  const keep=L.slice(0,room),over=L.slice(room);T.fish.push(...keep);
+  const keep=L.slice(0,room);let over=L.slice(room);T.fish.push(...keep);
+  const sr=Math.max(0,FSTORE_MAX-fstore(B.tid).length);if(sr&&over.length){const toS=over.slice(0,sr);fstore(B.tid).push(...toS);over=over.slice(sr);toast(`${toS.length} ryb trafiło do magazynu ryb`)}
   if(over.length){const v=over.reduce((a,f)=>a+fishSell(f),0);gain(v);stat('sold',over.length);toast(`Brak miejsca: ${over.length} ryb sprzedano za ${fmt(v)}`)}
   if(B.tid===S.active)syncEnts();save();renderAll()}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
@@ -2874,9 +3046,10 @@ function importFish(){
   const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y){normHyb(o.y);nf.h=o.y}
   const sp=spOf(nf),t=sp.t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
-  if(S.tanks[t].fish.length>=cap(t)){toast(`${TANKS[t].name} jest pełny.`);return}
+  const full=S.tanks[t].fish.length>=cap(t);
+  if(full&&fstore(t).length>=FSTORE_MAX){toast(`${TANKS[t].name}: akwarium i magazyn ryb są pełne.`);return}
   const f=nf;f.xp=Math.max(0,Math.min(growMax(f),+o.x||0));
-  S.tanks[t].fish.push(f);S.used.push(o.u);
+  (full?fstore(t):S.tanks[t].fish).push(f);S.used.push(o.u);if(full)toast('Akwarium pełne: ryba trafiła do magazynu ryb.');
   ta.value='';if(S.active===t)syncEnts();save();renderAll();
   toast(`Przypłynął ${f.n} (${sp.name})! → ${TANKS[t].name}`);fanfare(sp.r);
 }
@@ -2973,8 +3146,9 @@ function renderPanel(){
     for(const f of [...T.fish].sort((a,b)=>spOf(b).r-spOf(a).r)){const sp=spOf(f);
       h+=`<div class="item">${fishImg(f)}<div class="grow"><b style="cursor:pointer" title="zmień imię" onclick="rename('${f.u}')">${esc(f.n)} ✎</b>${f.sh?' <span style="color:#fff">✦</span>':''}
       <div class="small"><span class="r${sp.r}">${sp.name}</span> · <span data-inc="${f.u}">+${fmt(fishIncEff(f))}/s${crowdK(f)<1?' (tłok ×'+crowdK(f).toFixed(2)+')':''}</span> · ${stage(f)}</div>${xpBar(f,1)}</div>
-      <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
+      <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button title="do magazynu ryb" onclick="toFstore('${f.u}')">▼</button><button title="przenieś do innego akwarium (${MOVE_PTS} pkt prestiżu)" onclick="moveAsk('${f.u}')">⇄</button></div></div>`}
     h+=`</div></div>`;
+    h+=fstorePanel(t);
     if(!eggs().some(e=>e.t===t))h+=eggPanel(t);
   }else if(tab==='dekor'){
     h+=`<div class="card"><h3>DEKORACJE · ${K.name.toUpperCase()} (${T.decor.length}/${MAXDEC})${myStore(t).length?` · magazyn: ${myStore(t).length}`:''}</h3><div class="small" style="margin-bottom:6px">Przeciągaj je w akwarium myszą. Rozmiar: przyciski − / + albo kółko myszy nad ozdobą.</div><div class="list">`;
@@ -3496,7 +3670,7 @@ function stat(k,n=1){S.st=S.st||{};S.st[k]=(S.st[k]||0)+n}
 const stv=k=>(S.st&&S.st[k])||0;
 function colScan(){const F=colF(),D=colD();let nw=0;
   for(const t of TIDS){const T=S.tanks[t];
-    for(const f of T.fish)if(!f.h&&SP[f.s]){const b=f.sh?2:1;if(!((F[f.s]||0)&b)){F[f.s]=(F[f.s]||0)|b;nw++}}
+    for(const f of[...T.fish,...(T.fst||[])])if(!f.h&&SP[f.s]){const b=f.sh?2:1;if(!((F[f.s]||0)&b)){F[f.s]=(F[f.s]||0)|b;nw++}}
     for(const d of T.decor)if(DEC[d.d]&&!D[d.d]){D[d.d]=1;nw++}}
   for(const d of store())if(DEC[d.d]&&!D[d.d]){D[d.d]=1;nw++}
   if(nw&&tab==='album')renderPanel()}
