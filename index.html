@@ -461,6 +461,79 @@ const SP={
  kalmkos:{t:'kosmos',r:3,name:'Kałamarnica gwiezdna',sh:'kalmar',g:'#7af0ff',p:{b:'#1a2a6a',l:'#7af0ff',s:'#ffffff',f:'#3a5ab0'},d:'Atrament ma pełen gwiazd.'}};
 
 const DT={
+jezowiec:[
+"o.o.o.o.o.o",
+".oaoaoaoao.",
+"o.oaaaaao.o",
+".oaacacaao.",
+"oaacaaacaao",
+"ooooooooooo"],
+muszelki:[
+"..oo.....ooo...",
+".oaco...oacao..",
+"oacaco.oacacao.",
+"oaaaao.oaaaaao.",
+"ooooooooooooooo"],
+rura:[
+"..oooooooooooooooo..",
+".oaaaaaaaaaaaaaaaoo.",
+"oaccccccccccccccoeeo",
+"oaaaaaaaaaaaaaaaoeeo",
+"oaaaaaaaaaaaaaaaoeeo",
+"oaddddddddddddddoeeo",
+".oaaaaaaaaaaaaaaaoo.",
+"..oooooooooooooooo.."],
+kubek:[
+".oooooooo...",
+"oeeeeeeeeo..",
+"oaaaaaaaaooo",
+"oacaaaaaaoao",
+"oacaaaaaaoao",
+"oaaaaaaaaoao",
+"oaaaaaaaaooo",
+".oaaaaaao...",
+"..oooooo...."],
+helm:[
+"....dd.....",
+"...dddo....",
+"....ooo....",
+"...oaaao...",
+"..oaaaaao..",
+".oaacaaaao.",
+".oaaaaaaao.",
+".oeeeeeeeo.",
+".oaaaaaaao.",
+".oaeaeaeao.",
+".oaaaaaaao.",
+"..oaaaaao..",
+"..ooooooo.."],
+posag:[
+"...oooo.......",
+"..oaaaaoo...o.",
+".oaaeaaaaooao.",
+".oacaaaaaaaao.",
+"..oaaaaaooaao.",
+"...oooooo..o..",
+"......oo......",
+"......oo......",
+".....oaao.....",
+".....oaao.....",
+"...oooooooo...",
+"...occccccco..",
+"...occccccco..",
+"..oooooooooo.."],
+pianino:[
+".oooooooooooooooo.",
+"oaaaaaaaaaaaaaaaao",
+"oacaaaaaaaaaaaacao",
+"oaaaaaaaaaaaaaaaao",
+"oooooooooooooooooo",
+"odcdcddcdcdcddcdco",
+"oooooooooooooooooo",
+"oaaaaaaaaaaaaaaaao",
+"oaao..........oaao",
+"oaao..........oaao",
+"oooo..........oooo"],
 galazka:[
 "....o.....",
 "...oao..o.",
@@ -766,7 +839,17 @@ const DEC={
  wywl:{r:2,name:'Czerwony wywłócznik',d:'Rumieni się na widok karmy.'},
  bonsai:{r:3,name:'Podwodne bonsai',d:'Przycinane od 300 lat przez krewetki.'},
  swiecace:{r:3,name:'Świecące wodorosty',d:'Fale światła płyną po nich w górę.'},
- drzewo:{r:4,name:'Drzewo życia',d:'Z jego liści sypie się światło.'}};
+ drzewo:{r:4,name:'Drzewo życia',d:'Z jego liści sypie się światło.'},
+ jezowiec:{r:0,name:'Jeżowiec',p:{a:'#6a2a6a',c:'#a05aa0',o:'#2a0a2a'},d:'Kłujący, ale w środku miękki.'},
+ muszelki:{r:0,name:'Muszelki',p:{a:'#f0d8c0',c:'#d0a080',o:'#7a5a40'},d:'Zebrane na wakacjach nad morzem.'},
+ rura:{r:1,name:'Rurka-tunel',p:{a:'#8a9aa8',c:'#c8d4dc',d:'#5a6a78',e:'#101418',o:'#2a323a'},d:'Ryby przepływają przez nią sto razy dziennie.'},
+ kubek:{r:1,name:'Kubek z herbatą',p:{a:'#f4f0e8',c:'#e02a3a',e:'#8a4a1a',o:'#4a4440'},d:'Herbata już wystygła. Dawno.'},
+ helm:{r:2,name:'Hełm rycerza',p:{a:'#a8b0b8',c:'#e0e8f0',d:'#d02a2a',e:'#101418',o:'#3a4048'},d:'Rycerz poszedł popływać i nie wrócił.'},
+ fontanna:{r:2,name:'Fontanna',d:'Fontanna pod wodą. Bez sensu, ale ładna.'},
+ posag:{r:3,name:'Złoty posąg ryby',p:{a:'#ffd040',c:'#8a8a8a',e:'#1a1208',o:'#6a4a08'},d:'Pomnik pierwszej ryby w tym akwarium.'},
+ pianino:{r:3,name:'Zatopione pianino',p:{a:'#3a2418',c:'#1a1210',d:'#f0ece0',o:'#140c08'},d:'Czasem ryba przepłynie po klawiszach.'},
+ ufo:{r:4,name:'Rozbite UFO',d:'Kosmici wyszli po kawę. Mrugają im światła.'},
+ wieza:{r:4,name:'Wieża czarodzieja',d:'W oknach coś się świeci. I mruczy zaklęcia.'}};
 
 const NAMES=['Bulbul','Płetwuś','Kapitan','Fasolka','Zyzio','Bąbel','Szprotka','Gacek','Pan Łuska','Iskra','Kleks','Tofik','Pestka','Rysio','Bajtek','Kiwi','Gil','Okruszek','Piksel','Bit','Ziutek','Mela','Grażka','Kruszyna','Sznurek','Profesor','Bzyk','Lolek','Hela','Kropka'];
 
@@ -1027,7 +1110,41 @@ const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,THEMES[ti
   neon:{w:20,h:15,f:drawNeon},sloj:{w:10,h:14,f:drawSloj},plazma:{w:14,h:18,f:drawPlazma},portal:{w:20,h:24,f:drawPortal},
   trawa:{w:14,h:20,f:drawTrawa},napow:{w:11,h:6,f:drawNapow},wiatrak:{w:17,h:24,f:drawWiatrak},jajo:{w:14,h:16,f:drawJajo},trojzab:{w:11,h:24,f:drawTrojzab},
   mech:{w:18,h:6,f:drawMech},kabomba:{w:16,h:26,f:drawKabomba},paproc:{w:16,h:16,f:drawPaproc},lotos:{w:14,h:34,f:drawLotos},
-  kelp:{w:14,h:46,f:drawKelp},wywl:{w:12,h:24,f:drawWywl},bonsai:{w:22,h:24,f:drawBonsai},swiecace:{w:16,h:30,f:drawSwiecace},drzewo:{w:30,h:40,f:drawDrzewo}};
+  kelp:{w:14,h:46,f:drawKelp},wywl:{w:12,h:24,f:drawWywl},bonsai:{w:22,h:24,f:drawBonsai},swiecace:{w:16,h:30,f:drawSwiecace},drzewo:{w:30,h:40,f:drawDrzewo},
+  fontanna:{w:16,h:18,f:drawFontanna},ufo:{w:26,h:16,f:drawUfo},wieza:{w:14,h:36,f:drawWieza}};
+function drawFontanna(g,x,by,tid,t,seed){
+  px(g,'#3a3a44',x,by-5,16,5);px(g,'#8a8a98',x+1,by-5,14,4);px(g,'#b0b0bc',x+1,by-5,14,1);px(g,'#4a8ac0',x+2,by-4,12,1);
+  px(g,'#3a3a44',x+6,by-12,4,7);px(g,'#9a9aa8',x+7,by-12,2,7);px(g,'#3a3a44',x+5,by-13,6,2);
+  // łuki wody
+  for(let k=0;k<14;k++){const ph=(t*.9+k/14)%1,side=k%2?1:-1,xx=x+8+side*ph*7,yy=by-14-Math.sin(ph*Math.PI)*6+ph*8;
+    px(g,ph<.5?'#d0f0ff':'#8ac8f0',xx,yy)}
+  px(g,'#ffffff',x+7,by-15+Math.round(Math.sin(t*6)),2,1);
+}
+function drawUfo(g,x,by,tid,t,seed){
+  const cx=x+13,cy=by-6;pixGlow(g,cx,cy-3,16,'#7aff8a',.15+.05*Math.sin(t*2));
+  const tl=i=>Math.round(i*.22); // przechył: prawa strona wbita w piasek
+  // kopuła
+  for(let yy=-5;yy<=0;yy++)for(let i=-5;i<=5;i++)if(i*i/30+yy*yy/25<=1){const edge=i*i/30+yy*yy/25>.7;
+    px(g,edge?'#2a5a3a':yy<-3&&i<0?'#d0ffe0':'#7aff8a',cx+i-2,cy-3+yy+tl(i-2))}
+  // spodek
+  for(let i=-12;i<=12;i++){const h=Math.round(3.6*Math.sqrt(1-(i/12.5)**2)),yy=cy+tl(i);
+    px(g,'#1a2028',cx+i,yy-h,1,h*2+1);px(g,'#b0bac4',cx+i,yy-h+1,1,1);px(g,'#7a8490',cx+i,yy-h+2,1,Math.max(1,h*2-2))}
+  const C=['#ff4a4a','#ffd040','#4ac8ff','#7aff8a'],st=Math.floor(t*5);
+  for(let k=0;k<6;k++){const i=-10+k*4;px(g,(k+st)%2?C[(k+st)%4]:'#3a4048',cx+i,cy+tl(i))}
+  // kupka piasku, w którą wbił się spodek
+  for(let i=0;i<12;i++){const top=by-1-Math.round(Math.sin(i/11*Math.PI)*4);px(g,'#a08a5a',x+14+i,top,1,by-top);px(g,'#c8b080',x+14+i,top,1,1)}
+}
+function drawWieza(g,x,by,tid,t,seed){
+  pixGlow(g,x+7,by-30,14,'#c06bff',.18+.06*Math.sin(t*1.7));
+  px(g,'#2a2a34',x+2,by-22,10,22);px(g,'#6a6a7a',x+3,by-22,8,22);
+  for(let y=0;y<22;y+=3)for(let i=(y/3)%2?0:2;i<8;i+=4)px(g,'#5a5a68',x+3+i,by-22+y,3,1);
+  // dach
+  for(let y=0;y<11;y++){const w=Math.max(1,Math.round((y+1)*1.1));px(g,'#2a1a4a',x+7-w,by-33+y,w*2,1);px(g,y%3?'#5a3aa0':'#7a5ac0',x+7-w+1,by-33+y,Math.max(1,w*2-2),1)}
+  px(g,'#ffe060',x+6,by-36,2,2);if(Math.sin(t*4+seed)>.6){px(g,'#ffffff',x+5,by-35);px(g,'#ffffff',x+8,by-37)}
+  // okna migoczą
+  for(const[wx,wy,k]of[[5,-18,0],[5,-11,1],[8,-14,2]]){const fl=.5+.5*Math.sin(t*(3+k)+seed+k*2);px(g,'#1a1420',wx+x-1,by+wy-1,4,5);px(g,fl>.5?'#ffd070':'#c08a30',x+wx,by+wy,2,3)}
+  px(g,'#3a2a1a',x+5,by-5,4,5);px(g,'#1a1008',x+6,by-4,2,4);
+}
 // ───── rośliny ─────
 function drawMech(g,x,by,tid,t,seed){
   for(let i=0;i<18;i++){const h=2+((i*7+seed)%3)+(Math.sin(i*.8)>0?1:0),sw=Math.round(Math.sin(t*1.5+i*.5)*.6);
