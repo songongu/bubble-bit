@@ -127,8 +127,8 @@ const RAR=[
  {name:'Pospolita',col:'#b8c4cc',inc:1,dec:.03,dsell:20},
  {name:'Niepospolita',col:'#5fd36a',inc:3,dec:.06,dsell:80},
  {name:'Rzadka',col:'#4aa8ff',inc:10,dec:.12,dsell:300},
- {name:'Epicka',col:'#c06bff',inc:40,dec:.25,dsell:1200},
- {name:'Legendarna',col:'#ffb43a',inc:200,dec:.5,dsell:5000}];
+ {name:'Epicka',col:'#c06bff',inc:35,dec:.25,dsell:1200},
+ {name:'Legendarna',col:'#ffb43a',inc:120,dec:.5,dsell:5000}];
 const TANKS={
  staw:{name:'Staw',mult:1,cost:0,cm:1},
  // cm (mnożnik cen) nie może rosnąć szybciej niż mult (mnożnik dochodu), inaczej dalsze zbiorniki się nie opłacają
@@ -142,8 +142,8 @@ const TANKS={
 const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia'];
 const CRATES=[
  {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a'},
- {name:'Złota skrzynka',cost:400,w:[20,40,28,10,2],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0'},
- {name:'Królewska skrzynia',cost:3000,w:[0,20,45,28,7],col:'#7a2ad0',col2:'#40107a',band:'#ffd700'}];
+ {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0'},
+ {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2],col:'#7a2ad0',col2:'#40107a',band:'#ffd700'}];
 const SHINY_CH=1/40, DECOR_CH=0.2, MAXCAP=16, MAXDEC=10, SAND=150;
 
 const SHAPES={
@@ -930,12 +930,14 @@ const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r===4?2:1;
 // ───────────────────────── ekonomia ─────────────────────────
 const cap=t=>4+S.tanks[t].capLvl;
 // krzyżówka: h.v = dochód w „jednostkach” (bez mnożnika zbiornika); potomek dostaje 1.5× sumy rodziców
-const HYB_BONUS=1.2,HYB_SUM=1.5,HYB_UP=2;
+const HYB_BONUS=1.2,HYB_UP=1.3;
 const hybV=f=>f.h.v??RAR[f.h.r].inc*HYB_BONUS;
 // pełny dochód dorosłej ryby; rosnąca ryba zarabia od 25% (narybek) do 100% (dorosła), tak jak cena
 const fishIncFull=f=>{const sp=spOf(f);return(f.h?hybV(f):RAR[sp.r].inc)*TANKS[sp.t].mult*(f.sh?3:1);};
 // ile potomek dwóch ryb będzie zarabiał po dorośnięciu (bez losowego awansu i błysku)
-const childV=(A,B,up)=>HYB_SUM*(fishIncFull(A)+fishIncFull(B))/TANKS[spOf(A).t].mult*(up?HYB_UP/HYB_SUM:1);
+// potomek: lepszy z rodziców + połowa słabszego (×1.3 przy awansie rzadkości).
+// Rośnie liniowo przy kolejnych krzyżowaniach (wcześniej 1.5× sumy rosło wykładniczo i psuło grę).
+const childV=(A,B,up)=>{const a=fishIncFull(A),b=fishIncFull(B);return(Math.max(a,b)+.5*Math.min(a,b))/TANKS[spOf(A).t].mult*(up?HYB_UP:1)};
 const fishInc=f=>fishIncFull(f)*(.25+.75*growth(f));
 const incTxt=f=>`+${fmt(fishInc(f))}/s`+(growth(f)<1?` (dorosła: +${fmt(fishIncFull(f))}/s)`:'');
 function tankBonus(t){
@@ -1887,7 +1889,7 @@ function renderPanel(){
   if(tab==='sklep'){
     h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3>`;
     CRATES.forEach((c,i)=>{const cost=c.cost*K.cm,w=c.w,s=w.reduce((a,b)=>a+b);
-      h+=`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b><div class="small">${w.map((v,j)=>v?`<span class="r${j}">${Math.round(v/s*100)}%</span>`:'').filter(Boolean).join(' ')}</div></div>
+      h+=`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b><div class="small">${w.map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'').filter(Boolean).join(' ')}</div></div>
       <button class="ok" data-cost="${cost}" onclick="openCrate(${i})">${fmt(cost)}</button></div>`});
     h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
     h+=`<div class="card"><h3>ULEPSZENIA</h3>`;
@@ -1914,7 +1916,7 @@ function renderPanel(){
   }else if(tab==='krzyz'){
     bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
     const sel=bsel.map(u=>T.fish.find(f=>f.u===u));
-    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód 1.5× większy niż obojga rodziców razem</b> (15% szans na awans rzadkości: wtedy ×2). Rodzi się w połowie dorastania. Cena jest <b>losowa</b> (od ×0.35 do ×5.6). <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
+    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód lepszego z rodziców + połowę dochodu słabszego</b> (15% szans na awans rzadkości: wtedy jeszcze ×1.3). Rodzi się w połowie dorastania. Cena jest <b>losowa</b> (od ×0.35 do ×5.6). <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
     <div class="pair"><div class="slot">${sel[0]?fishImg(sel[0],2):'?'}</div>×<div class="slot">${sel[1]?fishImg(sel[1],2):'?'}</div></div>
     ${sel.length===2?`<div class="small" style="text-align:center;margin-bottom:6px">Rodzice razem: <b style="color:var(--ink)">+${fmt(fishIncFull(sel[0])+fishIncFull(sel[1]))}/s</b> → potomek po dorośnięciu: <b style="color:#7cf08a">+${fmt(childV(sel[0],sel[1])*TANKS[t].mult)}/s</b></div>`:''}
     <div style="text-align:center">${sel.length===2?`<button class="ok" onclick="doBreed()">KRZYŻUJ ⚤</button>`:`<span class="small">Wybrano ${sel.length}/2</span>`}</div></div>`;
