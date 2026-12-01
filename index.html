@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pikselowe Akwarium</title>
+<title>Pixelarium</title>
 <style>
 :root{--bg:#10131f;--panel:#1b2033;--panel2:#252b44;--ink:#e8ecf5;--dim:#8a93b0;--gold:#ffcc33}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 "Courier New",monospace}
 header{display:flex;align-items:center;gap:18px;padding:10px 16px;background:#0b0e18;border-bottom:4px solid #000;flex-wrap:wrap}
-h1{font-size:18px;margin:0;letter-spacing:2px;color:#7fe0ff;text-shadow:2px 2px 0 #000}
+h1{font-size:18px;margin:0;line-height:0}
+#logo{image-rendering:pixelated;display:block}
 .coins{font-size:22px;font-weight:bold;color:var(--gold);text-shadow:2px 2px 0 #000}
 .coin{display:inline-block;width:12px;height:12px;background:var(--gold);box-shadow:inset -2px -2px 0 #c08a00,inset 2px 2px 0 #fff3a0,0 0 0 2px #000;margin:0 6px 0 2px;vertical-align:-1px}
 .rate{color:var(--dim)}
@@ -69,7 +70,9 @@ body.fs #toast,body.fs #fcard,body.fs #tip,body.fs #autoTag{display:none!importa
 .item.sel{background:#6a7fd033;box-shadow:inset 3px 0 0 #6a7fd0}
 .item.off{opacity:.45;cursor:default}
 .pair{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;font-size:22px;font-weight:bold;color:var(--dim)}
-.slot{width:84px;height:60px;display:flex;align-items:center;justify-content:center;background:#0b0e18;box-shadow:0 0 0 2px #000;font-size:12px}
+.slot{width:84px;height:60px;display:flex;align-items:center;justify-content:center;background:#0b0e18;box-shadow:0 0 0 2px #000;font-size:12px;position:relative}
+.slot.full{cursor:pointer}.slot.full:hover{background:#2a1418;box-shadow:0 0 0 2px #ff8a8a}
+.slot .rm{position:absolute;top:1px;right:4px;color:#ff8a8a;font-size:11px;opacity:.6}.slot.full:hover .rm{opacity:1}
 textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0;box-shadow:0 0 0 2px #000;font:12px monospace;padding:6px;resize:vertical}
 #modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:10}
 #modal.hide{display:none}
@@ -89,14 +92,33 @@ textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0
 #err{position:fixed;top:0;left:0;right:0;background:#a00;color:#fff;padding:6px;display:none;z-index:99;white-space:pre-wrap}
 .r0{color:#b8c4cc}.r1{color:#5fd36a}.r2{color:#4aa8ff}.r3{color:#c06bff}.r4{color:#ffb43a}
 a{color:#7fe0ff}
+/* porządki interfejsu */
+.stat{display:flex;flex-direction:column;line-height:1.1}
+.stat b{font-size:15px;color:var(--ink)}
+.stat>span{font-size:11px;color:var(--dim);letter-spacing:1px}
+#panelTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#panelTabs button{padding:6px 4px}
+#tankTabs{margin:14px 0 8px}
+#tankTabs .next{opacity:.75}
+#tankInfo{margin:0 0 12px}
+.upg{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+@media(max-width:700px){.upg{grid-template-columns:1fr}}
+.upg .item{border-bottom:2px solid #0006}
+.upg .eff{color:#b8e8c0}
+details.help{margin-top:4px}
+details.help summary{cursor:pointer;color:var(--dim);font-weight:bold;list-style:none;padding:4px 0}
+details.help summary::before{content:"▸ "}details.help[open] summary::before{content:"▾ "}
+details.help summary:hover{color:var(--ink)}
+details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:3px 0}
 </style>
 </head>
 <body>
 <div id="err"></div>
 <header>
-  <h1 id="title" style="cursor:default;user-select:none">PIKSELOWE AKWARIUM</h1><span id="autoTag" title="autoklik karmienia: kliknij, aby wyłączyć" style="display:none;cursor:pointer;font-size:11px;color:#7cf08a;border:2px solid #2f7a3c;padding:0 4px">AUTO</span>
+  <h1 id="title" aria-label="Pixelarium" style="cursor:default;user-select:none"><canvas id="logo"></canvas></h1><span id="autoTag" title="autoklik karmienia: kliknij, aby wyłączyć" style="display:none;cursor:pointer;font-size:11px;color:#7cf08a;border:2px solid #2f7a3c;padding:0 4px">AUTO</span>
   <div class="coins"><span class="coin"></span><span id="coins">0</span></div>
-  <div class="rate"><span id="rate">0</span>/s · klik: <span id="clickv">1</span></div>
+  <div class="stat" title="tyle monet ryby zarabiają co sekundę, także gdy nie klikasz"><b>+<span id="rate">0</span>/s</b><span>DOCHÓD</span></div>
+  <div class="stat" title="tyle monet daje jeden klik w wodę (klik w rybę: ×3)"><b><span id="clickv">1</span></b><span>ZA KLIK</span></div>
   <div class="sp"></div>
   <button id="musBtn" onclick="toggleMusic()" title="spokojna muzyka 8-bit lofi">MUZYKA: TAK</button>
   <button id="muteBtn">DŹWIĘK: TAK</button>
@@ -106,8 +128,14 @@ a{color:#7fe0ff}
   <section>
     <div id="tankWrap"><canvas id="tank" width="320" height="180"></canvas><div id="tip"></div><button id="fsBtn" title="pełny ekran (F)">⛶ PEŁNY EKRAN</button><div id="fsHud"></div><div id="fcard"></div></div>
     <div class="tabs" id="tankTabs"></div>
-    <div id="tankInfo"></div>
-    <p class="small">Klik w wodę daje monety i sypie karmę: rosnące ryby podpływają i ją zjadają (EXP). Im więcej EXP, tym więcej ryba zarabia i jest warta. Klik w rybę daje potrójne monety i pokazuje jej kartę. Dekoracje przesuwasz, przeciągając je myszą. Czasem z dna wypływa bąbel ze skrzynką: złap go!</p>
+    <div id="tankInfo" class="small"></div>
+    <div class="card"><h3>ULEPSZENIA</h3><div class="upg" id="upg"></div></div>
+    <details class="help"><summary>JAK GRAĆ</summary><ul class="small">
+      <li><b>Klik w wodę</b> daje monety i sypie karmę. Rosnące ryby ją zjadają (EXP), a im większa ryba, tym więcej zarabia i jest więcej warta.</li>
+      <li><b>Klik w rybę</b> daje potrójne monety i pokazuje jej kartę (imię, sprzedaż, krzyżowanie).</li>
+      <li><b>Dekoracje</b> przesuwasz, przeciągając je myszą; podnoszą premię akwarium.</li>
+      <li>Czasem z dna wypływa <b>bąbel ze skrzynką</b>: złap go!</li>
+      <li>Skróty: <b>F</b> pełny ekran.</li></ul></details>
   </section>
   <aside>
     <div class="tabs" id="panelTabs" style="margin-top:0"></div>
@@ -1052,12 +1080,27 @@ function xpBar(f,small){const g=growth(f);return`<div class="xpbar${small?' s':'
 const decSell=(d,t)=>RAR[DEC[d.d].r].dsell*TANKS[t].cm;
 
 const UPG=[
- {id:'clickLvl',name:'Siła kliku',desc:'+1 do bazowej siły kliku',cost:l=>20*1.5**l,max:200},
+ {id:'clickLvl',name:'Monety za klik',desc:'+1 do bazowej siły kliku',cost:l=>20*1.5**l,max:200},
  {id:'goldLvl',name:'Złoty pokarm',desc:'klik daje dodatkowo +2% dochodu na sekundę',cost:l=>300*2.1**l,max:30},
  {id:'feedLvl',name:'Lepsza karma',desc:'+10 EXP z każdej porcji karmy',cost:l=>150*1.8**l,max:40},
  {id:'filterLvl',name:'Filtr wody',desc:'+10% do dochodu wszystkich akwariów',cost:l=>500*1.9**l,max:60},
  {id:'cap',name:'Większy zbiornik',desc:'+1 miejsce na rybę w tym akwarium',cost:l=>80*TANKS[S.active].cm*1.8**l,max:MAXCAP-4}];
 const upLvl=u=>u.id==='cap'?S.tanks[S.active].capLvl:S[u.id];
+// opis efektu: [teraz, po zakupie] — tekst do karty ulepszeń
+const UPG_EFF={
+  clickLvl:l=>{const k=Math.sqrt(TANKS[S.active].mult),g=totalRate()*0.02*S.goldLvl;return['Monety z jednego kliku w wodę (w rybę ×3).',fmt((1+l)*k+g),fmt((2+l)*k+g)]},
+  goldLvl:l=>['Każdy klik dorzuca część dochodu na sekundę.',`+${2*l}% (${fmt(totalRate()*.02*l)})`,`+${2*l+2}% (${fmt(totalRate()*.02*(l+1))})`],
+  feedLvl:l=>['EXP z porcji karmy: ryby szybciej dorastają.',`${20+10*l} EXP`,`${30+10*l} EXP`],
+  filterLvl:l=>['Premia do dochodu wszystkich akwariów.',`+${10*l}%`,`+${10*l+10}%`],
+  cap:l=>[`Miejsca na ryby w: ${TANKS[S.active].name}.`,String(4+l),String(5+l)]};
+let lastUpg='';
+function renderUpg(){
+  const h=UPG.map(u=>{const l=upLvl(u),cost=u.cost(l),mx=l>=u.max,[d,a,b]=UPG_EFF[u.id](l);
+    return`<div class="item"><div class="grow"><b>${u.name}</b> <span class="small">poz. ${l}</span><div class="small">${d}</div>
+      <div class="small eff">${mx?`<b>${a}</b> (maks.)`:`<b>${a}</b> → <b>${b}</b>`}</div></div>
+      <button ${mx?'disabled':`data-cost="${cost}"`} onclick="buyUp('${u.id}')">${mx?'MAX':fmt(cost)}</button></div>`}).join('');
+  if(h!==lastUpg){lastUpg=h;document.getElementById('upg').innerHTML=h;updCosts()}
+}
 
 function fmt(n){
   if(n<1000) return n<10&&n%1? n.toFixed(1):String(Math.floor(n));
@@ -2148,9 +2191,9 @@ function decImg(d,sc=2){return`<img class="mini" src="${img('d',d,0,sc)}">`}
 
 let lastTabs='',lastFs='';
 function renderTanks(){
-  const html=TIDS.map(t=>{const T=S.tanks[t],K=TANKS[t];
-    if(T.un)return`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${K.name} · ${fmt(tankRate(t))}/s</button>`;
-    return`<button data-cost="${K.cost}" ${S.coins<K.cost?'disabled':''} onclick="unlock('${t}')">🔒 ${K.name} · ${fmt(K.cost)}</button>`}).join('');
+  const locked=TIDS.filter(t=>!S.tanks[t].un),nx=locked[0];
+  const html=TIDS.filter(t=>S.tanks[t].un).map(t=>`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${TANKS[t].name} · ${fmt(tankRate(t))}/s</button>`).join('')
+    +(nx?`<button class="next" title="odblokuj nowe akwarium${locked.length>1?' (potem jeszcze: '+locked.slice(1).map(t=>TANKS[t].name).join(', ')+')':''}" data-cost="${TANKS[nx].cost}" ${S.coins<TANKS[nx].cost?'disabled':''} onclick="unlock('${nx}')">🔒 ${TANKS[nx].name} · ${fmt(TANKS[nx].cost)}</button>`:'');
   if(html!==lastTabs){lastTabs=html;document.getElementById('tankTabs').innerHTML=html}
   const fs=`<button onclick="toggleFs()" title="wyjdź z pełnego ekranu (F lub Esc)">✕ WYJDŹ</button>`;
   if(fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'')!==lastFs){lastFs=fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'');document.getElementById('fsHud').innerHTML=fs}
@@ -2162,18 +2205,13 @@ function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.t
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['ranking','Ranking 🏆']];
   document.getElementById('panelTabs').innerHTML=tabs.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderPanel()">${n}</button>`).join('');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
-    h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3><div class="small" style="margin-bottom:4px">Każda skrzynka ma <b>ulubione gatunki</b>, które wypadają z niej 2× częściej (najedź na napis). Gatunki, których nie masz w akwarium, też wypadają 2× częściej. Różne gatunki dają premię, a kolejne ryby tego samego gatunku zarabiają mniej.</div>`;
+    h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3><div class="small" style="margin-bottom:4px"><b>Ulubione gatunki</b> skrzynki (najedź na napis) i gatunki, których jeszcze nie masz w akwarium, wypadają 2× częściej.</div>`;
     CRATES.forEach((c,i)=>{if(i===3)h+=`<h3 style="margin-top:8px">SPECJALNE</h3>`;h+=crateRow(c,i,t)});
     h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
-    h+=`<div class="card"><h3>ULEPSZENIA</h3>`;
-    for(const u of UPG){const l=upLvl(u),cost=u.cost(l),mx=l>=u.max;
-      h+=`<div class="item"><div class="grow"><b>${u.name}</b> <span class="small">poz. ${l}</span><div class="small">${u.desc}</div></div>
-      <button ${mx?'disabled':`data-cost="${cost}"`} onclick="buyUp('${u.id}')">${mx?'MAX':fmt(cost)}</button></div>`}
-    h+=`</div>`;
   }else if(tab==='ryby'){
     if(eggs().some(e=>e.t===t))h+=eggPanel(t); // ikra na górze, gdy jest
     {const C=crowd(t);h+=`<div class="card"><h3>RYBY · ${K.name.toUpperCase()} (${T.fish.length}/${cap(t)})</h3><div class="small" style="margin-bottom:4px">Gatunki: <b>${C.n}</b> → premia <b style="color:#7cf08a">+${Math.round(divBonus(t)*100)}%</b> (+3% za każdy inny gatunek). Każda kolejna ryba tego samego gatunku zarabia ×0.8 poprzedniej (tłok). Krzyżówki i mutanty liczą się jako osobne gatunki.</div><div class="list">`}
@@ -2208,6 +2246,8 @@ function renderPanel(){
     h+=`</div></div>`;
   }else if(tab==='arena'){
     h+=arenaPanel();
+  }else if(tab==='ranking'){
+    h+=rankPanel();
   }else if(tab==='wymiana'){
     h+=`<div class="card"><h3>JAK TO DZIAŁA</h3><div class="small">Żeby wysłać rybę albo dekorację: zakładka <b>Ryby</b> lub <b>Dekoracje</b> → <b>WYŚLIJ</b>. Przedmiot znika, a ty dostajesz kod. Przekaż go znajomemu (Discord, SMS, cokolwiek), a on wkleja go poniżej i przedmiot trafia do niego. Każdy kod da się użyć raz na danym komputerze.</div></div>`;
     if(S.lastCode)h+=`<div class="card"><h3>OSTATNIO WYSŁANY KOD</h3><textarea id="outc" readonly>${S.lastCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button><button onclick="S.lastCode='';save();renderPanel()">WYCZYŚĆ</button></div></div>`;
@@ -2220,7 +2260,7 @@ function renderPanel(){
   if(scrollY!==py)scrollTo(scrollX,py);
   lastPanelTab=tab;
 }
-function renderAll(){renderTanks();renderPanel()}
+function renderAll(){renderTanks();renderUpg();renderPanel()}
 function buyUp(id){
   const u=UPG.find(x=>x.id===id),l=upLvl(u),cost=u.cost(l);if(S.coins<cost||l>=u.max)return;
   S.coins-=cost;if(id==='cap')S.tanks[S.active].capLvl++;else S[id]++;
@@ -2556,12 +2596,12 @@ function fightBot(){
 function toggleTeam(u){S.team=myTeam().map(f=>f.u);if(S.team.includes(u))S.team=S.team.filter(x=>x!==u);else if(S.team.length<3)S.team.push(u);else{toast('Drużyna ma już 3 ryby.');return}
   beep(600,.04,'square',.03);save();renderPanel()}
 function makeTeamCode(){const c=teamCode();if(!c){toast('Najpierw wybierz swoją drużynę.');return}S.teamCode=c;S.teamSig=teamSig();save();renderPanel();toast('Kod drużyny gotowy: wyślij go przeciwnikowi!')}
-function setNick(){ask({title:'Twój nick na arenie',input:S.nick||'Gracz',ok:'ZAPISZ'},n=>{if(n&&n.trim()){S.nick=n.trim().slice(0,16);save();renderPanel()}})}
+function setNick(){ask({title:'Twój nick (arena i ranking)',input:S.nick||'Gracz',ok:'ZAPISZ'},n=>{if(n&&n.trim()){S.nick=n.trim().replace(/\s+/g,' ').slice(0,16);save();renderPanel();if(RANK_ON)rankLoad()}})}
 function arenaPanel(){
   const team=myTeam(),pw=team.reduce((a,f)=>a+power(fishStats(f)),0),pv=S.pvp||{w:0,l:0},cd=Math.ceil(S.botLeft||0);
   let h=`<div class="card"><h3>ARENA · ${esc(S.nick||'Gracz')} <button style="padding:1px 6px;font-size:11px" onclick="setNick()">✎</button></h3>
-  <div class="small">Wybierz do 3 ryb (z dowolnych akwariów). Statystyki zależą od rzadkości, wzrostu, kształtu, akwarium, błysku i „genów” ryby. Wyślij kod drużyny przeciwnikowi, a jego kod wklej poniżej: obaj zobaczycie tę samą walkę.</div>
-  <div class="pair">${[0,1,2].map(i=>`<div class="slot">${team[i]?fishImg(team[i],2):'?'}</div>`).join('')}</div>
+  <div class="small">Wybierz do 3 ryb (z dowolnych akwariów); kliknięcie ryby w slocie usuwa ją z drużyny. Statystyki zależą od rzadkości, wzrostu, kształtu, akwarium, błysku i „genów” ryby. Wyślij kod drużyny przeciwnikowi, a jego kod wklej poniżej: obaj zobaczycie tę samą walkę.</div>
+  <div class="pair">${[0,1,2].map(i=>team[i]?`<div class="slot full" title="usuń z drużyny: ${esc(team[i].n)}" onclick="toggleTeam('${team[i].u}')">${fishImg(team[i],2)}<span class="rm">✕</span></div>`:`<div class="slot">?</div>`).join('')}</div>
   <div class="small" style="text-align:center">Siła drużyny: <b style="color:var(--gold)">${fmt(pw)}</b> · Bilans z graczami: <b style="color:#7cf08a">${pv.w}</b> / <b style="color:#ff8a8a">${pv.l}</b></div>
   <div class="btns" style="justify-content:center;margin-top:6px"><button class="ok" onclick="makeTeamCode()">KOD DRUŻYNY</button><button id="botBtn" onclick="fightBot()" ${cd?'disabled':''}>SPARING Z BOTEM${cd?' ('+cd+' s)':''}</button></div></div>`;
   if(S.teamCode)h+=`<div class="card"><h3>TWÓJ KOD DRUŻYNY</h3><textarea id="outc" readonly>${S.teamCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button></div></div>`;
@@ -2612,6 +2652,67 @@ document.getElementById('dlgNo').onclick=()=>dlgClose(false);
 document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')dlgClose(false)};
 document.getElementById('resetBtn').onclick=()=>ask({title:'Zacząć od nowa?',msg:'Stracisz wszystkie ryby, dekoracje i monety.',ok:'RESET',bad:1},()=>{localStorage.removeItem(SAVE);S=fresh();ents=[];closeCard();syncEnts();renderAll()});
 
+// ───────────────────────── ranking globalny (Supabase) ─────────────────────────
+// Konfiguracja: adres projektu i klucz "anon public" z Supabase → Project Settings → API. Klucz anon jest publiczny z założenia.
+// Baza: uruchom ranking.sql w Supabase → SQL Editor. Przeglądarka nie ma dostępu do tabeli, tylko do dwóch funkcji.
+const RANK_URL='',RANK_KEY='';
+const RANK_ON=!!(RANK_URL&&RANK_KEY);
+// tożsamość gracza w rankingu trzymamy poza zapisem gry: RESET nie zakłada nowego konta, w rankingu zostaje najlepszy wynik
+const RID_KEY='pikselowe-akwarium-gracz',hexRnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let RID=null;try{RID=JSON.parse(localStorage.getItem(RID_KEY))}catch(e){}
+if(!RID||!RID.id||!RID.sec){RID={id:hexRnd(12),sec:hexRnd(24)};localStorage.setItem(RID_KEY,JSON.stringify(RID))}
+let RK={top:null,me:null,count:0,err:'',at:0,busy:false},rankSent=0,rankNick='',rankT=0;
+async function rankRpc(fn,body,keep){
+  const r=await fetch(RANK_URL.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:!!keep,
+    headers:{apikey:RANK_KEY,Authorization:'Bearer '+RANK_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const t=await r.text();return t?JSON.parse(t):null}
+async function rankSend(keep){
+  if(!RANK_ON||!S.nick)return;
+  const tot=Math.floor(S.total);if(tot<=rankSent&&S.nick===rankNick)return;
+  try{await rankRpc('ranking_submit',{p_id:RID.id,p_secret:RID.sec,p_nick:S.nick,p_total:tot},keep);rankSent=tot;rankNick=S.nick}catch(e){}
+}
+async function rankLoad(){
+  if(!RANK_ON||RK.busy)return;RK.busy=true;
+  try{await rankSend();const d=await rankRpc('ranking_get',{p_id:RID.id});
+    RK.top=d.top||[];RK.me=d.me||null;RK.count=d.count||0;RK.err=''}
+  catch(e){RK.err='Nie udało się połączyć z rankingiem. Spróbuj później.'}
+  RK.at=Date.now();RK.busy=false;
+  if(tab==='ranking')renderPanel();
+}
+function rankPanel(){
+  if(!RANK_ON)return`<div class="card"><h3>RANKING 🏆</h3><div class="small">Ranking nie jest jeszcze podłączony do serwera.</div></div>`;
+  if(!RK.busy&&Date.now()-RK.at>30e3)setTimeout(rankLoad);
+  let h=`<div class="card"><h3>RANKING 🏆 · MONETY ZAROBIONE ŁĄCZNIE</h3><div class="small" style="margin-bottom:6px">Liczą się wszystkie zarobione monety, także te już wydane. Twój wynik wysyła się sam co minutę. Po RESECIE w rankingu zostaje twój najlepszy wynik.</div>`;
+  if(!S.nick)h+=`<div class="small" style="margin-bottom:6px">Ustaw nick, żeby pojawić się w rankingu.</div><div class="btns" style="justify-content:center"><button class="ok" onclick="setNick()">USTAW NICK</button></div>`;
+  else h+=`<div class="item"><div class="grow"><b>${esc(S.nick)}</b> <button style="padding:1px 6px;font-size:11px" onclick="setNick()">✎</button>
+    <div class="small">${RK.me?`Miejsce <b style="color:var(--ink)">${RK.me.pos}</b> z ${RK.count} · rekord ${fmt(RK.me.total)}`:'Jeszcze nie ma cię w rankingu.'} · teraz ${fmt(S.total)}</div></div></div>`;
+  h+=`</div><div class="card"><h3>NAJLEPSI GRACZE <button style="padding:1px 6px;font-size:11px" onclick="RK.at=0;renderPanel()" ${RK.busy?'disabled':''}>↻</button></h3>`;
+  if(RK.err)h+=`<div class="small">${RK.err}</div>`;
+  else if(!RK.top)h+=`<div class="small">Wczytywanie…</div>`;
+  else if(!RK.top.length)h+=`<div class="small">Nikogo jeszcze nie ma. Bądź pierwszy!</div>`;
+  else{h+=`<div class="list">`;
+    RK.top.forEach((p,i)=>{const medal=['🥇','🥈','🥉'][i]||(i+1)+'.';
+      h+=`<div class="item"${p.me?' style="outline:2px solid #7cf08a"':''}><b style="min-width:30px;text-align:center">${medal}</b><div class="grow"><b>${esc(p.nick)}</b>${p.me?' <span class="small">(ty)</span>':''}</div><b>${fmt(p.total)}</b></div>`});
+    h+=`</div>`}
+  return h+`</div>`;
+}
+addEventListener('visibilitychange',()=>{if(document.hidden)rankSend(1)});
+
+// ───────────────────────── logo: własna pikselowa czcionka 5×7 ─────────────────────────
+(function(){
+  const G={P:'11110100011000111110100001000010000',I:'11111001000010000100001000010011111',X:'10001100010101000100010101000110001',
+    E:'11111100001000011110100001000011111',L:'10000100001000010000100001000011111',A:'01110100011000111111100011000110001',
+    R:'11110100011000111110101001001010001',U:'10001100011000110001100011000101110',M:'10001110111010110101100011000110001'};
+  const txt='PIXELARIUM',ST=7,W=txt.length*ST-2+3,H=7+3,c=document.getElementById('logo'),g=c.getContext('2d');
+  c.width=W;c.height=H;const sc=3;c.style.width=W*sc+'px';c.style.height=H*sc+'px';
+  const on=[];[...txt].forEach((ch,i)=>{for(let k=0;k<35;k++)if(G[ch][k]==='1')on.push([1+i*ST+k%5,1+Math.floor(k/5),k])});
+  const ROW=['#e6fbff','#a8eeff','#7fe0ff','#5cc8f2','#45ade2','#3a8fcf','#2f72b4'];
+  g.fillStyle='#000';for(const[x,y]of on){for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)g.fillRect(x+dx,y+dy,1,1);g.fillRect(x+2,y+2,1,1);g.fillRect(x+1,y+2,1,1);g.fillRect(x+2,y+1,1,1)} // obrys + cień
+  for(const[x,y]of on){g.fillStyle=ROW[y-1];g.fillRect(x,y,1,1)}
+  g.fillStyle='#fff';for(const[x,y,k]of on)if(k===0||(k<5&&y===1&&(x-1)%ST===1))g.fillRect(x,y,1,1); // błyski na górnych krawędziach
+})();
+
 // ───────────────────────── start ─────────────────────────
 syncClock().then(online=>{
   const t=clock(),from=Math.max(S.last||t,S.maxT||0);
@@ -2631,8 +2732,9 @@ function frame(now){
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
   update(dt);draw();if(M)(M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
-  tabT+=dt;if(tabT>1){tabT=0;renderTanks()}
+  tabT+=dt;if(tabT>1){tabT=0;renderTanks();renderUpg()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
+  rankT+=dt;if(rankT>60){rankT=0;rankSend()}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
