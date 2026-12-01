@@ -928,7 +928,19 @@ function normHyb(h){
   h.v=Math.min(h.v,v);h.f=2;
 }
 for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.h)normHyb(f.h);
-function save(){S.last=Date.now();localStorage.setItem(SAVE,JSON.stringify(S));}
+// ── zegar odporny na przestawianie czasu w komputerze ──
+// Gdy gra działa z internetu, bierzemy czas z serwera (nagłówek Date); lokalnie tylko zegar komputera.
+// S.maxT to najpóźniejszy czas, jaki gra kiedykolwiek widziała: cofnięcie zegara nie daje dodatkowych zarobków offline.
+let clockOff=0,clockReady=false;
+const clock=()=>Date.now()+clockOff;
+async function syncClock(){
+  if(!/^https?:$/.test(location.protocol))return false;
+  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),3000),t0=Date.now();
+    const r=await fetch(location.href.split('#')[0],{method:'HEAD',cache:'no-store',signal:ctl.signal});clearTimeout(tm);
+    const d=Date.parse(r.headers.get('date'));if(!isNaN(d)){clockOff=d+(Date.now()-t0)/2-Date.now();return true}}catch(e){}
+  return false}
+// dopóki zegar nie jest ustalony, zapis nie rusza znaczników czasu (zarobki offline są liczone dopiero potem)
+function save(){if(clockReady){const t=clock();S.last=t;S.maxT=Math.max(S.maxT||0,t)}localStorage.setItem(SAVE,JSON.stringify(S));}
 
 // gatunek ryby: zwykła ryba -> SP, krzyżówka -> opis zapisany w samej rybie (f.h)
 const HSP=new Map();
@@ -2106,7 +2118,7 @@ function battleEnd(){
   for(let k=M.i+1;k<M.res.ev.length;k++){const e=M.res.ev[k];M.hp[e.t[0]][e.t[1]]=Math.max(0,M.hp[e.t[0]][e.t[1]]-e.dmg)}
   M.i=M.res.ev.length;
   const win=M.res.win===0,o=M.opts;let extra='';
-  if(o.bot){if(win){const v=Math.max(100,totalRate()*60);gain(v);extra=`<div>Nagroda: <b style="color:var(--gold)">+${fmt(v)}</b> monet</div>`}S.botT=Date.now()}
+  if(o.bot){if(win){const v=Math.max(100,totalRate()*60);gain(v);extra=`<div>Nagroda: <b style="color:var(--gold)">+${fmt(v)}</b> monet</div>`}S.botLeft=BOT_CD}
   else{S.pvp=S.pvp||{w:0,l:0};if(win)S.pvp.w++;else S.pvp.l++}
   save();
   document.getElementById('mText').innerHTML=`<div style="font-size:22px;font-weight:bold;color:${win?'#7cf08a':'#ff8a8a'}">${win?'ZWYCIĘSTWO!':'PORAŻKA'}</div>
@@ -2156,9 +2168,10 @@ function fightCode(){
   const nm=String(o.p||'?').slice(0,16);
   startBattle(mt,o.t,res,{title:'Arena · '+(S.nick||'Gracz')+' vs '+nm,vs:'Przeciwnik: '+nm});
 }
+function updBotBtn(){const b=document.getElementById('botBtn');if(!b)return;const cd=Math.ceil(S.botLeft||0);b.disabled=!!cd;b.textContent='SPARING Z BOTEM'+(cd?' ('+cd+' s)':'')}
 function fightBot(){
   const mine=myTeam();if(!mine.length){toast('Najpierw wybierz swoją drużynę (do 3 ryb).');return}
-  const left=BOT_CD-(Date.now()-(S.botT||0))/1000;if(left>0){toast(`Bot odpoczywa jeszcze ${Math.ceil(left)} s.`);return}
+  const left=S.botLeft||0;if(left>0){toast(`Bot odpoczywa jeszcze ${Math.ceil(left)} s.`);return}
   const mt=mine.map(f=>fighterOf(f)),bt=botTeam();
   startBattle(mt,bt,simBattle(mt,bt,Math.floor(Math.random()*2e9)),{bot:1,title:'Arena · sparing z botem',vs:'Sparing z botem'});
 }
@@ -2167,12 +2180,12 @@ function toggleTeam(u){S.team=myTeam().map(f=>f.u);if(S.team.includes(u))S.team=
 function makeTeamCode(){const c=teamCode();if(!c){toast('Najpierw wybierz swoją drużynę.');return}S.teamCode=c;S.teamSig=teamSig();save();renderPanel();toast('Kod drużyny gotowy: wyślij go przeciwnikowi!')}
 function setNick(){ask({title:'Twój nick na arenie',input:S.nick||'Gracz',ok:'ZAPISZ'},n=>{if(n&&n.trim()){S.nick=n.trim().slice(0,16);save();renderPanel()}})}
 function arenaPanel(){
-  const team=myTeam(),pw=team.reduce((a,f)=>a+power(fishStats(f)),0),pv=S.pvp||{w:0,l:0},cd=Math.max(0,Math.ceil(BOT_CD-(Date.now()-(S.botT||0))/1000));
+  const team=myTeam(),pw=team.reduce((a,f)=>a+power(fishStats(f)),0),pv=S.pvp||{w:0,l:0},cd=Math.ceil(S.botLeft||0);
   let h=`<div class="card"><h3>ARENA · ${esc(S.nick||'Gracz')} <button style="padding:1px 6px;font-size:11px" onclick="setNick()">✎</button></h3>
   <div class="small">Wybierz do 3 ryb (z dowolnych akwariów). Statystyki zależą od rzadkości, wzrostu, kształtu, akwarium, błysku i „genów” ryby. Wyślij kod drużyny przeciwnikowi, a jego kod wklej poniżej: obaj zobaczycie tę samą walkę.</div>
   <div class="pair">${[0,1,2].map(i=>`<div class="slot">${team[i]?fishImg(team[i],2):'?'}</div>`).join('')}</div>
   <div class="small" style="text-align:center">Siła drużyny: <b style="color:var(--gold)">${fmt(pw)}</b> · Bilans z graczami: <b style="color:#7cf08a">${pv.w}</b> / <b style="color:#ff8a8a">${pv.l}</b></div>
-  <div class="btns" style="justify-content:center;margin-top:6px"><button class="ok" onclick="makeTeamCode()">KOD DRUŻYNY</button><button onclick="fightBot()" ${cd?'disabled':''}>SPARING Z BOTEM${cd?' ('+cd+' s)':''}</button></div></div>`;
+  <div class="btns" style="justify-content:center;margin-top:6px"><button class="ok" onclick="makeTeamCode()">KOD DRUŻYNY</button><button id="botBtn" onclick="fightBot()" ${cd?'disabled':''}>SPARING Z BOTEM${cd?' ('+cd+' s)':''}</button></div></div>`;
   if(S.teamCode)h+=`<div class="card"><h3>TWÓJ KOD DRUŻYNY</h3><textarea id="outc" readonly>${S.teamCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button></div></div>`;
   h+=`<div class="card"><h3>WALCZ Z GRACZEM</h3><textarea id="bimp" placeholder="wklej kod drużyny przeciwnika AKW-..."></textarea><div style="margin-top:6px"><button class="ok" onclick="fightCode()">WALCZ ⚔</button></div></div>`;
   h+=`<div class="card"><h3>WYBIERZ RYBY (${team.length}/3)</h3><div class="list">`;
@@ -2222,13 +2235,20 @@ document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')dlgClose(false
 document.getElementById('resetBtn').onclick=()=>ask({title:'Zacząć od nowa?',msg:'Stracisz wszystkie ryby, dekoracje i monety.',ok:'RESET',bad:1},()=>{localStorage.removeItem(SAVE);S=fresh();ents=[];closeCard();syncEnts();renderAll()});
 
 // ───────────────────────── start ─────────────────────────
-{const off=Math.min((Date.now()-(S.last||Date.now()))/1000,8*3600),g=totalRate()*off*.5;
- growAll(off,1);if(g>=1){gain(g);setTimeout(()=>toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`),400)}}
+syncClock().then(online=>{
+  const t=clock(),from=Math.max(S.last||t,S.maxT||0);
+  clockReady=true;
+  if(t<from-60e3)toast(`Zegar komputera jest cofnięty względem ostatniej gry: zarobki offline wrócą, gdy czas go dogoni.`);
+  else{const off=Math.min(Math.max(0,(t-from)/1000),8*3600),g=totalRate()*off*.5;
+    growAll(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
+  save();
+});
 syncEnts();renderAll();updHud();
 let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
+  if(S.botLeft>0){const b=S.botLeft;S.botLeft=Math.max(0,b-dt);if(Math.ceil(b)!==Math.ceil(S.botLeft))updBotBtn()}
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
   update(dt);draw();if(M)(M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
