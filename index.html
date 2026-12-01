@@ -70,6 +70,12 @@ body.fs #fsBtn{display:none}
 textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0;box-shadow:0 0 0 2px #000;font:12px monospace;padding:6px;resize:vertical}
 #modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:10}
 #modal.hide{display:none}
+#dlg{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:15}
+#dlg.hide{display:none}
+#dlg .box{width:min(420px,94vw)}
+#dlg p{margin:4px 0 12px;white-space:pre-line}
+#dlg input{width:100%;font:inherit;font-size:16px;background:#0b0e18;color:var(--ink);border:0;box-shadow:0 0 0 2px #000;padding:6px 8px;margin-bottom:12px}
+#dlg .btns{justify-content:center}
 .box{background:var(--panel);padding:18px 22px;box-shadow:0 0 0 4px #000,0 0 0 8px #3a4570,0 0 0 12px #000;text-align:center;width:min(520px,94vw)}
 .box h2{margin:0 0 10px;font-size:18px;letter-spacing:1px}
 #mc{width:440px;max-width:100%;image-rendering:pixelated;cursor:pointer;background:#0b0e18;box-shadow:0 0 0 2px #000}
@@ -110,6 +116,7 @@ a{color:#7fe0ff}
   <div id="mText"></div>
   <div id="mBtns"></div>
 </div></div>
+<div id="dlg" class="hide"><div class="box"><h2 id="dlgT"></h2><p id="dlgM"></p><input id="dlgI" maxlength="20"><div class="btns"><button id="dlgNo">ANULUJ</button><button id="dlgOk" class="ok">OK</button></div></div></div>
 <div id="toast"></div>
 
 <script>
@@ -1096,9 +1103,10 @@ function decode(code){
 }
 function sendFish(u){
   const tank=S.tanks[S.active],f=tank.fish.find(x=>x.u===u);if(!f)return;
-  if(!confirm(`Wysłać ${f.n} (${spOf(f).name})? Ryba zniknie z twojego akwarium, a dostaniesz kod do przekazania innemu graczowi.`))return;
+  ask({title:'Wysłać rybę?',msg:`${f.n} (${spOf(f).name}) zniknie z twojego akwarium, a ty dostaniesz kod do przekazania innemu graczowi.`,ok:'WYŚLIJ'},()=>{
+  if(!tank.fish.includes(f))return;
   tank.fish=tank.fish.filter(x=>x.u!==u);S.used.push(u);if(selU===u)closeCard();S.lastCode=encode(f);syncEnts();save();
-  tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);
+  tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);});
 }
 function importFish(){
   const ta=document.getElementById('imp');let o;
@@ -1151,6 +1159,22 @@ function updGrowthUI(){
   document.getElementById('fcSell').textContent=fmt(fishSell(f));
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// okienko w grze zamiast confirm()/prompt() przeglądarki (te da się zablokować)
+let dlgCb=null;
+function ask(o,cb){
+  dlgCb=cb;const el=document.getElementById('dlg'),inp=document.getElementById('dlgI'),ok=document.getElementById('dlgOk');
+  document.getElementById('dlgT').textContent=o.title||'';
+  const m=document.getElementById('dlgM');m.textContent=o.msg||'';m.style.display=o.msg?'':'none';
+  inp.style.display=o.input!=null?'':'none';inp.value=o.input??'';
+  ok.textContent=o.ok||'OK';ok.className=o.bad?'bad':'ok';
+  el.classList.remove('hide');
+  if(o.input!=null){inp.focus();inp.select()}else ok.focus();
+}
+function dlgClose(yes){
+  const cb=dlgCb,v=document.getElementById('dlgI').value;dlgCb=null;
+  document.getElementById('dlg').classList.add('hide');
+  if(yes&&cb)cb(v);
+}
 function toast(m){const d=document.createElement('div');d.className='tst';d.textContent=m;document.getElementById('toast').appendChild(d);setTimeout(()=>d.remove(),3300)}
 function fishImg(f,sc){sc=sc||(fishScale(f)===2?2:3);if(!f.h)return`<img class="mini" src="${img('f',f.s,f.sh,sc)}">`;
   const k='h'+f.u+f.sh+sc;if(!IMG[k]){const s=fishSpr(f,0),c=document.createElement('canvas');c.width=s.width*sc;c.height=s.height*sc;
@@ -1231,9 +1255,8 @@ function buyUp(id){
   beep(700,.08,'square',.05,1100);save();renderAll();
 }
 function sellFish(u){const T=S.tanks[S.active],f=T.fish.find(x=>x.u===u);if(!f)return;
-  const young=growth(f)<1?`\n${f.n} jeszcze nie dorosła: dostaniesz ${fmt(fishSell(f))} zamiast ${fmt(fishSellFull(f))}.`:'';
-  if((spOf(f).r>=2||f.sh||f.h||young)&&!confirm(`Sprzedać ${f.n} (${spOf(f).name}) za ${fmt(fishSell(f))}?${young}`))return;
-  gain(fishSell(f));T.fish=T.fish.filter(x=>x.u!==u);if(selU===u)closeCard();syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
+  const v=fishSell(f);toast(`Sprzedano ${f.n} (${spOf(f).name}) za ${fmt(v)}`);
+  gain(v);T.fish=T.fish.filter(x=>x.u!==u);if(selU===u)closeCard();syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
 const breedCost=()=>{const T=S.tanks[S.active],fs=bsel.map(u=>T.fish.find(f=>f.u===u)).filter(Boolean);
   return Math.floor(.75*fs.reduce((a,f)=>a+fishSellFull(f),0))};
 function toggleBreed(u){bsel=bsel.includes(u)?bsel.filter(x=>x!==u):[...bsel,u].slice(-2);beep(600,.04,'square',.03);renderPanel()}
@@ -1289,7 +1312,7 @@ function validHyb(y){
 }
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
-function rename(u){const f=S.tanks[S.active].fish.find(x=>x.u===u);if(!f)return;const n=prompt('Nowe imię:',f.n);if(n&&n.trim()){f.n=n.trim().slice(0,20);save();renderPanel();if(selU===u)renderCard()}}
+function rename(u){const f=S.tanks[S.active].fish.find(x=>x.u===u);if(!f)return;ask({title:'Nowe imię',input:f.n,ok:'ZAPISZ'},n=>{if(n&&n.trim()){f.n=n.trim().slice(0,20);save();renderPanel();if(selU===u)renderCard()}})}
 function copyCode(){const t=document.getElementById('outc');t.select();navigator.clipboard?.writeText(t.value).then(()=>toast('Skopiowano!'),()=>document.execCommand('copy'))}
 function updCosts(){document.querySelectorAll('[data-cost]').forEach(b=>b.disabled=S.coins<+b.dataset.cost)}
 function updHud(){
@@ -1306,11 +1329,15 @@ function toggleFs(){
 }
 document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('fs',!!document.fullscreenElement);tip.style.display='none'});
 document.getElementById('fsBtn').onclick=toggleFs;
-addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+addEventListener('keydown',e=>{if(dlgCb){if(e.key==='Enter'){e.preventDefault();dlgClose(true)}else if(e.key==='Escape'){e.preventDefault();dlgClose(false)}return}
+  if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
   if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&document.body.classList.contains('fs')&&!document.fullscreenElement)document.body.classList.remove('fs')});
 document.getElementById('muteBtn').onclick=e=>{S.mute=!S.mute;e.target.textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');save()};
 document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');
-document.getElementById('resetBtn').onclick=()=>{if(confirm('Na pewno zacząć od nowa? Stracisz wszystkie ryby.')){localStorage.removeItem(SAVE);S=fresh();ents=[];syncEnts();renderAll()}};
+document.getElementById('dlgOk').onclick=()=>dlgClose(true);
+document.getElementById('dlgNo').onclick=()=>dlgClose(false);
+document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')dlgClose(false)};
+document.getElementById('resetBtn').onclick=()=>ask({title:'Zacząć od nowa?',msg:'Stracisz wszystkie ryby, dekoracje i monety.',ok:'RESET',bad:1},()=>{localStorage.removeItem(SAVE);S=fresh();ents=[];closeCard();syncEnts();renderAll()});
 
 // ───────────────────────── start ─────────────────────────
 {const off=Math.min((Date.now()-(S.last||Date.now()))/1000,8*3600),g=totalRate()*off*.5;
