@@ -26,7 +26,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;padding:16p
 #tank{display:block;width:100%;image-rendering:pixelated;cursor:pointer;touch-action:none}
 #fsBtn{position:absolute;right:6px;top:6px;padding:3px 7px;font-size:12px;opacity:.55;z-index:3}
 #fsBtn:hover{opacity:1}
-#fsHud{display:none;position:absolute;left:10px;top:8px;z-index:3;gap:10px;align-items:center;flex-wrap:wrap}
+#fsHud{display:none;position:absolute;right:10px;top:8px;z-index:3;opacity:.3;transition:opacity .2s}
+#fsHud:hover{opacity:1}
 #fsHud .coins{font-size:20px}
 #fsHud button{padding:3px 8px;font-size:12px}
 #fsHud button.on{background:#6a7fd0}
@@ -37,6 +38,8 @@ body.fs #tankWrap{position:fixed;inset:0;border:0;box-shadow:none;display:flex;a
 body.fs #tank{width:min(100vw,calc(100vh*16/9));height:auto}
 body.fs #fsHud{display:flex}
 body.fs #fsBtn{display:none}
+/* pełny ekran: tylko akwarium i przycisk wyjścia, bez powiadomień, karty ryby i podpowiedzi */
+body.fs #toast,body.fs #fcard,body.fs #tip,body.fs #autoTag{display:none!important}
 #fcard{position:absolute;left:10px;bottom:10px;width:290px;background:#1b2033f0;padding:10px 12px;box-shadow:0 0 0 2px #000,0 0 0 4px #3a4570,0 0 0 6px #000;z-index:4;display:none}
 #fcard .x{position:absolute;right:6px;top:6px;padding:1px 6px;font-size:12px}
 #fcard .btns{margin-top:8px;flex-wrap:wrap}
@@ -1610,7 +1613,8 @@ function syncEnts(){
     newTarget(e);ents.push(e);
   }
 }
-function pop(x,y,txt,col='#ffcc33'){parts.push({x,y,vx:0,vy:-14,life:1.1,txt,col})}
+const isFs=()=>document.body.classList.contains('fs');
+function pop(x,y,txt,col='#ffcc33'){if(isFs())return;parts.push({x,y,vx:0,vy:-14,life:1.1,txt,col})}
 function dropFood(x,y,n=3){
   for(let i=0;i<n&&food.length<60;i++)food.push({x:Math.max(2,Math.min(317,x+(Math.random()-.5)*10)),y:Math.max(6,y+(Math.random()-.5)*4),
     vy:7+Math.random()*5,ph:Math.random()*6,floor:SAND+3+Math.random()*12,life:10,xp:feedXp()/n,c:Math.random()<.5?'#c08040':'#e0a060'});
@@ -2055,7 +2059,7 @@ function growAll(dt,quiet){for(const t of TIDS)if(S.tanks[t].un)for(const f of S
 function grownUp(f){const e=ents.find(x=>x.f.u===f.u);if(e){burst(e.x+e.w/2,e.y+e.h/2,'#ffcc33',14);pop(e.x+e.w/2,e.y-2,'DOROSŁA!','#ffe080')}
   toast(`${f.n} (${spOf(f).name}) dorosła! Pełna cena: ${fmt(fishSellFull(f))}`);beep(990,.12,'triangle',.05,1480)}
 function findFish(u){for(const t of TIDS){const f=S.tanks[t].fish.find(x=>x.u===u);if(f)return f}return null}
-function showCard(u){selU=u;renderCard()}
+function showCard(u){if(isFs())return;selU=u;renderCard()}
 function closeCard(){selU=null;document.getElementById('fcard').style.display='none'}
 function renderCard(){
   const el=document.getElementById('fcard'),f=selU&&S.tanks[S.active].fish.find(x=>x.u===selU);
@@ -2116,9 +2120,7 @@ function renderTanks(){
     if(T.un)return`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${K.name} · ${fmt(tankRate(t))}/s</button>`;
     return`<button data-cost="${K.cost}" ${S.coins<K.cost?'disabled':''} onclick="unlock('${t}')">🔒 ${K.name} · ${fmt(K.cost)}</button>`}).join('');
   if(html!==lastTabs){lastTabs=html;document.getElementById('tankTabs').innerHTML=html}
-  const fs=`<span class="coins"><span class="coin"></span><span id="fsCoins">${fmt(S.coins)}</span></span><span class="rate"><span id="fsRate">${fmt(totalRate())}</span>/s</span>`+
-    TIDS.filter(t=>S.tanks[t].un).map(t=>`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${TANKS[t].name}</button>`).join('')+
-    `<button onclick="toggleFs()">✕ WYJDŹ</button>`;
+  const fs=`<button onclick="toggleFs()" title="wyjdź z pełnego ekranu (F lub Esc)">✕ WYJDŹ</button>`;
   if(fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'')!==lastFs){lastFs=fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'');document.getElementById('fsHud').innerHTML=fs}
   const t=S.active,T=S.tanks[t];
   document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> · Gatunki <b title="każdy inny gatunek: +3% dochodu akwarium; kolejne ryby tego samego gatunku zarabiają ×0.8 poprzedniej">${crowd(t).n} (+${Math.round(divBonus(t)*100)}%)</b> · <b>${fmt(tankRate(t))}</b>/s`;
@@ -2561,7 +2563,7 @@ function toggleFs(){
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>document.body.classList.toggle('fs'));
   else document.body.classList.toggle('fs');
 }
-document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('fs',!!document.fullscreenElement);tip.style.display='none'});
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('fs',!!document.fullscreenElement);tip.style.display='none';if(document.fullscreenElement){closeCard();parts=parts.filter(p=>!p.txt)}});
 document.getElementById('fsBtn').onclick=toggleFs;
 addEventListener('keydown',e=>{if(dlgCb){if(e.key==='Enter'){e.preventDefault();dlgClose(true)}else if(e.key==='Escape'){e.preventDefault();dlgClose(false)}return}
   if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
