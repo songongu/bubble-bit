@@ -68,6 +68,10 @@ body.fs #toast,body.fs #fcard,body.fs #tip,body.fs #autoTag{display:none!importa
 .btns button{padding:4px 7px;font-size:12px}
 .item.pick{cursor:pointer}
 .item.pick:hover{background:#ffffff0a}
+.mini-b{padding:2px 6px;font-size:11px}
+.bulkg{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-height:150px;overflow:auto;margin:6px 0}
+.bulkg span{background:#0e1424;border:1px solid;padding:2px;display:flex;align-items:center;position:relative}
+.bulkg span i{position:absolute;right:1px;top:-3px;font-style:normal;font-size:9px;color:#fff}
 .item.sel{background:#6a7fd033;box-shadow:inset 3px 0 0 #6a7fd0}
 .item.off{opacity:.45;cursor:default}
 .pair{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;font-size:22px;font-weight:bold;color:var(--dim)}
@@ -208,7 +212,7 @@ const MODS={
  blask:{r:2,name:'Iskra blasku',col:'#ffffff',d:'potomek na pewno będzie błyszczący'},
  blizn:{r:2,name:'Eliksir bliźniąt',col:'#9affff',d:'rodzą się dwa potomki (jeśli jest miejsce)'},
  rodzic:{r:2,name:'Kropla młodości',col:'#c0ff7a',d:'pierwszy wybrany rodzic nie znika'},
- ewol:{r:3,name:'Katalizator ewolucji',col:'#c06bff',d:'szansa na awans rzadkości: 60% zamiast 15%'},
+ ewol:{r:3,name:'Katalizator ewolucji',col:'#c06bff',d:'szansa na awans rzadkości: 60% zamiast 15%; legendarne mogą awansować do mitycznej (25%)'},
  sila:{r:3,name:'Gen siły',col:'#ff6a4a',d:'statystyki na Arenie ×1.25'},
  gigant:{r:3,name:'Gen olbrzyma',col:'#4aa8ff',d:'potomek jest 2× większy i zarabia +30%'},
  zloto:{r:4,name:'Złoty gen',col:'#ffe040',d:'potomek zarabia 2× więcej'}};
@@ -1577,7 +1581,7 @@ function skinPal(s){const sp=SP[s],sk=S.pr.skin&&S.pr.skin[sp.t];if(!sk)return s
   if(o.s)p.s=mix(o.s,B.s||B.b,.6);if(o.f)p.f=mix(o.f,B.f||B.b,.5);if(o.o)p.o=mix(o.o,A.o||shade(A.b,.4),.5);
   SKC.set(k,p);return p}
 const pick2=()=>{const a=pick(TIDS);let b=pick(TIDS);while(b===a)b=pick(TIDS);return[a,b]};
-const RESET_KEYS=['coins','clickLvl','goldLvl','filterLvl','feedLvl','tanks','active','eggs','store','stock','stockT','pity','team','teamCode','teamSig','botLeft','mods'];
+const RESET_KEYS=['coins','clickLvl','goldLvl','filterLvl','feedLvl','tanks','active','eggs','store','stock','stockT','pity','team','teamCode','teamSig','botLeft','mods','bulk'];
 function doPrestige(){
   const g=prGain();if(g<1){toast(`Reset będzie możliwy po zarobieniu ${fmt(PR_MIN)} monet w tym podejściu.`);return}
   ask({title:`Prestiż: reset za ${g} pkt?`,msg:`Stracisz monety, ryby, dekoracje, ikrę, ulepszenia i zbiorniki. Zostają: punkty i bonusy prestiżu, ranking, nick i ustawienia. Akwaria i skórki ryb wymieszają się na nowo.`,ok:'RESET',bad:1},()=>{
@@ -1983,7 +1987,8 @@ function breedFish(A,B,md=[]){const has=k=>md.includes(k);
   // za mały ścinek (rodzice o bardzo różnych kształtach) -> losujemy plamy jeszcze raz
   const cnt=G=>G.c.filter(Boolean).length,need=.55*Math.min(cnt(GA),cnt(GB));let G;
   for(let i=0;i<12;i++){const g=crossGrids(GA,GB,rnd(1+Math.floor(Math.random()*2147483000)),{chaos:has('chaos'),stab:has('stabil')});if(!G||cnt(g)>cnt(G))G=g;if(cnt(G)>=need)break}
-  const top=Math.max(sa.r,sb.r),up=top<4&&Math.random()<(has('ewol')?.6:.15),gl=[sa.g,sb.g].filter(Boolean);
+  // awans rzadkości: zwykle do legendarnej; z Katalizatorem ewolucji 60%, a legendarna → mityczna 25%
+  const top=Math.max(sa.r,sb.r),up=top<4?Math.random()<(has('ewol')?.6:.15):top===4&&has('ewol')&&Math.random()<.25,gl=[sa.g,sb.g].filter(Boolean);
   if(has('tecza')){const d=60+Math.random()*240;G={w:G.w,h:G.h,c:G.c.map(x=>x&&(x.k==='e'||x.k==='w'?x:{c:hue(x.c,d),k:x.k}))}}
   const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
     pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),f:2,ar:[0,1,2,3].map(i=>Math.round((archOf(A)[i]+archOf(B)[i])/2*(.9+.2*Math.random())*100)/100),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
@@ -2632,7 +2637,7 @@ function openCrate(tier,free){
   const res=rollItem(tier,tid,forced),strip=[];const isNew=res.kind==='f'&&!res.egg&&!((colF()[res.id]||0)&(res.sh?2:1));if(c.pity&&!free&&res.r>=3)S.pity=0;
   for(let i=0;i<NSTRIP;i++)strip.push(i===WIN?res:rollItem(tier,tid));
   // „prawie!”: czasem tuż obok wygranej ląduje najrzadsza rzecz ze skrzynki
-  const top=c.w.reduce((a,v,i)=>v?i:a,0)-(c.kind==='m'?1:0);
+  let top=c.w.reduce((a,v,i)=>v?i:a,0)-(c.kind==='m'?1:0);if(top===5&&Math.random()<.85)top=4;
   if(top>res.r&&Math.random()<.6)strip[WIN+(Math.random()<.5?1:-1)]=rollItem(tier,tid,top);
   const g=grant(res,tid);save();
   M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,fu:g.fu,isNew,
@@ -2668,7 +2673,7 @@ function crateRow(c,i,t){
   if(c.pity)info.push(`gwarancja epickiej za ${c.pity-(S.pity||0)}`);
   if(c.desc)info.push(c.desc);
   return`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b>${S.promo===i?' <span style="color:#7cf08a;font-weight:bold">PROMOCJA −40%</span>':''}<div class="small">${pct}</div>${info.length?`<div class="small" style="color:#8a93b0">${info.join(' · ')}</div>`:''}</div>
-    <button class="ok" ${out?'disabled':`data-cost="${cost}"`} onclick="openCrate(${i})">${out?'BRAK':fmt(cost)}</button></div>`}
+    <div class="btns" style="flex-direction:column;gap:3px"><button class="ok" ${out?'disabled':`data-cost="${cost}"`} onclick="openCrate(${i})">${out?'BRAK':fmt(cost)}</button>${c.kind==='e'?'':`<div style="display:flex;gap:3px"><button class="mini-b" ${out?'disabled':`data-cost="${cost}"`} onclick="bulkOpen(${i},10)" title="otwórz 10 naraz (${fmt(cost*10)})">×10</button><button class="mini-b" ${out?'disabled':`data-cost="${cost}"`} onclick="bulkOpen(${i},50)" title="otwórz 50 naraz (${fmt(cost*50)})">×50</button></div>`}</div></div>`}
 function stockTxt(i){const c=CRATES[i],st=crateStock(i);return`w sklepie ${st}/${c.stock.max}`+(st<c.stock.max?` · +1 za ${fmtT(S.stockT[i]||c.stock.s)}`:'')}
 let crateSec=0;
 function tickCrates(dt,offline){
@@ -2693,12 +2698,56 @@ function sellNew(){
   updCosts();
 }
 // klawiatura w oknie skrzynki: Enter = zamknij, S = sprzedaj, spacja = jeszcze raz
-addEventListener('keydown',e=>{if(!M||M.hatch||M.battle||M.breed||dlgCb)return;
+addEventListener('keydown',e=>{if(!M&&S.bulk&&e.key==='Enter'&&!dlgCb){e.preventDefault();closeModal();return}
+  if(!M||M.hatch||M.battle||M.breed||dlgCb)return;
   if(!M.done){if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal()}return}
   if(e.key==='s'||e.key==='S'){e.preventDefault();sellNew()}
   else if(e.key==='Enter'){e.preventDefault();closeModal()}
   else if(e.key===' '){e.preventDefault();const b=[...document.querySelectorAll('#mBtns button')].pop();if(b&&!b.disabled)again()}});
-function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
+function closeModal(){if(M&&!M.done)return;if(S.bulk)bulkTake();document.getElementById('modal').classList.add('hide');mc.style.display='';M=null}
+// ── otwieranie wielu skrzynek naraz: ryby czekają w S.bulk (zapisane, odświeżenie ich nie zje), można je od razu sprzedać według rzadkości ──
+function bulkOpen(tier,n){
+  if(M||S.bulk)return;
+  const tid=S.active,c=CRATES[tier],cost=crateCost(tier,tid);if(c.kind==='e')return;
+  n=Math.min(n,Math.floor(S.coins/cost),c.stock?crateStock(tier):n);
+  if(n<1){toast('Za mało monet.');return}
+  const fish=[],other={},F=colF();let newSp=0;
+  for(let i=0;i<n;i++){
+    S.coins-=cost;if(c.stock){if(crateStock(tier)>=c.stock.max)S.stockT[tier]=c.stock.s;S.stock[tier]--}
+    M0tier=tier;stat('cr');
+    let forced=null;if(c.pity){S.pity=(S.pity||0)+1;if(S.pity>=c.pity)forced=roll([0,0,0,90,10])}
+    const res=rollItem(tier,tid,forced);if(c.pity&&res.r>=3)S.pity=0;
+    if(res.kind==='f'&&!res.egg){const b=res.sh?2:1;if(!((F[res.id]||0)&b)){F[res.id]=(F[res.id]||0)|b;newSp++}
+      fish.push({u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0})}
+    else{grant(res,tid);const k=res.kind==='x'?MODS[res.id].name:res.kind==='c'?'Pusta skrzynia (zwrot)':DEC[res.id].name;other[k]=(other[k]||0)+1}
+  }
+  S.bulk={tid,fish,other,n,name:c.name,newSp};save();renderAll();showBulk();
+  fanfare(Math.max(0,...fish.map(f=>SP[f.s].r)));
+}
+let bulkKeepSh=true;
+function showBulk(){const B=S.bulk;if(!B)return;M=null;
+  document.getElementById('modal').classList.remove('hide');mc.style.display='none';
+  document.getElementById('mTitle').textContent=`${B.name} ×${B.n} · ${TANKS[B.tid].name}`;
+  const L=[...B.fish].sort((a,b)=>SP[b.s].r-SP[a.s].r||b.sh-a.sh),cnt=[0,0,0,0,0,0];for(const f of L)cnt[SP[f.s].r]++;
+  const room=Math.max(0,cap(B.tid)-S.tanks[B.tid].fish.length);
+  let h=`<div class="small">${cnt.map((v,r)=>v?`<span class="r${r}">${RAR[r].name}: <b>${v}</b></span>`:'').filter(Boolean).join(' · ')||'Brak ryb'}${B.newSp?` · <span style="color:#7cf0ff">📖 nowych w albumie: ${B.newSp}</span>`:''}</div>`;
+  h+=`<div class="bulkg">${L.map(f=>`<span style="border-color:${RAR[SP[f.s].r].col}" title="${SP[f.s].name}${f.sh?' ✦':''} · ${fmt(fishSell(f))}"><img class="mini" src="${img('f',f.s,f.sh,1)}" style="max-height:24px">${f.sh?'<i>✦</i>':''}</span>`).join('')}</div>`;
+  const ot=Object.entries(B.other);if(ot.length)h+=`<div class="small">Poza tym: ${ot.map(([k,v])=>`${k}${v>1?' ×'+v:''}`).join(', ')}</div>`;
+  if(L.length){h+=`<div class="small" style="margin-top:6px">Sprzedaj ryby do rzadkości (włącznie):</div>`;
+    h+=`<div class="btns" style="justify-content:center;flex-wrap:wrap;margin:4px 0">${[0,1,2,3,4].filter(r=>cnt[r]).map(r=>{const v=L.filter(f=>SP[f.s].r<=r&&!(bulkKeepSh&&f.sh));return`<button class="r${r}" ${v.length?'':'disabled'} onclick="bulkSell(${r})">${RAR[r].name.toUpperCase()} (${v.length} · ${fmt(v.reduce((a,f)=>a+fishSell(f),0))})</button>`}).join('')}</div>`;
+    h+=`<label class="small"><input type="checkbox" ${bulkKeepSh?'checked':''} onchange="bulkKeepSh=this.checked;showBulk()"> nie sprzedawaj błyszczących</label>`;
+    h+=`<div class="small" style="margin-top:4px">Wolnych miejsc w akwarium: <b>${room}</b>${L.length>room?` · reszta (${L.length-room} najsłabszych) zostanie sprzedana przy zabraniu`:''}</div>`}
+  document.getElementById('mText').innerHTML=h;
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${L.length?'ZABIERZ DO AKWARIUM':'OK'}</button>`;
+}
+function bulkSell(r){const B=S.bulk;if(!B)return;const sold=B.fish.filter(f=>SP[f.s].r<=r&&!(bulkKeepSh&&f.sh));if(!sold.length)return;
+  const v=sold.reduce((a,f)=>a+fishSell(f),0);gain(v);stat('sold',sold.length);B.fish=B.fish.filter(f=>!sold.includes(f));
+  toast(`Sprzedano ${sold.length} ryb za ${fmt(v)}`);beep(900,.08,'triangle',.05,600);save();renderAll();showBulk()}
+function bulkTake(){const B=S.bulk;if(!B)return;S.bulk=null;const T=S.tanks[B.tid];
+  const L=[...B.fish].sort((a,b)=>SP[b.s].r-SP[a.s].r||b.sh-a.sh),room=Math.max(0,cap(B.tid)-T.fish.length);
+  const keep=L.slice(0,room),over=L.slice(room);T.fish.push(...keep);
+  if(over.length){const v=over.reduce((a,f)=>a+fishSell(f),0);gain(v);stat('sold',over.length);toast(`Brak miejsca: ${over.length} ryb sprzedano za ${fmt(v)}`)}
+  if(B.tid===S.active)syncEnts();save();renderAll()}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
 mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.hatch?hatchReveal:M.battle?battleEnd:M.breed?breedReveal:reveal)()});
 function drawCard(it,x,y,t){
@@ -3540,7 +3589,7 @@ syncClock().then(online=>{
     growAll(off,1);tickEggs(off,1);tickCrates(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
   save();
 });
-syncEnts();renderAll();updHud();
+syncEnts();renderAll();updHud();if(S.bulk)showBulk();
 let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
