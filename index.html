@@ -96,7 +96,14 @@ a{color:#7fe0ff}
 .stat{display:flex;flex-direction:column;line-height:1.1}
 .stat b{font-size:15px;color:var(--ink)}
 .stat>span{font-size:11px;color:var(--dim);letter-spacing:1px}
-#panelTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#panelTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin:4px 0 8px}
+.alb>div{position:relative;background:#0e1424;border:1px solid #2a3350;display:flex;align-items:center;justify-content:center;height:48px;cursor:help}
+.alb>div.no img{filter:brightness(0) opacity(.35)}
+.alb>div i{position:absolute;right:2px;top:0;font-style:normal;font-size:10px;color:#fff}
+.ach{display:flex;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid #222a40}
+.ach.no{opacity:.55}.ach .ic{font-size:18px;width:24px;text-align:center}
+.subt{display:flex;gap:6px;margin-bottom:8px}.subt button{flex:1;padding:5px}
 #panelTabs button{padding:6px 4px}
 #tankTabs{margin:14px 0 8px}
 #tankTabs .next{opacity:.75}
@@ -2344,10 +2351,10 @@ cv.addEventListener('pointerdown',e=>{
   if(ev){const x=ev.x+Math.sin(ev.ph*2)*4;if(p.x>=x-4&&p.x<=x+16&&p.y>=ev.y-4&&p.y<=ev.y+16){catchEvent();return}}
   const eg=hitEgg(p);if(eg){openEgg(eg.u);return}
   const f=hitFish(p);
-  if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));if(growth(f.f)<1)dropFood(f.x+(f.dir>0?f.w+5:-5),f.y+f.h/2-4);showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
+  if(f){stat('clk');const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));if(growth(f.f)<1)dropFood(f.x+(f.dir>0?f.w+5:-5),f.y+f.h/2-4);showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
   const d=hitDec(p);
   if(d){drag={d,ox:p.x-d.x,oy:p.y-d.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture(e.pointerId);return}
-  waterClick(p);
+  stat('clk');waterClick(p);
 });
 function waterClick(p,quiet){const v=clickVal();gain(v);pop(p.x,p.y-3,'+'+fmt(v));dropFood(p.x,p.y);
   for(let i=0;i<(quiet?1:3);i++)bubbles.push({x:p.x+(Math.random()-.5)*6,y:p.y,r:Math.random()<.4?2:1,v:25+Math.random()*15,ph:Math.random()*6});
@@ -2443,16 +2450,16 @@ function openCrate(tier,free){
     if(c.kind==='e'&&eggs().filter(e=>e.t===tid).length>=CRATE_EGG_MAX){toast('Na dnie leży już za dużo ikry: najpierw ją wykluj.');return}
     S.coins-=cost;if(c.stock){if(crateStock(tier)>=c.stock.max)S.stockT[tier]=c.stock.s;S.stock[tier]--}
   }
-  M0tier=tier;
+  M0tier=tier;stat('cr');
   // gwarancja: co 10. królewska bez epickiej lub legendarnej daje epicką lub legendarną
   let forced=null;if(c.pity&&!free){S.pity=(S.pity||0)+1;if(S.pity>=c.pity)forced=roll([0,0,0,90,10])}
-  const res=rollItem(tier,tid,forced),strip=[];if(c.pity&&!free&&res.r>=3)S.pity=0;
+  const res=rollItem(tier,tid,forced),strip=[];const isNew=res.kind==='f'&&!res.egg&&!((colF()[res.id]||0)&(res.sh?2:1));if(c.pity&&!free&&res.r>=3)S.pity=0;
   for(let i=0;i<NSTRIP;i++)strip.push(i===WIN?res:rollItem(tier,tid));
   // „prawie!”: czasem tuż obok wygranej ląduje najrzadsza rzecz ze skrzynki
   const top=c.w.reduce((a,v,i)=>v?i:a,0)-(c.kind==='m'?1:0);
   if(top>res.r&&Math.random()<.6)strip[WIN+(Math.random()<.5?1:-1)]=rollItem(tier,tid,top);
   const g=grant(res,tid);save();
-  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,fu:g.fu,
+  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,fu:g.fu,isNew,
     off0:3*STEP,off1:WIN*STEP+CW/2+(Math.random()-.5)*30};
   document.getElementById('modal').classList.remove('hide');
   document.getElementById('mTitle').textContent=c.name+' · '+TANKS[tid].name;
@@ -2467,7 +2474,7 @@ function reveal(){
   const res=M.res,nm=res.kind==='c'?'Pusto!':res.egg?'Ikra: '+SP[res.id].name:res.kind==='f'?SP[res.id].name:DEC[res.id].name;
   if(M.tid===S.active)syncEnts();
   document.getElementById('mText').innerHTML=`<div class="r${res.r}" style="font-size:13px;letter-spacing:2px">${RAR[res.r].name.toUpperCase()}${res.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}</div>
-    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.extra}
+    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.isNew?`<div style="color:#7cf0ff;letter-spacing:1px">📖 NOWOŚĆ W ALBUMIE${res.sh?' (błyszcząca)':''}</div>`:''}${M.extra}
     <div class="small">${res.kind==='c'?'':res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
   const cost=crateCost(M.tier,M.tid),c=CRATES[M.tier],out=c.stock&&crateStock(M.tier)<1;
   const nf=M.fu&&S.tanks[M.tid].fish.find(x=>x.u===M.fu);
@@ -2504,7 +2511,7 @@ function again(){const t=M.tier;closeModal();openCrate(t)}
 // natychmiastowa sprzedaż ryby prosto z okna skrzynki
 function sellNew(){
   if(!M||!M.done||!M.fu)return;const T=S.tanks[M.tid],f=T.fish.find(x=>x.u===M.fu);if(!f)return;
-  const v=fishSell(f);gain(v);T.fish=T.fish.filter(x=>x.u!==f.u);if(selU===f.u)closeCard();M.fu=null;
+  stat('sold');const v=fishSell(f);gain(v);T.fish=T.fish.filter(x=>x.u!==f.u);if(selU===f.u)closeCard();M.fu=null;
   if(M.tid===S.active)syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll();
   const b=document.getElementById('mSell');if(b){b.outerHTML=`<span class="small" style="color:var(--gold)">Sprzedano za ${fmt(v)}</span>`}
   updCosts();
@@ -2724,7 +2731,7 @@ function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.t
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['ranking','Ranking 🏆'],['prestiz',S.pr.pts?'Prestiż ('+S.pr.pts+')':'Prestiż ✦']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['album','Album 📖'],['ranking','Ranking 🏆'],['prestiz',S.pr.pts?'Prestiż ('+S.pr.pts+')':'Prestiż ✦']];
   document.getElementById('panelTabs').innerHTML=tabs.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderPanel()">${n}</button>`).join('');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
@@ -2765,6 +2772,8 @@ function renderPanel(){
     h+=`</div></div>`;
   }else if(tab==='arena'){
     h+=arenaPanel();
+  }else if(tab==='album'){
+    h+=albumPanel();
   }else if(tab==='prestiz'){
     h+=prestigePanel();
   }else if(tab==='ranking'){
@@ -2788,7 +2797,7 @@ function buyUp(id){
   beep(700,.08,'square',.05,1100);save();renderAll();
 }
 function sellFish(u){const T=S.tanks[S.active],f=T.fish.find(x=>x.u===u);if(!f)return;
-  const v=fishSell(f);toast(`Sprzedano ${f.n} (${spOf(f).name}) za ${fmt(v)}`);
+  stat('sold');const v=fishSell(f);toast(`Sprzedano ${f.n} (${spOf(f).name}) za ${fmt(v)}`);
   gain(v);T.fish=T.fish.filter(x=>x.u!==u);if(selU===u)closeCard();syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
 function toggleBreed(u){bsel=bsel.includes(u)?bsel.filter(x=>x!==u):[...bsel,u].slice(-2);beep(600,.04,'square',.03);renderPanel()}
 function breedFrom(u){if(!bsel.includes(u))bsel=[...bsel.filter(x=>x!==u),u].slice(-2);tab='krzyz';renderPanel();
@@ -2798,7 +2807,7 @@ function doBreed(){
   if(fs.length!==2||fs.some(f=>!f||growth(f)<1)){toast('Potrzebne są dwie dorosłe ryby.');return}
   const res=breedFish(fs[0],fs[1]);
   // rodzice znikają, w ich miejsce zostaje potomek
-  T.fish=T.fish.filter(f=>!fs.includes(f));T.fish.push(res.f);bsel=[];if(fs.some(f=>f.u===selU))closeCard();syncEnts();save();renderPanel();
+  T.fish=T.fish.filter(f=>!fs.includes(f));T.fish.push(res.f);stat('br');bsel=[];if(fs.some(f=>f.u===selU))closeCard();syncEnts();save();renderPanel();
   const G=fishGrid(res.f),ord=[];G.c.forEach((c,i)=>{if(c)ord.push(i)});
   for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
   M={breed:1,tid:t,res:{r:spOf(res.f).r,sh:res.f.sh},pa:fs,child:res.f,G,ord,up:res.up,t:0,ot:0,done:false};
@@ -2926,7 +2935,7 @@ function openEgg(u){
   const e=eggs().find(x=>x.u===u);if(!e)return;
   if(e.left>0){toast('Ikra wykluje się za '+fmtT(e.left)+'.');return}
   const T=S.tanks[e.t];if(T.fish.length>=cap(e.t)){toast(`Akwarium ${TANKS[e.t].name} jest pełne: zwolnij miejsce na mutanta.`);return}
-  const res=makeMutant(e);S.eggs=eggs().filter(x=>x!==e);T.fish.push(res.f);if(e.t===S.active)syncEnts();save();
+  const res=makeMutant(e);S.eggs=eggs().filter(x=>x!==e);T.fish.push(res.f);stat('ht');if(e.t===S.active)syncEnts();save();
   const G=fishGrid(res.f);
   M={hatch:1,tid:e.t,egg:e,child:res.f,nw:res.nw,G,res:{r:spOf(res.f).r,sh:res.f.sh},t:0,ot:0,done:false};
   document.getElementById('modal').classList.remove('hide');
@@ -3058,6 +3067,7 @@ function battleEnd(){
   for(let k=M.i+1;k<M.res.ev.length;k++){const e=M.res.ev[k];M.hp[e.t[0]][e.t[1]]=Math.max(0,M.hp[e.t[0]][e.t[1]]-e.dmg)}
   M.i=M.res.ev.length;
   const win=M.res.win===0,o=M.opts;let extra='';
+  if(win)stat('win');
   if(o.bot){if(win){const v=Math.max(100,totalRate()*60);gain(v);extra=`<div>Nagroda: <b style="color:var(--gold)">+${fmt(v)}</b> monet</div>`}S.botLeft=BOT_CD}
   else{S.pvp=S.pvp||{w:0,l:0};if(win)S.pvp.w++;else S.pvp.l++}
   save();
@@ -3235,6 +3245,95 @@ addEventListener('visibilitychange',()=>{if(document.hidden)rankSend(1)});
   g.fillStyle='#fff';for(const[x,y,k]of on)if(k===0||(k<5&&y===1&&(x-1)%ST===1))g.fillRect(x,y,1,1); // błyski na górnych krawędziach
 })();
 
+// ───────────────────────── album i osiągnięcia ─────────────────────────
+// Album: S.col.f[gatunek] = maska (1 zwykła, 2 błyszcząca), S.col.d[dekoracja] = 1. Mutanty i krzyżówki nie trafiają do albumu.
+// Liczniki S.st i album nie znikają przy prestiżu. Osiągnięcia dają punkty prestiżu.
+const colAll=()=>S.col||(S.col={f:{},d:{}});const colF=()=>colAll().f,colD=()=>colAll().d;
+function stat(k,n=1){S.st=S.st||{};S.st[k]=(S.st[k]||0)+n}
+const stv=k=>(S.st&&S.st[k])||0;
+function colScan(){const F=colF(),D=colD();let nw=0;
+  for(const t of TIDS){const T=S.tanks[t];
+    for(const f of T.fish)if(!f.h&&SP[f.s]){const b=f.sh?2:1;if(!((F[f.s]||0)&b)){F[f.s]=(F[f.s]||0)|b;nw++}}
+    for(const d of T.decor)if(DEC[d.d]&&!D[d.d]){D[d.d]=1;nw++}}
+  for(const d of store())if(DEC[d.d]&&!D[d.d]){D[d.d]=1;nw++}
+  if(nw&&tab==='album')renderPanel()}
+const SPK=Object.keys(SP),DECK=Object.keys(DEC);
+const albN=()=>SPK.filter(k=>colF()[k]).length,albSh=()=>SPK.filter(k=>colF()[k]&2).length,albD=()=>DECK.filter(k=>colD()[k]).length;
+const albTankDone=()=>TIDS.filter(t=>SPK.every(k=>SP[k].t!==t||colF()[k])).length;
+const ACH=[
+ ['zb5','Pierwszy połów','5 gatunków w albumie',1,()=>[albN(),5],'🐟'],
+ ['zb25','Kolekcjoner','25 gatunków w albumie',2,()=>[albN(),25],'🐠'],
+ ['zb60','Ichtiolog','60 gatunków w albumie',4,()=>[albN(),60],'📖'],
+ ['zb120','Encyklopedia','120 gatunków w albumie',8,()=>[albN(),120],'📚'],
+ ['zball','Wszystkie ryby świata','cały album ryb',25,()=>[albN(),SPK.length],'🏅'],
+ ['tank1','Komplet','wszystkie gatunki z jednego akwarium',3,()=>[albTankDone(),1],'✅'],
+ ['tank8','Mistrz akwarystyki','komplet we wszystkich akwariach',20,()=>[albTankDone(),TIDS.length],'👑'],
+ ['sh1','Błysk!','pierwsza błyszcząca ryba',1,()=>[albSh(),1],'✦'],
+ ['sh10','Lśniąca kolekcja','10 błyszczących gatunków',4,()=>[albSh(),10],'💎'],
+ ['sh40','Oślepiający blask','40 błyszczących gatunków',10,()=>[albSh(),40],'🌟'],
+ ['leg','Legenda','legendarna ryba w albumie',2,()=>[SPK.filter(k=>SP[k].r===4&&colF()[k]).length,1],'🐉'],
+ ['dec20','Dekorator','20 dekoracji w albumie',2,()=>[albD(),20],'🪸'],
+ ['decall','Architekt głębin','wszystkie dekoracje',10,()=>[albD(),DECK.length],'🏛'],
+ ['cr10','Ciekawski','10 otwartych skrzynek',1,()=>[stv('cr'),10],'📦'],
+ ['cr100','Hazardzista','100 otwartych skrzynek',2,()=>[stv('cr'),100],'🎁'],
+ ['cr1k','Łowca skarbów','1000 otwartych skrzynek',5,()=>[stv('cr'),1000],'🗝'],
+ ['cr10k','Skrzyniomaniak','10 000 otwartych skrzynek',12,()=>[stv('cr'),1e4],'🏴‍☠️'],
+ ['sold50','Handlarz','50 sprzedanych ryb',1,()=>[stv('sold'),50],'💰'],
+ ['sold500','Hurtownik','500 sprzedanych ryb',3,()=>[stv('sold'),500],'🏪'],
+ ['br1','Pierwsza krzyżówka','skrzyżuj dwie ryby',1,()=>[stv('br'),1],'🧬'],
+ ['br25','Genetyk','25 krzyżówek',3,()=>[stv('br'),25],'🔬'],
+ ['ht1','Wylęgarnia','wykluj mutanta z ikry',1,()=>[stv('ht'),1],'🥚'],
+ ['ht20','Szalony naukowiec','20 wyklutych mutantów',3,()=>[stv('ht'),20],'🧪'],
+ ['clk1k','Klikacz','1000 kliknięć',1,()=>[stv('clk'),1000],'👆'],
+ ['clk20k','Stalowy palec','20 000 kliknięć',3,()=>[stv('clk'),2e4],'🦾'],
+ ['win1','Pierwsza wygrana','wygraj walkę na Arenie',1,()=>[stv('win'),1],'⚔'],
+ ['win50','Czempion areny','50 wygranych walk',4,()=>[stv('win'),50],'🏆'],
+ ['tk3','Odkrywca','3 odblokowane zbiorniki naraz',1,()=>[TIDS.filter(t=>S.tanks[t].un).length,3],'🗺'],
+ ['tk5','Podróżnik','5 odblokowanych zbiorników naraz',3,()=>[TIDS.filter(t=>S.tanks[t].un).length,5],'🧭'],
+ ['tk8','Władca wód','wszystkie zbiorniki naraz',8,()=>[TIDS.filter(t=>S.tanks[t].un).length,8],'🌊'],
+ ['m6','Milioner','zarób łącznie 1 mln monet',1,()=>[S.total,1e6],'🪙'],
+ ['m9','Miliarder','zarób łącznie 1 mld monet',3,()=>[S.total,1e9],'💵'],
+ ['m12','Bilioner','zarób łącznie bilion monet',6,()=>[S.total,1e12],'🏦'],
+ ['m15','Ponad miarę','zarób łącznie biliard monet',12,()=>[S.total,1e15],'🌌'],
+ ['pr1','Nowy początek','pierwszy prestiż',2,()=>[S.pr.n,1],'🔄'],
+ ['pr5','Weteran','5 prestiży',5,()=>[S.pr.n,5],'♾'],
+ ['pr20','Nieśmiertelny','20 prestiży',15,()=>[S.pr.n,20],'🔱']];
+const achDone=()=>S.ach||(S.ach={});
+function achCheck(){const A=achDone();let got=[];
+  for(const[id,name,,pts,pr]of ACH)if(!A[id]){const[c,m]=pr();if(c>=m){A[id]=Date.now();S.pr.pts+=pts;got.push([name,pts])}}
+  if(!got.length)return;
+  for(const[n,p]of got)toast(`🏆 Osiągnięcie: ${n} · +${p} pkt prestiżu`);
+  fanfare(3);save();renderPanel()}
+let albSub='ryby';
+const ALBI={};
+function albImg(id,sh){const k=id+sh;if(ALBI[k])return ALBI[k];const sp=SP[id];
+  const pal=sh?Object.fromEntries(Object.entries(sp.p).map(([c,v])=>[c,hue(v,150)])):sp.p;
+  const src=build(SHAPES[sp.sh],pal,false,1),sc=src.width>30?1:2,c=document.createElement('canvas');c.width=src.width*sc;c.height=src.height*sc;
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src,0,0,c.width,c.height);return ALBI[k]=c.toDataURL()}
+function albumPanel(){
+  colScan();const sub=[['ryby',`Ryby ${albN()}/${SPK.length}`],['dekor',`Dekoracje ${albD()}/${DECK.length}`],['ach',`Osiągnięcia ${Object.keys(achDone()).length}/${ACH.length}`]];
+  let h=`<div class="subt">${sub.map(([k,n])=>`<button class="${albSub===k?'on':''}" onclick="albSub='${k}';renderPanel()">${n}</button>`).join('')}</div>`;
+  if(albSub==='ryby'){
+    h+=`<div class="small" style="margin-bottom:6px">Każdy gatunek, który choć raz miałeś, zostaje w albumie na zawsze (także po prestiżu). ✦ = masz też wersję błyszczącą (${albSh()}). Mutanty i krzyżówki nie trafiają do albumu.</div>`;
+    for(const t of TIDS){const L=SPK.filter(k=>SP[k].t===t).sort((a,b)=>SP[a].r-SP[b].r),n=L.filter(k=>colF()[k]).length;
+      h+=`<div class="card"><h3>${TANKS[t].name.toUpperCase()} · ${n}/${L.length}${n===L.length?' ✅':''}</h3><div class="alb">`;
+      for(const k of L){const m=colF()[k]||0,sp=SP[k];
+        h+=`<div class="${m?'':'no'}" style="border-color:${m?RAR[sp.r].col:'#2a3350'}" title="${m?`${sp.name} · ${RAR[sp.r].name}${m&2?' · ✦ błyszcząca':''}\n${sp.d}`:`??? · ${RAR[sp.r].name}`}"><img class="mini" src="${albImg(k,m&2?1:0)}" style="max-width:60px;max-height:44px">${m&2?'<i>✦</i>':''}</div>`}
+      h+=`</div></div>`}
+  }else if(albSub==='dekor'){
+    const L=[...DECK].sort((a,b)=>DEC[a].r-DEC[b].r);
+    h+=`<div class="card"><div class="alb">`;
+    for(const k of L){const m=colD()[k],D=DEC[k];
+      h+=`<div class="${m?'':'no'}" style="border-color:${m?RAR[D.r].col:'#2a3350'}" title="${m?`${D.name} · ${RAR[D.r].name}`:`??? · ${RAR[D.r].name}`}"><img class="mini" src="${img('d',k,0,1)}" style="max-width:60px;max-height:44px"></div>`}
+    h+=`</div></div>`;
+  }else{
+    const A=achDone(),pts=ACH.reduce((a,x)=>a+(A[x[0]]?x[3]:0),0);
+    h+=`<div class="card"><h3>OSIĄGNIĘCIA · ${Object.keys(A).length}/${ACH.length}</h3><div class="small" style="margin-bottom:6px">Każde osiągnięcie daje punkty prestiżu (do wydania w zakładce Prestiż). Zdobyte: <b style="color:#ffe07c">${pts} pkt</b>.</div>`;
+    for(const[id,name,d,p,pr,ic]of ACH){const ok=A[id],[c,m]=pr();
+      h+=`<div class="ach ${ok?'':'no'}"><div class="ic">${ok?ic:'🔒'}</div><div class="grow"><b style="color:${ok?'#ffe07c':'var(--ink)'}">${name}</b><div class="small">${d}${ok?'':` · ${fmt(Math.min(c,m))}/${fmt(m)}`}</div></div><div class="small" style="color:#ffe07c">+${p} pkt</div></div>`}
+    h+=`</div>`}
+  return h}
+
 // ───────────────────────── start ─────────────────────────
 syncClock().then(online=>{
   const t=clock(),from=Math.max(S.last||t,S.maxT||0);
@@ -3254,7 +3353,7 @@ function frame(now){
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
   update(dt);draw();if(M)(M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
-  tabT+=dt;if(tabT>1){tabT=0;renderTanks();renderUpg();prLive()}
+  tabT+=dt;if(tabT>1){tabT=0;renderTanks();renderUpg();prLive();colScan();achCheck()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
   rankT+=dt;if(rankT>60){rankT=0;rankSend()}
   requestAnimationFrame(frame);
