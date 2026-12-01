@@ -4506,7 +4506,7 @@ function unlock(t){const K=TANKS[t],c=tankCost(t);if(S.coins<c)return;S.coins-=c
 
 let moreOpen=false;
 // klik poza listą „Więcej” zamyka ją
-document.addEventListener('click',e=>{if(moreOpen&&!e.target.closest('#panelTabs')){moreOpen=false;renderPanel()}});
+document.addEventListener('click',e=>{if(moreOpen&&e.target.isConnected&&!e.target.closest('#panelTabs')){moreOpen=false;renderPanel()}});
 function renderPanel(){
   const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(myStore(S.active).length?' ('+myStore(S.active).length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['album','Album 📖'],['ranking','Ranking 🏆'],['prestiz',S.pr.pts?'Prestiż ('+S.pr.pts+')':'Prestiż ✦']];
   // główne zakładki zawsze widoczne, reszta w wysuwanej liście „Więcej”
