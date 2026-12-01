@@ -198,8 +198,12 @@ const TANKS={
  grzybnia:{name:'Grzybowy las',mult:1e16,cost:1e24,cm:7e15},
  mechanizm:{name:'Mosiężne głębiny',mult:1e17,cost:2e25,cm:7e16},
  burza:{name:'Burzowy ocean',mult:1e18,cost:4e26,cm:7e17},
- sen:{name:'Kraina snów',mult:1e19,cost:8e27,cm:7e18}};
-const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo','oaza','neon','koi','cien','grzybnia','mechanizm','burza','sen'];
+ sen:{name:'Kraina snów',mult:1e19,cost:8e27,cm:7e18},
+ dzungla:{name:'Zalana dżungla',mult:1e20,cost:1.6e29,cm:7e19},
+ bursztyn:{name:'Bursztynowa toń',mult:1e21,cost:3.2e30,cm:7e20},
+ tecza:{name:'Tęczowy wodospad',mult:1e22,cost:6.4e31,cm:7e21},
+ pustka:{name:'Pustka',mult:1e23,cost:1.3e33,cm:7e22}};
+const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo','oaza','neon','koi','cien','grzybnia','mechanizm','burza','sen','dzungla','bursztyn','tecza','pustka'];
 // kind: f = ryby i ozdoby, d = tylko ozdoby, e = ikra (z niej mutant), m = tajemnicza (może być pusta)
 // stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
 const CRATES=[
@@ -1272,7 +1276,99 @@ const SP={
  garbburz:{t:'burza',r:2,name:'Falochron',sh:'garbacz',p:{b:'#4a5a6a',l:'#a0b0c0',s:'#ffe040',f:'#2a3a4a'},d:'Fale rozbijają się o jego garb.'},
  nautburz:{t:'burza',r:3,name:'Wir morski',sh:'nautilus',g:'#a0c0ff',p:{b:'#2a4a7a',l:'#a0c0ff',s:'#ffffff',f:'#1a2a5a'},d:'Wciąga wszystko, co podpłynie.'},
  baraksen:{t:'sen',r:2,name:'Spadający sen',sh:'barakuda',g:'#ffc0f0',p:{b:'#8a6ad0',l:'#f0d8ff',s:'#ffe08a',f:'#5a3ab0'},d:'Śni ci się, że spadasz? To on.'},
- garbsen:{t:'sen',r:3,name:'Śpiący garbus',sh:'garbacz',g:'#e0c0ff',p:{b:'#4a4a8a',l:'#c0c0ff',s:'#ffe08a',f:'#2a2a5a'},d:'Chrapie bąbelkami.'}
+ garbsen:{t:'sen',r:3,name:'Śpiący garbus',sh:'garbacz',g:'#e0c0ff',p:{b:'#4a4a8a',l:'#c0c0ff',s:'#ffe08a',f:'#2a2a5a'},d:'Chrapie bąbelkami.'},
+ pirarucu:{t:'dzungla',r:0,name:'Kiełbik amazoński',sh:'klasyk',p:{b:'#6a8a3a',l:'#c0d08a',s:'#3a5a1a',f:'#8aa05a'},d:'Pływa między korzeniami zatopionych drzew.'},
+ neonek2x:{t:'dzungla',r:0,name:'Bystrzyk',sh:'gupik',g:'#5affd0',p:{b:'#2a4a8a',l:'#5affd0',s:'#ff3a3a',f:'#1a2a5a'},d:'Świeci niebieskim paskiem w mętnej wodzie.'},
+ zabka:{t:'dzungla',r:0,name:'Rzekotka',sh:'kula',p:{b:'#3ad03a',l:'#c0ffa0',s:'#ff5a1a',f:'#1a8a1a'},d:'Wskoczyła do wody i została.'},
+ krabdz:{t:'dzungla',r:0,name:'Krab liściowy',sh:'rak',b:1,p:{b:'#5a8a2a',l:'#a0d06a',s:'#c03a2a',f:'#3a5a1a'},d:'Przebiera się za opadły liść.'},
+ slimdz:{t:'dzungla',r:0,name:'Ampularia',sh:'slimak',b:1,p:{b:'#c0a040',l:'#f0e0a0',s:'#5a3a10',f:'#a08030'},d:'Muszla jak złote jabłko.'},
+ piranha2:{t:'dzungla',r:1,name:'Pirania czerwona',sh:'pirania',p:{b:'#5a6a7a',l:'#c0c8d0',s:'#ff3a2a',f:'#3a4a5a'},d:'Brzuszek czerwony, humor zły.'},
+ tukan:{t:'dzungla',r:1,name:'Tukanoryb',sh:'tunczyk',p:{b:'#1a1a1a',l:'#ffffff',s:'#ff8a1a',f:'#0e0e0e'},d:'Dziób jak u tukana. Ogon jak u ryby.'},
+ liscik:{t:'dzungla',r:1,name:'Pyszczak liściasty',sh:'toporek',p:{b:'#8a6a2a',l:'#d0b070',s:'#4a3a10',f:'#a08040'},d:'Wygląda jak suchy liść. Poluje jak lew.'},
+ dyskdz:{t:'dzungla',r:1,name:'Paletka',sh:'dyskowiec',p:{b:'#d05a2a',l:'#ffd0a0',s:'#3a8aaa',f:'#a03a10'},d:'Król amazońskich akwariów.'},
+ papuga2:{t:'dzungla',r:1,name:'Papugoryb',sh:'skalar',p:{b:'#2ad03a',l:'#ffe04a',s:'#ff3a3a',f:'#1a8a2a'},d:'Gada, ale tylko bąbelkami.'},
+ jaguar:{t:'dzungla',r:2,name:'Jaguarowiec',sh:'rekin',p:{b:'#e0a030',l:'#fff0c0',s:'#2a1a0a',f:'#a07010'},d:'Cętkowany drapieżca dżungli.'},
+ anakonda:{t:'dzungla',r:2,name:'Anakonda',sh:'dlugi',p:{b:'#4a6a2a',l:'#a0b06a',s:'#1a2a0a',f:'#2a4a1a'},d:'Najdłuższy mieszkaniec akwarium.'},
+ arowanax:{t:'dzungla',r:2,name:'Arowana',sh:'barakuda',p:{b:'#c0c8b0',l:'#f0f8e0',s:'#e0a030',f:'#8a9080'},d:'Skacze z wody po owady.'},
+ kajman:{t:'dzungla',r:2,name:'Kajmanek',sh:'aksolotl',b:1,p:{b:'#4a5a2a',l:'#8a9a5a',s:'#ffd040',f:'#2a3a1a'},d:'Udaje kłodę. Kłoda ma zęby.'},
+ motyldz:{t:'dzungla',r:2,name:'Morforyb',sh:'motylek',g:'#4ac8ff',p:{b:'#2a6aff',l:'#a0e0ff',s:'#1a1a3a',f:'#1a4ad0'},d:'Skrzydła mienią się jak u motyla morfo.'},
+ wodospadnik:{t:'dzungla',r:3,name:'Delfin różowy',sh:'tunczyk',p:{b:'#ff9ab0',l:'#ffe0e8',s:'#c05a7a',f:'#e07a90'},d:'Rzeczny delfin z legend Amazonii.'},
+ gigarucu:{t:'dzungla',r:3,name:'Arapaima olbrzymia',sh:'rekin',p:{b:'#5a6a5a',l:'#c0c8b0',s:'#d03a2a',f:'#3a4a3a'},d:'Oddycha powietrzem. Waży jak kanapa.'},
+ orchid:{t:'dzungla',r:3,name:'Storczykowiec',sh:'meduza',g:'#ff8af0',p:{b:'#d05ad0',l:'#ffd0ff',s:'#ffe04a',f:'#8a2a8a'},d:'Kwitnie raz w roku, pod wodą.'},
+ szaman:{t:'dzungla',r:3,name:'Szaman dżungli',sh:'samoglow',g:'#9aff5a',p:{b:'#3a5a2a',l:'#a0d07a',s:'#ffd040',f:'#1a3a10'},d:'Zna wszystkie rośliny lecznicze.'},
+ zlotyjag:{t:'dzungla',r:4,name:'Złoty jaguar',sh:'rekin',g:'#ffd040',p:{b:'#ffd040',l:'#fff8d0',s:'#5a3a06',f:'#c09010'},d:'Strażnik zaginionego miasta El Dorado.'},
+ waz2:{t:'dzungla',r:4,name:'Pierzasty wąż',sh:'dlugi',g:'#5aff8a',p:{b:'#2ad05a',l:'#c0ffd0',s:'#ff4a3a',f:'#1a8a3a'},d:'Bóg z pióropuszem zamiast płetw.'},
+ kwiatgig:{t:'dzungla',r:4,name:'Wiktoria królewska',sh:'plaszczka',g:'#ffc0e0',p:{b:'#3a8a3a',l:'#c0f0a0',s:'#ff8ac0',f:'#1a5a1a'},d:'Liść tak wielki, że można na nim stanąć.'},
+ muszka:{t:'bursztyn',r:0,name:'Muszka w bursztynie',sh:'gupik',p:{b:'#e0a030',l:'#ffe0a0',s:'#3a2a10',f:'#c08020'},d:'Zastygła 40 milionów lat temu.'},
+ ambrka:{t:'bursztyn',r:0,name:'Bursztynka',sh:'klasyk',p:{b:'#ffa020',l:'#ffe08a',s:'#a05a00',f:'#e08a10'},d:'Ciepła w dotyku.'},
+ zywiczek:{t:'bursztyn',r:0,name:'Żywiczek',sh:'kula',p:{b:'#d08a20',l:'#ffd08a',s:'#6a3a06',f:'#b07010'},d:'Klei się do wszystkiego.'},
+ trylobit:{t:'bursztyn',r:0,name:'Trylobit',sh:'krewetka',b:1,p:{b:'#8a6a3a',l:'#c0a070',s:'#4a3a1a',f:'#6a5030'},d:'Pływał, zanim były dinozaury.'},
+ amonit2:{t:'bursztyn',r:0,name:'Amonit złoty',sh:'nautilus',b:1,p:{b:'#c09040',l:'#ffe0a0',s:'#6a4a10',f:'#a07020'},d:'Spirala z czystego bursztynu.'},
+ komarek:{t:'bursztyn',r:1,name:'Komar jurajski',sh:'motylek',p:{b:'#a07030',l:'#f0d090',s:'#5a2a0a',f:'#c08a40'},d:'Ma w sobie kroplę krwi dinozaura.'},
+ jaszczur:{t:'bursztyn',r:1,name:'Jaszczurka w żywicy',sh:'aksolotl',b:1,p:{b:'#c08030',l:'#ffd090',s:'#3a5a1a',f:'#a06010'},d:'Zastygła w pół kroku.'},
+ miodek:{t:'bursztyn',r:1,name:'Miodnik',sh:'dyskowiec',p:{b:'#ffb020',l:'#fff0a0',s:'#a06000',f:'#ffd040'},d:'Pachnie miodem lipowym.'},
+ lsnik:{t:'bursztyn',r:1,name:'Lśnik',sh:'tunczyk',g:'#ffc040',p:{b:'#e09020',l:'#fff0c0',s:'#ffffff',f:'#a06010'},d:'Odbija każdy promień słońca.'},
+ pajakx:{t:'bursztyn',r:1,name:'Pająk wodny',sh:'rak',b:1,p:{b:'#5a3a1a',l:'#a07a4a',s:'#ffa020',f:'#3a2008'},d:'Tka sieci z bąbelków.'},
+ celakant:{t:'bursztyn',r:2,name:'Latimeria',sh:'garbacz',p:{b:'#3a4a6a',l:'#8a9ab0',s:'#e0e0e0',f:'#2a3a5a'},d:'Uznana za wymarłą. Pływa sobie dalej.'},
+ dunkleo:{t:'bursztyn',r:2,name:'Dunkleosteus',sh:'rekin',p:{b:'#5a5a4a',l:'#a0a090',s:'#3a3a2a',f:'#7a7a6a'},d:'Pancerna paszcza z dewonu.'},
+ ichtio:{t:'bursztyn',r:2,name:'Ichtiozaur',sh:'miecz',p:{b:'#4a6a8a',l:'#a0c0d8',s:'#2a3a5a',f:'#6a8aa8'},d:'Morski gad, który udawał delfina.'},
+ belemnit:{t:'bursztyn',r:2,name:'Belemnit',sh:'kalmar',p:{b:'#a07040',l:'#e0c090',s:'#5a3a1a',f:'#c09060'},d:'Jego skamieliny ludzie nazywali piorunami.'},
+ skrzyp:{t:'bursztyn',r:2,name:'Skrzypowiec',sh:'wstega',p:{b:'#5a8a3a',l:'#c0e08a',s:'#ffa020',f:'#3a5a1a'},d:'Wyrósł z zarodnika sprzed epok.'},
+ plezjo:{t:'bursztyn',r:3,name:'Plezjozaur',sh:'dlugi',p:{b:'#4a5a6a',l:'#a0b0c0',s:'#ffa020',f:'#2a3a4a'},d:'Długa szyja, małe pytanie: jak?'},
+ megalodon:{t:'bursztyn',r:3,name:'Megalodon',sh:'rekin',p:{b:'#6a7a8a',l:'#d0d8e0',s:'#ffffff',f:'#4a5a6a'},d:'Zęby wielkości dłoni.'},
+ amonitgig:{t:'bursztyn',r:3,name:'Wielki amonit',sh:'nautilus',g:'#ffc040',p:{b:'#c08030',l:'#ffe8a0',s:'#ffffff',f:'#8a5a10'},d:'Muszla wielka jak koło od wozu.'},
+ kolekcj:{t:'bursztyn',r:3,name:'Kolekcjoner skamielin',sh:'samoglow',p:{b:'#8a6a3a',l:'#e0c090',s:'#ffa020',f:'#5a4a1a'},d:'Zbiera wszystko, co starsze od niego.'},
+ mozazaur:{t:'bursztyn',r:4,name:'Mozazaur',sh:'rekin',g:'#ffa020',p:{b:'#3a4a3a',l:'#a0b090',s:'#ffa020',f:'#1a2a1a'},d:'Władca kredowych mórz.'},
+ zlotytryl:{t:'bursztyn',r:4,name:'Złoty trylobit',sh:'krewetka',b:1,g:'#ffd040',p:{b:'#ffd040',l:'#fff8d0',s:'#a07010',f:'#e0b020'},d:'Jedyny taki na świecie.'},
+ serceamb:{t:'bursztyn',r:4,name:'Serce bursztynu',sh:'kula',g:'#ffa020',p:{b:'#ff8a10',l:'#ffe0a0',s:'#ffffff',f:'#a05000'},d:'W środku bije coś od milionów lat.'},
+ kolorek:{t:'tecza',r:0,name:'Kolorek',sh:'gupik',p:{b:'#ff5a5a',l:'#ffe04a',s:'#4ad0ff',f:'#a05aff'},d:'Każdy dzień ma inny kolor.'},
+ kropelt:{t:'tecza',r:0,name:'Kropla rosy',sh:'kula',p:{b:'#a0e0ff',l:'#ffffff',s:'#ff8ad0',f:'#80c0f0'},d:'Odbija tęczę w środku.'},
+ wodosp:{t:'tecza',r:0,name:'Pstrąg z wodospadu',sh:'klasyk',p:{b:'#8ab0a0',l:'#ffe0e0',s:'#ff5a8a',f:'#6a9a8a'},d:'Skacze pod prąd wodospadu.'},
+ pryzmat:{t:'tecza',r:0,name:'Pryzmatek',sh:'toporek',p:{b:'#e0e8ff',l:'#ffffff',s:'#ff5a5a',f:'#c0c8f0'},d:'Rozszczepia światło na siedem kolorów.'},
+ slimt:{t:'tecza',r:0,name:'Ślimak tęczowy',sh:'slimak',b:1,p:{b:'#ff8a5a',l:'#ffe0a0',s:'#5affd0',f:'#c05a3a'},d:'Zostawia za sobą kolorowy ślad.'},
+ paletak:{t:'tecza',r:1,name:'Paleciarz',sh:'dyskowiec',p:{b:'#ffe04a',l:'#ffffff',s:'#ff4a8a',f:'#5ad0ff'},d:'Ma na sobie całą paletę malarza.'},
+ mgielka:{t:'tecza',r:1,name:'Mgiełka',sh:'meduza',g:'#c0e0ff',p:{b:'#d0e8ff',l:'#ffffff',s:'#ffc0f0',f:'#b0d0f0'},d:'Unosi się w pyle wodospadu.'},
+ koliber:{t:'tecza',r:1,name:'Kolibroryb',sh:'miecz',p:{b:'#2ad08a',l:'#c0ffe0',s:'#ff3a6a',f:'#1a8a5a'},d:'Macha płetwami 80 razy na sekundę.'},
+ kameleon:{t:'tecza',r:1,name:'Kameleon',sh:'aksolotl',b:1,p:{b:'#5ad05a',l:'#e0ffa0',s:'#ff8a3a',f:'#3a8a3a'},d:'Zmienia kolor, gdy się wstydzi.'},
+ lizakt:{t:'tecza',r:1,name:'Lizakoryb',sh:'kula',p:{b:'#ff4a8a',l:'#ffffff',s:'#4ad0ff',f:'#c01a5a'},d:'Spiralny i bardzo słodki.'},
+ tecznik:{t:'tecza',r:2,name:'Tęczanik',sh:'skalar',g:'#ffc0f0',p:{b:'#ff5a5a',l:'#ffe04a',s:'#5affd0',f:'#a05aff'},d:'Pojawia się tylko po deszczu.'},
+ wodospadek:{t:'tecza',r:2,name:'Wodospadnik',sh:'wstega',p:{b:'#5ac8ff',l:'#ffffff',s:'#a0f0ff',f:'#3a8ad0'},d:'Spływa w dół jak woda.'},
+ papugat:{t:'tecza',r:2,name:'Ara wodna',sh:'tunczyk',p:{b:'#ff3a2a',l:'#ffe04a',s:'#2a6aff',f:'#c01a10'},d:'Najgłośniejsza ryba w akwarium.'},
+ opalx:{t:'tecza',r:2,name:'Opalowiec',sh:'plaszczka',g:'#c0fff0',p:{b:'#e0f0f0',l:'#ffffff',s:'#ff8ad0',f:'#a0d0d0'},d:'Mieni się wszystkimi kolorami naraz.'},
+ neonkat:{t:'tecza',r:2,name:'Rybka-kalejdoskop',sh:'motylek',g:'#ffe04a',p:{b:'#ff4ad0',l:'#5affff',s:'#ffe04a',f:'#8a1a6a'},d:'Obróć ją, a wzór się zmieni.'},
+ jednortecz:{t:'tecza',r:3,name:'Tęczowy jednorożec',sh:'miecz',g:'#ffc0f0',p:{b:'#ffffff',l:'#ffe0f8',s:'#ff5a8a',f:'#f0d0ff'},d:'Spełnia jedno życzenie na sto lat.'},
+ zorzat:{t:'tecza',r:3,name:'Zorzanka',sh:'dlugi',g:'#5affd0',p:{b:'#3a8a6a',l:'#a0ffe0',s:'#c08aff',f:'#1a5a4a'},d:'Zorza polarna w kształcie ryby.'},
+ skarbt:{t:'tecza',r:3,name:'Strażnik garnka złota',sh:'samoglow',g:'#ffd040',p:{b:'#2a8a3a',l:'#a0e08a',s:'#ffd040',f:'#1a5a1a'},d:'Pilnuje skarbu na końcu tęczy.'},
+ kryszt:{t:'tecza',r:3,name:'Kryształowa ryba',sh:'toporek',g:'#ffffff',p:{b:'#e0f0ff',l:'#ffffff',s:'#ff8ad0',f:'#c0d0f0'},d:'Przez nią widać tęczę.'},
+ feniks2:{t:'tecza',r:4,name:'Tęczowy feniks',sh:'skrzydlica',g:'#ff8a3a',p:{b:'#ff3a2a',l:'#ffe04a',s:'#5ad0ff',f:'#c01a10'},d:'Odradza się z każdego promienia.'},
+ wieloryb2:{t:'tecza',r:4,name:'Tęczowy wieloryb',sh:'rekin',g:'#ffc0f0',p:{b:'#8a5aff',l:'#ffc0f0',s:'#ffe04a',f:'#5a2ad0'},d:'Kiedy wynurza się, na niebie pojawia się tęcza.'},
+ smokt:{t:'tecza',r:4,name:'Smok barw',sh:'dlugi',g:'#ffe04a',p:{b:'#ff4a8a',l:'#ffe04a',s:'#4ad0ff',f:'#a01a5a'},d:'Każda łuska ma inny kolor.'},
+ cienikx:{t:'pustka',r:0,name:'Cieniak',sh:'klasyk',p:{b:'#2a2a2a',l:'#5a5a5a',s:'#ffffff',f:'#1a1a1a'},d:'Prawie go nie widać.'},
+ kreska:{t:'pustka',r:0,name:'Kreska',sh:'miecz',p:{b:'#e0e0e0',l:'#ffffff',s:'#1a1a1a',f:'#c0c0c0'},d:'Narysowana jednym ruchem ołówka.'},
+ kropka:{t:'pustka',r:0,name:'Kropka',sh:'kula',p:{b:'#1a1a1a',l:'#3a3a3a',s:'#ffffff',f:'#0e0e0e'},d:'Koniec zdania. Albo początek.'},
+ echo:{t:'pustka',r:0,name:'Echo',sh:'gupik',p:{b:'#a0a0a0',l:'#e0e0e0',s:'#5a5a5a',f:'#808080'},d:'Powtarza, co powiedzą inne ryby.'},
+ pylekx:{t:'pustka',r:0,name:'Pyłek',sh:'krewetka',b:1,p:{b:'#c0c0c0',l:'#ffffff',s:'#5a5a5a',f:'#a0a0a0'},d:'Drobinka w nicości.'},
+ negatyw:{t:'pustka',r:1,name:'Negatyw',sh:'skalar',p:{b:'#ffffff',l:'#1a1a1a',s:'#000000',f:'#e0e0e0'},d:'Odwrotność zwykłej ryby.'},
+ szum:{t:'pustka',r:1,name:'Szum',sh:'dyskowiec',p:{b:'#5a5a5a',l:'#c0c0c0',s:'#ffffff',f:'#3a3a3a'},d:'Jak telewizor bez sygnału.'},
+ zapomniany:{t:'pustka',r:1,name:'Zapomniany',sh:'tunczyk',p:{b:'#4a4a5a',l:'#8a8a9a',s:'#c0c0d0',f:'#2a2a3a'},d:'Nikt nie pamięta, jak się nazywał.'},
+ glitchx:{t:'pustka',r:1,name:'Błąd systemu',sh:'toporek',g:'#ff3a6a',p:{b:'#1a1a1a',l:'#5affff',s:'#ff3a6a',f:'#0e0e0e'},d:'Błąd w kodzie, który zaczął pływać.'},
+ cisza:{t:'pustka',r:1,name:'Cisza',sh:'meduza',p:{b:'#e0e0e8',l:'#ffffff',s:'#a0a0b0',f:'#c0c0d0'},d:'Nie robi bąbelków. Nigdy.'},
+ nicosc:{t:'pustka',r:2,name:'Nicość',sh:'plaszczka',p:{b:'#0e0e0e',l:'#2a2a2a',s:'#ffffff',f:'#060606'},d:'Tam, gdzie płynie, nic nie ma.'},
+ paradoks:{t:'pustka',r:2,name:'Paradoks',sh:'samoglow',g:'#ffffff',p:{b:'#ffffff',l:'#1a1a1a',s:'#ff3a3a',f:'#e0e0e0'},d:'Płynie w obie strony naraz.'},
+ czarnadzx:{t:'pustka',r:2,name:'Pożeracz światła',sh:'kula',g:'#8a5aff',p:{b:'#000000',l:'#1a0e2a',s:'#8a5aff',f:'#000000'},d:'Wciąga karmę z całego akwarium.'},
+ lustrzak:{t:'pustka',r:2,name:'Lustrzak',sh:'miecz',g:'#ffffff',p:{b:'#c0c8d0',l:'#ffffff',s:'#5a6068',f:'#a0a8b0'},d:'Widzisz w nim siebie.'},
+ rysunek:{t:'pustka',r:2,name:'Szkic',sh:'rekin',p:{b:'#f0f0f0',l:'#ffffff',s:'#3a3a3a',f:'#d0d0d0'},d:'Ktoś zaczął go rysować i nie skończył.'},
+ wymiar:{t:'pustka',r:3,name:'Czwarty wymiar',sh:'ufo',g:'#5affff',p:{b:'#1a1a2a',l:'#5affff',s:'#ff3aff',f:'#0e0e1a'},d:'Ma o jeden wymiar więcej niż reszta.'},
+ kosmyk:{t:'pustka',r:3,name:'Strażnik końca',sh:'dlugi',g:'#ffffff',p:{b:'#2a2a2a',l:'#ffffff',s:'#ff3a3a',f:'#0e0e0e'},d:'Stoi na krawędzi wszystkiego.'},
+ pustman:{t:'pustka',r:3,name:'Manta nicości',sh:'plaszczka',g:'#8a5aff',p:{b:'#0e0e1a',l:'#3a3a5a',s:'#8a5aff',f:'#06060e'},d:'Skrzydła z czystej ciemności.'},
+ zegarp:{t:'pustka',r:3,name:'Zatrzymany czas',sh:'dyskowiec',g:'#ffe040',p:{b:'#3a3a3a',l:'#c0c0c0',s:'#ffe040',f:'#1a1a1a'},d:'Wskazówki stoją od początku świata.'},
+ bialyk:{t:'pustka',r:4,name:'Biały szum',sh:'rekin',g:'#ffffff',p:{b:'#ffffff',l:'#ffffff',s:'#c0c0c0',f:'#e0e0e0'},d:'Tak jasny, że aż nie ma go wcale.'},
+ osobliw:{t:'pustka',r:4,name:'Punkt zero',sh:'kula',g:'#ff3aff',p:{b:'#000000',l:'#3a0e3a',s:'#ff3aff',f:'#000000'},d:'Tu kończą się prawa fizyki.'},
+ ostatni:{t:'pustka',r:4,name:'Ostatnia ryba',sh:'klasyk',g:'#ffffff',p:{b:'#1a1a1a',l:'#ffffff',s:'#ffd040',f:'#0e0e0e'},d:'Pływała, zanim powstało akwarium. Będzie pływać po nim.'},
+ quetzal:{t:'dzungla',r:5,name:'Kukulkan',sh:'dlugi',g:'#5aff8a',p:{b:'#2ad05a',l:'#ffd040',s:'#ff3a3a',f:'#1a8a3a'},d:'Pierzasty bóg dżungli. Opiekuje się każdą rybą w tej wodzie.'},
+ pradawny:{t:'bursztyn',r:5,name:'Pradawny',sh:'rekin',g:'#ffa020',p:{b:'#a05000',l:'#ffd090',s:'#ffffff',f:'#5a2a00'},d:'Zastygł w bursztynie, zanim narodził się świat. Właśnie się obudził.'},
+ irys:{t:'tecza',r:5,name:'Iris',sh:'skrzydlica',g:'#ffc0f0',p:{b:'#ff5a8a',l:'#ffe04a',s:'#5ad0ff',f:'#a05aff'},d:'Bogini tęczy. Gdzie płynie, tam wszystko nabiera kolorów.'},
+ omega:{t:'pustka',r:5,name:'Omega',sh:'kula',g:'#ffffff',p:{b:'#000000',l:'#ffffff',s:'#ff3a3a',f:'#000000'},d:'Koniec wszystkiego. I początek.'}
 };
 
 const DT={
@@ -2599,7 +2695,11 @@ const THEMES={
  grzybnia:{water:['#2a4a3a','#203e30','#183226','#10261c','#0a1a12'],sand:['#3a2a1a','#4a3a24','#2a1e10','#5a4a2a'],back:'#1a3020',amb:'fireflies',plant:{a:'#2a5a2a',c:'#9aff8a'},anem:{a:'#c04a3a',c:'#ffffff',o:'#5a1a10'}},
  mechanizm:{water:['#5a4a2a','#4a3c22','#3a2e1a','#2c2212','#1e160a'],sand:['#4a3a2a','#5a4a32','#3a2a1a','#c09040'],back:'#3a2a14',amb:'embers',plant:{a:'#5a6a3a',c:'#e0b040'},anem:{a:'#c06a3a',c:'#ffe0a0',o:'#5a2a10'}},
  burza:{water:['#3a4a6a','#2e3c58','#243048','#1a2438','#101828'],sand:['#3a3a44','#4a4a54','#2a2a32','#6a6a78'],back:'#1e2838',amb:'rain',plant:{a:'#2a4a5a',c:'#a0c0ff'},anem:{a:'#4a6a9a',c:'#e0f0ff',o:'#1a2a4a'}},
- sen:{water:['#4a3a8a','#3e3078','#322666','#261c52','#1a123e'],sand:['#c0b0f0','#d0c4f8','#a898e0','#ffe08a'],back:'#2a1e5a',amb:'stars',plant:{a:'#6a5ab0',c:'#ffc0f0'},anem:{a:'#ff8ad0',c:'#ffffff',o:'#8a2a6a'}}};
+ sen:{water:['#4a3a8a','#3e3078','#322666','#261c52','#1a123e'],sand:['#c0b0f0','#d0c4f8','#a898e0','#ffe08a'],back:'#2a1e5a',amb:'stars',plant:{a:'#6a5ab0',c:'#ffc0f0'},anem:{a:'#ff8ad0',c:'#ffffff',o:'#8a2a6a'}},
+ dzungla:{water:['#3a5a2a','#2e4c22','#24401a','#1a3212','#10240a'],sand:['#3a2a14','#4a3a1e','#2a1e0e','#5a4a24'],back:'#1e3010',amb:'rain',plant:{a:'#2a7a2a',c:'#ff5a8a'},anem:{a:'#3ad03a',c:'#ffe04a',o:'#1a5a1a'}},
+ bursztyn:{water:['#8a5a14','#7a4e10','#6a420c','#583608','#462a04'],sand:['#a06a20','#b07a2a','#8a5a14','#ffc040'],back:'#5a3a08',amb:'sparkle',plant:{a:'#a07020',c:'#ffe08a'},anem:{a:'#ffa020',c:'#fff0c0',o:'#6a3a00'}},
+ tecza:{water:['#4a8ac0','#3e7ab0','#326a9e','#285a8a','#1e4a76'],sand:['#e0e0f0','#f0f0ff','#c8c8e0','#ffc0e0'],back:'#2a5a8a',amb:'petals',plant:{a:'#3ab07a',c:'#ff8ad0'},anem:{a:'#ffe04a',c:'#ff5a8a',o:'#8a5a10'}},
+ pustka:{water:['#1a1a1a','#141414','#101010','#0a0a0a','#050505'],sand:['#e0e0e0','#f0f0f0','#c8c8c8','#ffffff'],back:'#000000',amb:'snow',plant:{a:'#3a3a3a',c:'#ffffff'},anem:{a:'#e0e0e0',c:'#1a1a1a',o:'#5a5a5a'}}};
 
 // ───────────────────────── stan ─────────────────────────
 const SAVE='pikselowe-akwarium-v1';
@@ -2787,7 +2887,7 @@ function tankRate(t){
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>((1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl)*(1+.5*prLv('click'));
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
-const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6,oaza:6.5,neon:7,koi:7.5,cien:8,grzybnia:8.5,mechanizm:9,burza:9.5,sen:10},PASSIVE=1;
+const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6,oaza:6.5,neon:7,koi:7.5,cien:8,grzybnia:8.5,mechanizm:9,burza:9.5,sen:10,dzungla:10.5,bursztyn:11,tecza:11.5,pustka:12},PASSIVE=1;
 const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>(20+10*(S.feedLvl||0))*prGrow();
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
@@ -3470,6 +3570,32 @@ function makeBg(tid){
     for(let k=0;k<100;k++){g.fillStyle=R()<.3?'#ffe08a':'#ffffff';g.globalAlpha=.3+R()*.6;g.fillRect(Math.floor(R()*320),Math.floor(R()*SAND*.8),1,1)}
     g.globalAlpha=1;g.fillStyle='#ffe08a';for(let y=-18;y<=18;y++)for(let x=-18;x<=18;x++)if(x*x+y*y<=324&&(x-8)**2+(y+4)**2>220)g.fillRect(250+x,46+y,1,1);
     g.fillStyle='#8a7ad0';g.globalAlpha=.6;for(let k=0;k<6;k++){const cx=R()*320,cy=80+R()*60,n=3+Math.floor(R()*3);for(let i=0;i<n;i++){const x0=cx+(i-n/2)*10,r=7+R()*6;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y*1.8<r*r)g.fillRect(Math.round(x0+x),Math.round(cy+y),1,1)}}
+    g.globalAlpha=1;g.fillStyle=th.back;
+  }else if(tid==='dzungla'){
+    // zatopione pnie i zwisające liany
+    for(let k=0;k<6;k++){const x=Math.round(R()*320),w=6+Math.round(R()*8);g.fillRect(x,0,w,SAND+2);g.globalAlpha=.6;g.fillRect(x-3,Math.round(R()*60),w+6,3);g.globalAlpha=1}
+    g.fillStyle='#2a5a1a';g.globalAlpha=.6;for(let k=0;k<14;k++){const x=R()*320,len=30+R()*80;for(let y=0;y<len;y++)g.fillRect(Math.round(x+Math.sin(y/7+k)*3),y,1,1);
+      for(let y=6;y<len;y+=9){g.fillRect(Math.round(x+Math.sin(y/7+k)*3)-3,y,3,2)}}
+    g.globalAlpha=1;g.fillStyle=th.back;
+  }else if(tid==='bursztyn'){
+    // bryły bursztynu z zatopionymi owadami i promienie światła
+    for(let k=0;k<6;k++){const cx=R()*320,cy=40+R()*100,rx=10+R()*16,ry=8+R()*12;g.fillStyle='#ffb030';g.globalAlpha=.25;
+      for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++)if((x/rx)**2+(y/ry)**2<1)g.fillRect(Math.round(cx+x),Math.round(cy+y),1,1);
+      g.globalAlpha=.6;g.fillStyle='#3a2008';g.fillRect(Math.round(cx-2),Math.round(cy),4,2);g.fillRect(Math.round(cx-3),Math.round(cy-2),2,1);g.fillRect(Math.round(cx+1),Math.round(cy-2),2,1)}
+    g.globalAlpha=.08;g.fillStyle='#fff0c0';for(let k=0;k<5;k++){const x=R()*320;for(let y=0;y<SAND;y++)g.fillRect(Math.round(x+y*.4),y,12,1)}
+    g.globalAlpha=1;g.fillStyle=th.back;
+  }else if(tid==='tecza'){
+    // tęcza i wodospad
+    const TC=['#ff5a5a','#ffa040','#ffe04a','#5ad05a','#4ac8ff','#5a6aff','#b05aff'];g.globalAlpha=.45;
+    TC.forEach((c,i)=>{g.fillStyle=c;const r=120-i*5;for(let a=0;a<Math.PI;a+=.004)g.fillRect(Math.round(160+Math.cos(a)*r*1.3),Math.round(SAND-10-Math.sin(a)*r),2,2)});
+    g.globalAlpha=.35;g.fillStyle='#e0f8ff';for(let y=0;y<SAND;y++){const w=24+Math.sin(y/9)*3;g.fillRect(Math.round(40-w/2),y,Math.round(w),1)}
+    g.fillStyle='#ffffff';for(let k=0;k<40;k++)g.fillRect(Math.round(28+R()*24),Math.round(R()*SAND),1,3);
+    g.globalAlpha=1;g.fillStyle=th.back;
+  }else if(tid==='pustka'){
+    // biel na czerni: siatka i pływające bloki
+    g.fillStyle='#ffffff';g.globalAlpha=.06;for(let x=0;x<320;x+=20)g.fillRect(x,0,1,SAND);for(let y=0;y<SAND;y+=20)g.fillRect(0,y,320,1);
+    g.globalAlpha=.35;for(let k=0;k<9;k++){const x=Math.round(R()*300),y=Math.round(R()*130),w=4+Math.round(R()*16);g.fillRect(x,y,w,1);g.fillRect(x,y+w,w,1);g.fillRect(x,y,1,w);g.fillRect(x+w,y,1,w+1)}
+    g.globalAlpha=.8;for(let k=0;k<30;k++)g.fillRect(Math.floor(R()*320),Math.floor(R()*SAND),1,1);
     g.globalAlpha=1;g.fillStyle=th.back;
   }else if(tid==='lod'){
     for(let k=0;k<9;k++){const cx=R()*320,h=30+R()*60,w=14+R()*26;
