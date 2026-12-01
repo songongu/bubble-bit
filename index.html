@@ -2330,19 +2330,19 @@ function rollItem(tier,tid,r){
 }
 // wynik trafia do zapisu od razu (żeby odświeżenie strony w trakcie animacji nie zjadło monet), pokazujemy go dopiero po zatrzymaniu
 function grant(res,tid){
-  const tank=S.tanks[tid];let extra='';
+  const tank=S.tanks[tid];let extra='',fu=null;
   if(res.kind==='c'){const v=Math.floor(crateCost(M0tier,tid)*.5);gain(v);extra=`<div>Skrzynia była pusta… zwrot <b style="color:var(--gold)">${fmt(v)}</b> monet</div>`}
   else if(res.egg){const tot=HATCH[res.r];eggs().push({u:uid(),t:tid,bs:res.id,p:{s:res.id,sh:0,u:'e'},x:Math.round(15+Math.random()*280),y:Math.round(SAND+8+Math.random()*18),left:tot,tot});
     extra=`<div>Ikra leży na dnie akwarium · wykluje się za ${fmtT(tot)} i wyjdzie z niej mutant</div>`}
   else if(res.kind==='f'){
-    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
+    const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);fu=f.u;
     extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`;
   }else{
     if(tank.decor.length>=MAXDEC){const r=toStore({u:uid(),d:res.id,z:1},tid);extra=r?`<div>Akwarium ma komplet dekoracji: <b style="color:#ffe07c">trafiła do magazynu</b> (zakładka Dekoracje)</div>`:`<div>Magazyn pełny, sprzedana za ${fmt(decSell({d:res.id},tid))}</div>`;
       toast(r?`${DEC[res.id].name} → magazyn dekoracji`:`Magazyn pełny: ${DEC[res.id].name} sprzedana`)}
     else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
   }
-  return{extra};
+  return{extra,fu};
 }
 let M0tier=0;
 // Każdy gatunek ma swoją „domową” skrzynkę (drewniana / złota / królewska) i tylko z niej wypada.
@@ -2377,7 +2377,7 @@ function openCrate(tier,free){
   const top=c.w.reduce((a,v,i)=>v?i:a,0)-(c.kind==='m'?1:0);
   if(top>res.r&&Math.random()<.6)strip[WIN+(Math.random()<.5?1:-1)]=rollItem(tier,tid,top);
   const g=grant(res,tid);save();
-  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,
+  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,fu:g.fu,
     off0:3*STEP,off1:WIN*STEP+CW/2+(Math.random()-.5)*30};
   document.getElementById('modal').classList.remove('hide');
   document.getElementById('mTitle').textContent=c.name+' · '+TANKS[tid].name;
@@ -2395,7 +2395,8 @@ function reveal(){
     <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.extra}
     <div class="small">${res.kind==='c'?'':res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
   const cost=crateCost(M.tier,M.tid),c=CRATES[M.tier],out=c.stock&&crateStock(M.tier)<1;
-  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">${res.kind==='c'?'OK':'SUPER!'}</button> <button onclick="again()" ${out?'disabled':`data-cost="${cost}"`}>${out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
+  const nf=M.fu&&S.tanks[M.tid].fish.find(x=>x.u===M.fu);
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${res.kind==='c'?'OK':'SUPER!'}</button>${nf?` <button class="bad" id="mSell" onclick="sellNew()" title="klawisz S">SPRZEDAJ (${fmt(fishSell(nf))})</button>`:''} <button onclick="again()" title="spacja" ${out?'disabled':`data-cost="${cost}"`}>${out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
   if(res.kind==='c')beep(220,.25,'triangle',.06,110);else fanfare(res.r+(res.sh?2:0));renderAll();
 }
 function crateCost(i,tid){return CRATES[i].cost*TANKS[tid].cm*(S.promo===i?PROMO_K:1)}
@@ -2425,6 +2426,20 @@ function tickCrates(dt,offline){
     if(ch&&tab==='sklep')renderPanel()}
 }
 function again(){const t=M.tier;closeModal();openCrate(t)}
+// natychmiastowa sprzedaż ryby prosto z okna skrzynki
+function sellNew(){
+  if(!M||!M.done||!M.fu)return;const T=S.tanks[M.tid],f=T.fish.find(x=>x.u===M.fu);if(!f)return;
+  const v=fishSell(f);gain(v);T.fish=T.fish.filter(x=>x.u!==f.u);if(selU===f.u)closeCard();M.fu=null;
+  if(M.tid===S.active)syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll();
+  const b=document.getElementById('mSell');if(b){b.outerHTML=`<span class="small" style="color:var(--gold)">Sprzedano za ${fmt(v)}</span>`}
+  updCosts();
+}
+// klawiatura w oknie skrzynki: Enter = zamknij, S = sprzedaj, spacja = jeszcze raz
+addEventListener('keydown',e=>{if(!M||M.hatch||M.battle||M.breed||dlgCb)return;
+  if(!M.done){if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal()}return}
+  if(e.key==='s'||e.key==='S'){e.preventDefault();sellNew()}
+  else if(e.key==='Enter'){e.preventDefault();closeModal()}
+  else if(e.key===' '){e.preventDefault();const b=[...document.querySelectorAll('#mBtns button')].pop();if(b&&!b.disabled)again()}});
 function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
 mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.hatch?hatchReveal:M.battle?battleEnd:M.breed?breedReveal:reveal)()});
