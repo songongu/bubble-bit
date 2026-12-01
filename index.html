@@ -720,7 +720,7 @@ const growth=f=>Math.min(1,(f.xp||0)/growMax(f));
 const STAGES=[[.25,'Narybek'],[.6,'Młoda'],[1,'Dorastająca']];
 const stage=f=>{const g=growth(f);if(g>=1)return'Dorosła';for(const[a,n]of STAGES)if(g<a)return n;return'Dorastająca'};
 // krzyżówka ma losowy mnożnik ceny (h.pm), od ×0.35 do ×5.6, zwykle około ×1.4
-const rollPm=()=>Math.round(2**(Math.random()*4-1.5)*100)/100;
+function rollPm(){return Math.round(2**(Math.random()*4-1.5)*100)/100}
 const fishSellFull=f=>Math.floor(fishInc(f)*25*(f.h?f.h.pm||1:1));
 const fishSell=f=>Math.floor(fishSellFull(f)*(.25+.75*growth(f)));
 function timeLeft(f){const left=growMax(f)-(f.xp||0);if(left<=0)return'';const s=Math.ceil(left/PASSIVE);
