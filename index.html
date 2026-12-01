@@ -948,7 +948,7 @@ function spOf(f){
   if(!f.h)return SP[f.s];
   let o=HSP.get(f.h);
   if(!o){const h=f.h;o={t:h.t,r:h.r,name:h.name,sh:'hyb',b:h.b?1:0,g:h.gl||null,hy:1,gen:h.gen||1,
-    d:`Krzyżówka (pokolenie ${h.gen||1}): ${h.pa[0]} × ${h.pa[1]}.`};HSP.set(f.h,o)}
+    d:Array.isArray(h.mu)?`Mutant z ikry (${h.pa[0]}). Mutacje: ${h.mu.map(m=>MUT[m]?MUT[m].n+' – '+MUT[m].d:'').filter(Boolean).join('; ')}.`:`Krzyżówka (pokolenie ${h.gen||1}): ${h.pa[0]} × ${h.pa[1]}.`};HSP.set(f.h,o)}
   return o;
 }
 const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r===4?2:1;
@@ -1145,6 +1145,7 @@ function crossGrids(A,B,R){
 }
 // nazwa krzyżówki: początek pierwszej nazwy + koniec drugiej (Płotka × Karaś -> Płoraś)
 function hybName(a,b){
+  a=a.replace(/^Mutant /,'');b=b.replace(/^Mutant /,'');
   const w1=a.split(' ')[0],w2=b.split(' ')[0];
   const p=w1.slice(0,Math.max(2,Math.ceil(w1.length/2))),q=w2.slice(Math.floor(w2.length/2)).toLowerCase();
   return p+q;
@@ -1583,6 +1584,7 @@ function draw(){
     ctx.restore();
     if(drag&&drag.d===d){ctx.strokeStyle='#ffffff80';ctx.strokeRect(Math.round(d.x)-1.5,Math.round(d.y-s.height*z)-1.5,s.width*z+3,s.height*z+3)}
   }
+  drawEggs(ctx,tid);
   // karma
   for(const k of food){ctx.globalAlpha=Math.min(1,k.life/2);ctx.fillStyle='#3a2210';ctx.fillRect(Math.round(k.x)-1,Math.round(k.y)-1,3,3);
     ctx.fillStyle=k.c;ctx.fillRect(Math.round(k.x)-1,Math.round(k.y)-1,2,2);ctx.globalAlpha=1}
@@ -1642,6 +1644,7 @@ cv.addEventListener('wheel',e=>{const d=hitDec(cpos(e));if(!d)return;e.preventDe
 cv.addEventListener('pointerdown',e=>{
   const p=cpos(e);
   if(ev){const x=ev.x+Math.sin(ev.ph*2)*4;if(p.x>=x-4&&p.x<=x+16&&p.y>=ev.y-4&&p.y<=ev.y+16){catchEvent();return}}
+  const eg=hitEgg(p);if(eg){openEgg(eg.u);return}
   const f=hitFish(p);
   if(f){const v=clickVal()*3;gain(v);pop(f.x+f.w/2,f.y-2,'+'+fmt(v));if(growth(f.f)<1)dropFood(f.x+(f.dir>0?f.w+5:-5),f.y+f.h/2-4);showCard(f.f.u);f.hop=1;burst(f.x+f.w/2,f.y+f.h/2,'#ff8ab8',5);beep(880,.06,'square',.04,1200);return}
   const d=hitDec(p);
@@ -1666,9 +1669,10 @@ cv.addEventListener('pointermove',e=>{
   const p=cpos(e);
   if(drag){if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy)>2)drag.moved=true;
     const s=decSprite(drag.d.d);drag.d.x=Math.max(0,Math.min(320-s.width*decZ(drag.d),p.x-drag.ox));drag.d.y=Math.max(SAND+4,Math.min(178,p.y-drag.oy));tip.style.display='none';return}
-  const f=hitFish(p),d=f?null:hitDec(p);
+  const f=hitFish(p),eg=f?null:hitEgg(p),d=f||eg?null:hitDec(p);
   let html='';
-  if(f)html=`<b>${esc(f.f.n)}</b>${f.f.sh?' ✦':''} · <span class="r${f.sp.r}">${f.sp.name}</span> · ${incTxt(f.f)}`;
+  if(eg)html=eggTip(eg);
+  else if(f)html=`<b>${esc(f.f.n)}</b>${f.f.sh?' ✦':''} · <span class="r${f.sp.r}">${f.sp.name}</span> · ${incTxt(f.f)}`;
   else if(d)html=`<span class="r${DEC[d.d].r}">${DEC[d.d].name}</span> · +${Math.round(RAR[DEC[d.d].r].dec*100)}% dochodu`;
   if(html){tip.innerHTML=html;tip.style.display='block';const r=document.getElementById('tankWrap').getBoundingClientRect();
     tip.style.left=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-4)+'px';tip.style.top=(e.clientY-r.top+14)+'px'}
@@ -1744,7 +1748,7 @@ function reveal(){
 function again(){const t=M.tier;closeModal();openCrate(t)}
 function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
-mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.battle?battleEnd:M.breed?breedReveal:reveal)()});
+mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.hatch?hatchReveal:M.battle?battleEnd:M.breed?breedReveal:reveal)()});
 function drawCard(it,x,y,t){
   const col=RAR[it.r].col,mid=y+Math.floor(CH*.45);
   mg.fillStyle='#000';mg.fillRect(x-1,y-1,CW+2,CH+2);
@@ -1938,6 +1942,7 @@ function renderPanel(){
       <button ${mx?'disabled':`data-cost="${cost}"`} onclick="buyUp('${u.id}')">${mx?'MAX':fmt(cost)}</button></div>`}
     h+=`</div>`;
   }else if(tab==='ryby'){
+    if(eggs().some(e=>e.t===t))h+=eggPanel(t); // ikra na górze, gdy jest
     h+=`<div class="card"><h3>RYBY · ${K.name.toUpperCase()} (${T.fish.length}/${cap(t)})</h3><div class="list">`;
     if(!T.fish.length)h+=`<div class="small">Pusto. Kup skrzynkę w sklepie!</div>`;
     for(const f of [...T.fish].sort((a,b)=>spOf(b).r-spOf(a).r)){const sp=spOf(f);
@@ -1945,6 +1950,7 @@ function renderPanel(){
       <div class="small"><span class="r${sp.r}">${sp.name}</span> · <span data-inc="${f.u}">+${fmt(fishInc(f))}/s</span> · ${stage(f)}</div>${xpBar(f,1)}</div>
       <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
+    if(!eggs().some(e=>e.t===t))h+=eggPanel(t);
   }else if(tab==='dekor'){
     h+=`<div class="card"><h3>DEKORACJE · ${K.name.toUpperCase()} (${T.decor.length}/${MAXDEC})</h3><div class="small" style="margin-bottom:6px">Przeciągaj je w akwarium myszą. Rozmiar: przyciski − / + albo kółko myszy nad ozdobą.</div><div class="list">`;
     if(!T.decor.length)h+=`<div class="small">Brak dekoracji. Wypadają ze skrzynek (20% szans).</div>`;
@@ -2035,6 +2041,144 @@ function drawBreed(dt){
   if(!M.done&&n<M.ord.length){const i=M.ord[n];mg.fillStyle='#fff';mg.fillRect(ox+(i%G.w)*sc,oy+((i/G.w)|0)*sc,sc,sc);
     if(Math.random()<.5)beep(700+Math.random()*900,.015,'square',.015)}
   if(M.done&&(M.res.r>=3||M.res.sh)&&Math.random()<.5){mg.fillStyle=Math.random()<.5?'#fff':rc;mg.fillRect(Math.round(70+Math.random()*80),Math.round(6+Math.random()*64),1,1)}
+}
+// ───────────────────────── ikra i mutanty ─────────────────────────
+// Dwie dorosłe ryby tego samego gatunku w jednym akwarium co jakiś czas składają ikrę na dnie.
+// Ikra dojrzewa (czas zależy od rzadkości, liczony czasem gry + offline), potem można ją otworzyć:
+// wychodzi mutant gatunku rodziców z 1–3 losowymi mutacjami. Mutanty też składają ikrę, a mutacje się kumulują.
+const HATCH=[180,360,720,1500,2700],EGG_MAX=2,EGG_CH=1/480,MUT_MAX=4;
+const eggs=()=>S.eggs||(S.eggs=[]);
+const MUT={
+  kolor:{n:'Odmieniec',d:'inny kolor'},pasy:{n:'Pasy',d:'pręgi na ciele'},cetki:{n:'Cętki',d:'plamki na ciele'},
+  albinos:{n:'Albinos',d:'biały, czerwone oczy'},kolce:{n:'Kolce',d:'kolczasty grzbiet, +atak'},
+  olbrzym:{n:'Olbrzym',d:'dwa razy większy, +życie'},swietlik:{n:'Świetlik',d:'świeci w ciemności'}};
+function mix(a,b,t){const A=hex2rgb(a),B=hex2rgb(b);return rgb2hex(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t)}
+const baseKey=f=>f.h?(f.h.bs&&SP[f.h.bs]?f.h.bs:null):f.s;
+// mutacje działają na siatce pikseli {w,h,c:[{c,k}|null]}
+const MUTF={
+  kolor:(G,R)=>{const d=60+Math.floor(R()*240);return{...G,c:G.c.map(x=>x&&(x.k==='x'||x.k==='o')?{c:hue(x.c,d),k:x.k}:x)}},
+  pasy:(G,R)=>{const body=topColor(G,'x')||'#888888',col=R()<.5?shade(body,.55):hue(body,180),per=3+Math.floor(R()*2),ph=Math.floor(R()*per);
+    return{...G,c:G.c.map((x,i)=>x&&x.k==='x'&&((i%G.w)+ph)%per===0?{c:col,k:'x'}:x)}},
+  cetki:(G,R)=>{const body=topColor(G,'x')||'#888888',col=R()<.5?mix(body,'#ffffff',.6):shade(body,.5);
+    return{...G,c:G.c.map(x=>x&&x.k==='x'&&R()<.18?{c:col,k:'x'}:x)}},
+  albinos:G=>({...G,c:G.c.map(x=>!x?x:x.k==='e'?{c:'#e01a2a',k:'e'}:x.k==='w'?x:x.k==='o'?{c:'#b08a8a',k:'o'}:{c:mix(x.c,'#fff4f4',.75),k:x.k})}),
+  kolce:(G,R)=>{const W=G.w,H=G.h+2,c=new Array(2*W).fill(null).concat(G.c),line=topColor(G,'o')||'#222222',ph=Math.floor(R()*2);
+    for(let x=Math.floor(W*.15);x<Math.ceil(W*.85);x++){if((x+ph)%2)continue;let y=0;while(y<H&&!c[y*W+x])y++;
+      if(y>=H||y<2||!'ox'.includes(c[y*W+x].k))continue;c[(y-1)*W+x]={c:line,k:'o'};if(x%4===ph*2&&y>=2)c[(y-2)*W+x]={c:line,k:'o'}}
+    let y0=0;while(y0<H&&c.slice(y0*W,y0*W+W).every(v=>!v))y0++;return{w:W,h:H-y0,c:c.slice(y0*W)}},
+  olbrzym:G=>G,swietlik:G=>G};
+// rodzic zapisany w ikrze (bez błysku, żeby kolory nie przesuwały się dwa razy)
+const snapOf=f=>f.h?{s:'hyb',sh:0,u:'e',h:f.h}:{s:f.s,sh:0,u:'e'};
+function makeMutant(egg){
+  const par=egg.p,base=SP[egg.bs],pm=par.h&&Array.isArray(par.h.mu)?par.h.mu.filter(m=>MUT[m]):[],R=rnd(1+Math.floor(Math.random()*2147483000));
+  const pz=par.h?(par.h.z||1):(base.r===4?2:1);
+  const pool=Object.keys(MUT).filter(m=>!pm.includes(m)&&!(m==='olbrzym'&&pz===2));
+  const k=Math.random()<.7?1:Math.random()<.83?2:3,nw=[];
+  while(nw.length<k&&pool.length&&pm.length+nw.length<MUT_MAX)nw.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
+  if(!nw.length&&pool.length)nw.push(pick(pool));
+  let G=fishGrid(par);for(const m of nw)G=MUTF[m](G,R);
+  const mu=[...pm,...nw],r=Math.min(4,(par.h?par.h.r:base.r)+(Math.random()<.1?1:0)),ar=[...archOf(par)].map(v=>v*(.9+.2*Math.random()));
+  if(mu.includes('kolce'))ar[1]*=1.15;if(mu.includes('olbrzym'))ar[0]*=1.2;
+  const glow=mu.includes('swietlik')?(par.h&&par.h.gl)||pick(['#7cf0ff','#a0ff7c','#ff7ce0','#ffe07c']):(par.h?par.h.gl:base.g)||null;
+  const h={name:'Mutant '+base.name,r,t:par.h?par.h.t:base.t,b:par.h?par.h.b:(base.b?1:0),gl:glow,pa:[base.name,base.name],pm:rollPm(),
+    v:RAR[r].inc*(1+.3*mu.length),f:2,ar:ar.map(v=>Math.round(Math.max(.3,Math.min(3,v))*100)/100),gen:1,
+    z:mu.includes('olbrzym')?2:pz,g:packGrid(G),bs:egg.bs,mu};
+  const f={u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0};
+  f.xp=growMax(f)*.25;return{f,nw};
+}
+function layEggs(t){
+  const T=S.tanks[t];if(eggs().filter(e=>e.t===t).length>=EGG_MAX)return false;
+  const grp={};for(const f of T.fish){const k=baseKey(f);if(k&&growth(f)>=1)(grp[k]=grp[k]||[]).push(f)}
+  const keys=Object.keys(grp).filter(k=>grp[k].length>=2);if(!keys.length)return false;
+  const bs=pick(keys),par=pick(grp[bs]),r=par.h?par.h.r:SP[bs].r,tot=HATCH[r];
+  eggs().push({u:uid(),t,bs,p:snapOf(par),x:Math.round(15+Math.random()*280),y:Math.round(SAND+8+Math.random()*18),left:tot,tot});
+  if(t===S.active){toast(`Ryby (${SP[bs].name}) złożyły ikrę!`);beep(660,.08,'triangle',.05,990)}
+  else toast(`Nowa ikra w akwarium ${TANKS[t].name}!`);
+  return true;
+}
+let eggT=0,eggSec=0;
+function tickEggs(dt,offline){
+  for(const e of eggs())if(e.left>0)e.left=Math.max(0,e.left-dt);
+  if(offline)return;
+  eggT+=dt;while(eggT>=1){eggT-=1;let any=false;for(const t of TIDS)if(S.tanks[t].un&&Math.random()<EGG_CH&&layEggs(t))any=true;if(any){save();if(tab==='ryby')renderPanel()}}
+  eggSec+=dt;if(eggSec>=1){eggSec=0;updEggUI()}
+}
+const fmtT=s=>{s=Math.ceil(s);return s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`};
+function updEggUI(){
+  for(const el of document.querySelectorAll('[data-egg]')){const e=eggs().find(x=>x.u===el.dataset.egg);if(!e)continue;
+    const bar=el.querySelector('i');if(bar)bar.style.width=((1-e.left/e.tot)*100).toFixed(1)+'%';
+    const tx=el.querySelector('span');if(tx)tx.textContent=e.left>0?'wykluje się za '+fmtT(e.left):'gotowa do otwarcia!';
+    const b=el.querySelector('button');if(b)b.disabled=e.left>0}
+}
+const EGGC=new Map();
+function eggColor(e){let c=EGGC.get(e.u);if(!c){c=mix(topColor(fishGrid(e.p),'x')||'#e0a060','#fff2d0',.45);EGGC.set(e.u,c)}return c}
+function eggLayout(e){const R=rnd(h32(e.u)),n=5+Math.floor(R()*3),o=[];for(let i=0;i<n;i++)o.push([Math.round((R()-.5)*16),Math.round(-R()*7)]);return o.sort((a,b)=>a[1]-b[1])}
+function drawEggs(g,tid){
+  for(const e of eggs()){if(e.t!==tid)continue;
+    const ready=e.left<=0,p=1-e.left/e.tot,col=eggColor(e),wob=ready?Math.round(Math.sin(T*9+e.x)*1):0;
+    if(ready)pixGlow(g,e.x,e.y-3,12,'#ffe07c',.25*(.7+.3*Math.sin(T*4)));
+    for(const[dx,dy]of eggLayout(e)){const x=e.x+dx+wob,y=e.y+dy-3;
+      // okrągłe, półprzezroczyste jajo 4×4 z obwódką; w środku rośnie zarodek
+      g.fillStyle=shade(col,.5);g.fillRect(x,y-1,4,1);g.fillRect(x-1,y,1,4);g.fillRect(x+4,y,1,4);g.fillRect(x,y+4,4,1);
+      g.globalAlpha=.85;g.fillStyle=col;g.fillRect(x,y,4,4);g.globalAlpha=1;g.fillStyle='#ffffff';g.fillRect(x,y,1,1);
+      g.fillStyle='#3a2010';if(p>.25)g.fillRect(x+2,y+2,1,1);if(p>.6)g.fillRect(x+1,y+2,1,1);if(p>.9)g.fillRect(x+2,y+1,1,1)}
+    if(ready&&Math.sin(T*3)>-.3){g.fillStyle='#000';g.fillRect(e.x-1,e.y-19,4,8);g.fillStyle='#ffe07c';g.fillRect(e.x,e.y-18,2,4);g.fillRect(e.x,e.y-13,2,1)}
+  }
+}
+function hitEgg(p){return eggs().find(e=>e.t===S.active&&p.x>=e.x-9&&p.x<=e.x+10&&p.y>=e.y-12&&p.y<=e.y+3)}
+function eggTip(e){return`<b>Ikra</b> · ${esc(SP[e.bs].name)} · `+(e.left>0?'wykluje się za '+fmtT(e.left):'<b style="color:#ffe07c">kliknij, aby otworzyć!</b>')}
+function openEgg(u){
+  const e=eggs().find(x=>x.u===u);if(!e)return;
+  if(e.left>0){toast('Ikra wykluje się za '+fmtT(e.left)+'.');return}
+  const T=S.tanks[e.t];if(T.fish.length>=cap(e.t)){toast(`Akwarium ${TANKS[e.t].name} jest pełne: zwolnij miejsce na mutanta.`);return}
+  const res=makeMutant(e);S.eggs=eggs().filter(x=>x!==e);T.fish.push(res.f);if(e.t===S.active)syncEnts();save();
+  const G=fishGrid(res.f);
+  M={hatch:1,tid:e.t,egg:e,child:res.f,nw:res.nw,G,res:{r:spOf(res.f).r,sh:res.f.sh},t:0,ot:0,done:false};
+  document.getElementById('modal').classList.remove('hide');
+  document.getElementById('mTitle').textContent='Ikra · '+TANKS[e.t].name;
+  document.getElementById('mBtns').innerHTML='';
+  document.getElementById('mText').innerHTML=`<div style="font-size:16px">Coś się wykluwa…</div><div class="small">kliknij, aby pominąć</div>`;
+  beep(300,.1,'triangle',.05,500);
+  if(S.fast)hatchReveal();
+}
+const HATCH_T=2.4;
+function hatchReveal(){
+  if(!M||M.done)return;M.done=true;M.t=HATCH_T;
+  const f=M.child,sp=spOf(f);
+  document.getElementById('mText').innerHTML=`<div class="r${sp.r}" style="font-size:13px;letter-spacing:2px">${RAR[sp.r].name.toUpperCase()} · MUTANT${f.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCY ✦</span>':''}</div>
+    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${sp.r}">${esc(sp.name)}</div>
+    <div>Nowe mutacje: <b style="color:#ffe07c">${M.nw.map(m=>MUT[m].n).join(', ')}</b></div>
+    <div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div><div class="small">${esc(sp.d)}</div>`;
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button>`;
+  fanfare(sp.r+(f.sh?2:0)+f.h.mu.length-1);renderAll();
+}
+function drawHatch(dt){
+  if(!M.done){M.t+=dt;if(M.t>=HATCH_T)hatchReveal()}else M.ot+=dt;
+  mg.fillStyle='#0b0e18';mg.fillRect(0,0,MW,MH);
+  const rc=RAR[M.res.r].col;mg.fillStyle=rc;mg.fillRect(0,0,MW,2);mg.fillRect(0,MH-2,MW,2);
+  const cx=MW/2,cy=MH/2;
+  if(!M.done){ // duże jajo kołysze się coraz mocniej i pęka
+    const p=M.t/HATCH_T,sh=Math.round(Math.sin(M.t*(10+p*30))*p*3),col=eggColor(M.egg),s=4;
+    const rows=[4,8,10,12,12,12,12,10,8,4];
+    rows.forEach((w,i)=>{mg.fillStyle=shade(col,.55);mg.fillRect(cx-w*s/2-s+sh,cy-20+i*s,(w+2)*s,s);mg.fillStyle=col;mg.fillRect(cx-w*s/2+sh,cy-20+i*s,w*s,s)});
+    mg.fillStyle='#ffffff';mg.fillRect(cx-12+sh,cy-12,s,s*2);
+    mg.fillStyle='#3a2010';const cr=Math.floor(p*13);for(let i=0;i<cr;i++)mg.fillRect(cx-24+sh+i*s,cy-2+[0,-1,0,1][i%4]*s/2,s,s/2);
+    if(Math.random()<p*.3)beep(200+Math.random()*200,.03,'square',.02);
+  }else{
+    const G=M.G,sc=Math.max(1,Math.floor(Math.min(80/G.w,60/G.h))),ox=Math.round(cx-G.w*sc/2),oy=Math.round(cy-G.h*sc/2);
+    pixGlow(mg,cx,cy,40,M.child.h.gl||rc,.3*(.8+.2*Math.sin(M.ot*4)));
+    for(let i=0;i<G.c.length;i++){const cell=G.c[i];if(!cell)continue;mg.fillStyle=cell.c;mg.fillRect(ox+(i%G.w)*sc,oy+((i/G.w)|0)*sc,sc,sc)}
+    if(M.ot<.6){mg.fillStyle=eggColor(M.egg);for(let i=0;i<10;i++){const a=i*.63,d=20+M.ot*60;mg.fillRect(Math.round(cx+Math.cos(a)*d),Math.round(cy+Math.sin(a)*d),3,3)}}
+    if(Math.random()<.5){mg.fillStyle=Math.random()<.5?'#fff':'#ffe07c';mg.fillRect(Math.round(cx-60+Math.random()*120),Math.round(6+Math.random()*(MH-12)),1,1)}
+  }
+}
+function eggPanel(t){
+  const E=eggs().filter(e=>e.t===t);
+  let h=`<div class="card"><h3>IKRA (${E.length}/${EGG_MAX})</h3><div class="small">Dwie dorosłe ryby <b>tego samego gatunku</b> w jednym akwarium co jakiś czas składają ikrę na dnie. Gdy dojrzeje, otwórz ją (tutaj albo klikając w nią w akwarium): wyjdzie <b>mutant</b> z losowymi mutacjami (kolor, pasy, cętki, albinos, kolce, olbrzym, świetlik). Każda mutacja daje +30% dochodu, a mutanty składają ikrę dalej i mutacje się kumulują (do ${MUT_MAX}).</div>`;
+  if(E.length)h+=`<div class="list">`+E.map(e=>`<div class="item" data-egg="${e.u}"><div class="grow"><b>${esc(SP[e.bs].name)}</b>${e.p.h&&e.p.h.mu?` <span class="small">(rodzic: ${e.p.h.mu.map(m=>MUT[m]?MUT[m].n:'').join(', ')})</span>`:''}
+    <div class="small"><span>${e.left>0?'wykluje się za '+fmtT(e.left):'gotowa do otwarcia!'}</span></div><div class="xpbar s"><i style="width:${((1-e.left/e.tot)*100).toFixed(1)}%"></i></div></div>
+    <div class="btns"><button class="ok" onclick="openEgg('${e.u}')" ${e.left>0?'disabled':''}>OTWÓRZ</button></div></div>`).join('')+`</div>`;
+  return h+`</div>`;
 }
 // ───────────────────────── arena: statystyki i walki ─────────────────────────
 // Kształt ryby decyduje o „klasie”: [życie, atak, obrona, szybkość]
@@ -2198,7 +2342,7 @@ function arenaPanel(){
 }
 function validHyb(y){
   try{const g=y.g;return!!(g&&TANKS[y.t]&&RAR[y.r]&&Array.isArray(y.pa)&&y.pa.length===2&&[y.name,...y.pa].every(n=>typeof n==='string'&&/^[\p{L} ]{1,40}$/u.test(n))&&(y.gl==null||/^#[0-9a-f]{6}$/i.test(y.gl))&&g.w>0&&g.h>0&&g.w<=80&&g.h<=60&&
-    (y.ar==null||(Array.isArray(y.ar)&&y.ar.length===4&&y.ar.every(v=>typeof v==='number'&&v>=.3&&v<=3)))&&(y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
+    (y.mu==null||(Array.isArray(y.mu)&&y.mu.length<=6&&y.mu.every(m=>typeof m==='string'&&MUT[m])))&&(y.bs==null||(typeof y.bs==='string'&&SP[y.bs]))&&(y.ar==null||(Array.isArray(y.ar)&&y.ar.length===4&&y.ar.every(v=>typeof v==='number'&&v>=.3&&v<=3)))&&(y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
 }
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
@@ -2240,7 +2384,7 @@ syncClock().then(online=>{
   clockReady=true;
   if(t<from-60e3)toast(`Zegar komputera jest cofnięty względem ostatniej gry: zarobki offline wrócą, gdy czas go dogoni.`);
   else{const off=Math.min(Math.max(0,(t-from)/1000),8*3600),g=totalRate()*off*.5;
-    growAll(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
+    growAll(off,1);tickEggs(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
   save();
 });
 syncEnts();renderAll();updHud();
@@ -2248,9 +2392,10 @@ let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
+  tickEggs(dt);
   if(S.botLeft>0){const b=S.botLeft;S.botLeft=Math.max(0,b-dt);if(Math.ceil(b)!==Math.ceil(S.botLeft))updBotBtn()}
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
-  update(dt);draw();if(M)(M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
+  update(dt);draw();if(M)(M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
   tabT+=dt;if(tabT>1){tabT=0;renderTanks()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
