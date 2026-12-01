@@ -194,8 +194,12 @@ const TANKS={
  oaza:{name:'Pustynna oaza',mult:1e12,cost:6e18,cm:7e11},
  neon:{name:'Neonowe miasto',mult:1e13,cost:1.2e20,cm:7e12},
  koi:{name:'Ogród koi',mult:1e14,cost:2.5e21,cm:7e13},
- cien:{name:'Kraina cieni',mult:1e15,cost:5e22,cm:7e14}};
-const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo','oaza','neon','koi','cien'];
+ cien:{name:'Kraina cieni',mult:1e15,cost:5e22,cm:7e14},
+ grzybnia:{name:'Grzybowy las',mult:1e16,cost:1e24,cm:7e15},
+ mechanizm:{name:'Mosiężne głębiny',mult:1e17,cost:2e25,cm:7e16},
+ burza:{name:'Burzowy ocean',mult:1e18,cost:4e26,cm:7e17},
+ sen:{name:'Kraina snów',mult:1e19,cost:8e27,cm:7e18}};
+const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo','oaza','neon','koi','cien','grzybnia','mechanizm','burza','sen'];
 // kind: f = ryby i ozdoby, d = tylko ozdoby, e = ikra (z niej mutant), m = tajemnicza (może być pusta)
 // stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
 const CRATES=[
@@ -1037,7 +1041,99 @@ const SP={
  fladrakoi:{t:'koi',r:2,name:'Płaszczek ogrodowy',sh:'fladra',b:1,p:{b:'#c8c0b0',l:'#f0e8e0',s:'#e03a2a',f:'#a8a090'},d:'Leży na żwirze grabionym w fale.'},
  homarkoi:{t:'koi',r:3,name:'Homar szogun',sh:'homar',b:1,p:{b:'#2a2a3a',l:'#a0a0b0',s:'#e03a2a',f:'#1a1a2a'},d:'Pancerz jak zbroja samuraja.'},
  murenacien:{t:'cien',r:2,name:'Wąż cmentarny',sh:'murena',p:{b:'#2a2a36',l:'#5a5a6a',s:'#5aff8a',f:'#14141c'},d:'Mieszka pod krzywymi nagrobkami.'},
- fladracien:{t:'cien',r:3,name:'Płaszczek widmo',sh:'fladra',b:1,g:'#a0a0ff',p:{b:'#6a6a8a',l:'#d0d0ff',s:'#ffffff',f:'#3a3a5a'},d:'Leży na dnie i przenika przez piasek.'}
+ fladracien:{t:'cien',r:3,name:'Płaszczek widmo',sh:'fladra',b:1,g:'#a0a0ff',p:{b:'#6a6a8a',l:'#d0d0ff',s:'#ffffff',f:'#3a3a5a'},d:'Leży na dnie i przenika przez piasek.'},
+ kapelusik:{t:'grzybnia',r:0,name:'Kapelusik',sh:'kula',p:{b:'#c04a3a',l:'#ffe0d0',s:'#ffffff',f:'#a03a2a'},d:'Ma kropki jak muchomor. Lepiej nie gryźć.'},
+ zarodnik:{t:'grzybnia',r:0,name:'Zarodnik',sh:'gupik',g:'#9aff8a',p:{b:'#4a8a4a',l:'#c0ffb0',s:'#9aff8a',f:'#2a5a2a'},d:'Unosi się w wodzie jak pyłek.'},
+ mszak:{t:'grzybnia',r:0,name:'Mszak',sh:'klasyk',p:{b:'#5a7a3a',l:'#a0c07a',s:'#3a5a1a',f:'#7a9a5a'},d:'Porośnięty mchem od pyszczka po ogon.'},
+ slimgrzyb:{t:'grzybnia',r:0,name:'Ślimak leśny',sh:'slimak',b:1,p:{b:'#8a6a4a',l:'#c8a880',s:'#c04a3a',f:'#a08060'},d:'Na muszli rośnie mu grzybek.'},
+ kurka:{t:'grzybnia',r:0,name:'Kurka',sh:'toporek',p:{b:'#ffb030',l:'#fff0b0',s:'#e08a10',f:'#ffd060'},d:'Złota jak grzyb, od którego wzięła nazwę.'},
+ swietlik2:{t:'grzybnia',r:1,name:'Świetlistek',sh:'meduza',g:'#5affd0',p:{b:'#2a8a7a',l:'#c0fff0',s:'#5affd0',f:'#1a5a50'},d:'Świeci jak grzyby w nocnym lesie.'},
+ borowik:{t:'grzybnia',r:1,name:'Borowik',sh:'kula',p:{b:'#8a5a2a',l:'#f0e0c0',s:'#5a3a1a',f:'#c0a070'},d:'Szlachetny i bardzo z siebie dumny.'},
+ grzybrak:{t:'grzybnia',r:1,name:'Rak grzybiarz',sh:'rak',b:1,p:{b:'#6a4a2a',l:'#b08a5a',s:'#ff6a4a',f:'#4a2a10'},d:'Zbiera grzyby do koszyka. Ma ich czternaście.'},
+ paprotnik:{t:'grzybnia',r:1,name:'Paprotnik',sh:'wstega',p:{b:'#3a7a3a',l:'#a0e08a',s:'#1a4a1a',f:'#5a9a4a'},d:'Faluje jak liść paproci.'},
+ zabagrz:{t:'grzybnia',r:1,name:'Żaba leśna',sh:'kula',p:{b:'#4a7a2a',l:'#c0e08a',s:'#ff5a3a',f:'#2a5a1a'},d:'Siedzi na kapeluszu i rechocze.'},
+ sowka:{t:'grzybnia',r:2,name:'Sówka wodna',sh:'skalar',p:{b:'#8a6a4a',l:'#e0d0b0',s:'#ffd040',f:'#5a4a2a'},d:'Mądra jak sowa. Pływa jak ryba.'},
+ lisgrzyb:{t:'grzybnia',r:2,name:'Lisica leśna',sh:'tunczyk',p:{b:'#e06a2a',l:'#ffffff',s:'#5a2a10',f:'#ff9a5a'},d:'Rudy ogon miga między grzybami.'},
+ mykor:{t:'grzybnia',r:2,name:'Grzybnia',sh:'murena',g:'#c0ff8a',p:{b:'#e0e0c0',l:'#ffffff',s:'#c0ff8a',f:'#a0a080'},d:'Sieć nitek, która połączyła się w rybę.'},
+ jezgrzyb:{t:'grzybnia',r:2,name:'Jeżyk leśny',sh:'pufer',p:{b:'#6a5a4a',l:'#c0b0a0',s:'#3a2a1a',f:'#8a7a6a'},d:'Kolce jak igły świerka.'},
+ kurtyniak:{t:'grzybnia',r:2,name:'Kurtyniak',sh:'motylek',g:'#ff8af0',p:{b:'#a03aa0',l:'#ffc0f0',s:'#ff8af0',f:'#6a1a6a'},d:'Ma skrzydła jak motyl w księżycową noc.'},
+ drzewiec:{t:'grzybnia',r:3,name:'Drzewiec',sh:'samoglow',p:{b:'#5a4a2a',l:'#a08a5a',s:'#3a8a3a',f:'#3a2a10'},d:'Rośnie mu na grzbiecie małe drzewko.'},
+ grzybmanta:{t:'grzybnia',r:3,name:'Manta-huba',sh:'plaszczka',g:'#9aff8a',p:{b:'#7a5a3a',l:'#e0c8a0',s:'#9aff8a',f:'#4a3a20'},d:'Skrzydła jak kapelusze hub na pniu.'},
+ lesnyduch:{t:'grzybnia',r:3,name:'Leśny duch',sh:'meduza',g:'#ffffff',p:{b:'#e0ffe0',l:'#ffffff',s:'#9aff8a',f:'#c0e0c0'},d:'Pilnuje, żeby nikt nie zbierał za dużo grzybów.'},
+ bluszczak:{t:'grzybnia',r:3,name:'Bluszczak',sh:'dlugi',p:{b:'#2a6a2a',l:'#8ad07a',s:'#c04a3a',f:'#1a4a1a'},d:'Oplata korzenie jak bluszcz.'},
+ krolgrzyb:{t:'grzybnia',r:4,name:'Król grzybów',sh:'kula',g:'#ff6a5a',p:{b:'#d03a2a',l:'#fff0e0',s:'#ffffff',f:'#8a1a10'},d:'Największy muchomor, jaki kiedykolwiek pływał.'},
+ pradrzewo:{t:'grzybnia',r:4,name:'Pradrzewo',sh:'rekin',g:'#9aff8a',p:{b:'#4a3a1a',l:'#a08a5a',s:'#5aff5a',f:'#2a1a06'},d:'Ma tysiąc lat i korzenie w całym akwarium.'},
+ lesnasmok:{t:'grzybnia',r:4,name:'Leśny smok',sh:'dlugi',g:'#c0ff8a',p:{b:'#3a6a2a',l:'#c0e08a',s:'#ffd040',f:'#1a3a10'},d:'Śpi pod mchem. Budzi go tylko zapach grzybów.'},
+ zebatka:{t:'mechanizm',r:0,name:'Zębatka',sh:'kula',p:{b:'#c08a3a',l:'#f0d090',s:'#6a4a1a',f:'#a07020'},d:'Kręci się, nawet gdy stoi.'},
+ srubka:{t:'mechanizm',r:0,name:'Śrubka',sh:'gupik',p:{b:'#a0a8b0',l:'#e0e8f0',s:'#5a6068',f:'#8a9098'},d:'Mała, ale bez niej wszystko by się rozpadło.'},
+ nitownik:{t:'mechanizm',r:0,name:'Nitownik',sh:'klasyk',p:{b:'#8a6a3a',l:'#d0b080',s:'#4a3a1a',f:'#a08050'},d:'Ma nity zamiast łusek.'},
+ krabmech:{t:'mechanizm',r:0,name:'Mosiężny krab',sh:'rak',b:1,p:{b:'#c09040',l:'#ffe0a0',s:'#5a3a10',f:'#a07020'},d:'Szczypce na sprężynce.'},
+ kluczyk:{t:'mechanizm',r:0,name:'Kluczyk',sh:'miecz',p:{b:'#e0b040',l:'#fff0b0',s:'#8a6a10',f:'#c09020'},d:'Nakręca inne ryby, gdy się zatrzymają.'},
+ parowiec:{t:'mechanizm',r:1,name:'Parowiec',sh:'tunczyk',p:{b:'#5a3a2a',l:'#a08060',s:'#e0b040',f:'#3a2010'},d:'Pływa na parę. Z komina leci para.'},
+ zegarek:{t:'mechanizm',r:1,name:'Zegarek',sh:'dyskowiec',p:{b:'#e0c070',l:'#fff8e0',s:'#2a2a2a',f:'#c0a050'},d:'Tyka. Zawsze punktualny.'},
+ miedziak:{t:'mechanizm',r:1,name:'Miedziak',sh:'skalar',p:{b:'#c06a3a',l:'#f0b08a',s:'#5a8a7a',f:'#8a4a20'},d:'Pokryty zieloną patyną.'},
+ sprezyna:{t:'mechanizm',r:1,name:'Sprężynka',sh:'wstega',p:{b:'#a0a8b0',l:'#e0e8f0',s:'#5a6068',f:'#c0c8d0'},d:'Skacze, gdy się ją ściśnie.'},
+ lunetnik:{t:'mechanizm',r:1,name:'Lunetnik',sh:'murena',p:{b:'#8a6a2a',l:'#e0c080',s:'#5ac8ff',f:'#5a4a1a'},d:'Wypatruje wszystkiego przez lunetę.'},
+ automaton:{t:'mechanizm',r:2,name:'Automaton',sh:'samoglow',g:'#ffd07a',p:{b:'#c09040',l:'#ffe0a0',s:'#ffd07a',f:'#6a4a10'},d:'Nakręcany ręcznie raz na sto lat.'},
+ wiertlo:{t:'mechanizm',r:2,name:'Wiertłoryb',sh:'pila',p:{b:'#8a9098',l:'#d0d8e0',s:'#e0b040',f:'#5a6068'},d:'Wierci tunele w dnie.'},
+ pompka:{t:'mechanizm',r:2,name:'Pompka',sh:'pufer',p:{b:'#c09040',l:'#ffe0a0',s:'#5a6068',f:'#8a6a20'},d:'Nadyma się sprężonym powietrzem.'},
+ bathysfera:{t:'mechanizm',r:2,name:'Batysfera',sh:'ufo',g:'#5ac8ff',p:{b:'#5a6a7a',l:'#c0d0e0',s:'#5ac8ff',f:'#2a3a4a'},d:'Ktoś w środku robi notatki.'},
+ homarmech:{t:'mechanizm',r:2,name:'Homar zegarmistrz',sh:'homar',b:1,p:{b:'#c08a3a',l:'#f0d090',s:'#2a2a2a',f:'#8a5a10'},d:'Naprawia zegarki szczypcami.'},
+ sterowiec:{t:'mechanizm',r:3,name:'Sterowiec',sh:'rekin',p:{b:'#8a6a4a',l:'#e0c8a0',s:'#c03a2a',f:'#5a4a2a'},d:'Lata pod wodą. Nie pytaj jak.'},
+ mechosm2:{t:'mechanizm',r:3,name:'Ośmiornica z zębatek',sh:'osmiornica',g:'#ffd040',p:{b:'#c09040',l:'#ffe0a0',s:'#ffd040',f:'#6a4a10'},d:'Każda macka to inny mechanizm.'},
+ alchem:{t:'mechanizm',r:3,name:'Ryba alchemika',sh:'toporek',g:'#5aff8a',p:{b:'#3a5a3a',l:'#a0d0a0',s:'#5aff8a',f:'#1a3a1a'},d:'Zamienia ołów w złoto. Czasem w ołów.'},
+ pancernik:{t:'mechanizm',r:3,name:'Pancernik',sh:'zolw',b:1,p:{b:'#5a5a5a',l:'#a0a0a0',s:'#c03a2a',f:'#3a3a3a'},d:'Okręt podwodny z XIX wieku.'},
+ serceme:{t:'mechanizm',r:4,name:'Serce maszyny',sh:'kula',g:'#ff6a3a',p:{b:'#a03a1a',l:'#ff9a6a',s:'#ffd040',f:'#5a1a06'},d:'Bije zębatkami. Napędza całe akwarium.'},
+ nautilusm:{t:'mechanizm',r:4,name:'Nautilus',sh:'tunczyk',g:'#5ac8ff',p:{b:'#3a5a6a',l:'#a0c8d8',s:'#ffd040',f:'#1a3a4a'},d:'Okręt kapitana, który nigdy nie wypłynął na powierzchnię.'},
+ wielkizegar:{t:'mechanizm',r:4,name:'Wielki Zegar',sh:'dyskowiec',g:'#ffe060',p:{b:'#e0c070',l:'#fff8e0',s:'#c03a2a',f:'#8a6a20'},d:'Odmierza czas wszystkich akwariów naraz.'},
+ falka:{t:'burza',r:0,name:'Falka',sh:'klasyk',p:{b:'#4a5a7a',l:'#a0b0c8',s:'#2a3a5a',f:'#6a7a9a'},d:'Pływa z falą, nigdy pod prąd.'},
+ kroplosz:{t:'burza',r:0,name:'Kroplosz',sh:'gupik',p:{b:'#6a8ab0',l:'#d0e0f0',s:'#4a6a90',f:'#8aa8c8'},d:'Kapie z chmur prosto do akwarium.'},
+ wichrak:{t:'burza',r:0,name:'Wichrak',sh:'miecz',p:{b:'#5a6a7a',l:'#c0c8d0',s:'#ffffff',f:'#3a4a5a'},d:'Tnie wodę jak wiatr.'},
+ mewka:{t:'burza',r:0,name:'Mewka',sh:'tunczyk',p:{b:'#e0e8f0',l:'#ffffff',s:'#ffa040',f:'#a0a8b0'},d:'Pół ryba, pół mewa. Krzyczy.'},
+ krabsztorm:{t:'burza',r:0,name:'Krab sztormowy',sh:'rak',b:1,p:{b:'#3a4a6a',l:'#7a8ab0',s:'#ffe040',f:'#1a2a4a'},d:'Trzyma się skał, gdy fale walą.'},
+ piorunek:{t:'burza',r:1,name:'Piorunek',sh:'toporek',g:'#ffe040',p:{b:'#3a3a5a',l:'#ffe040',s:'#ffffff',f:'#1a1a3a'},d:'Kopie prądem, gdy się go dotknie.'},
+ gromnik:{t:'burza',r:1,name:'Gromnik',sh:'kula',p:{b:'#4a4a6a',l:'#9a9ab0',s:'#ffe040',f:'#2a2a4a'},d:'Grzmi, gdy jest głodny.'},
+ wirek:{t:'burza',r:1,name:'Wirek',sh:'dyskowiec',p:{b:'#4a7aa0',l:'#c0e0f0',s:'#ffffff',f:'#2a5a80'},d:'Kręci się w kółko jak wir.'},
+ zeglarz:{t:'burza',r:1,name:'Żeglarz',sh:'skalar',p:{b:'#e0e0e0',l:'#ffffff',s:'#2a4a8a',f:'#c0c0c0'},d:'Ma płetwę jak żagiel.'},
+ sztormwaz:{t:'burza',r:1,name:'Węgorz sztormowy',sh:'murena',g:'#a0c0ff',p:{b:'#2a3a5a',l:'#6a8ab0',s:'#a0c0ff',f:'#1a2a3a'},d:'Wije się jak błyskawica.'},
+ tajfun:{t:'burza',r:2,name:'Tajfun',sh:'plaszczka',p:{b:'#3a4a6a',l:'#a0b0c8',s:'#ffffff',f:'#1a2a4a'},d:'Gdy macha skrzydłami, robi się sztorm.'},
+ latarnikburz:{t:'burza',r:2,name:'Latarnik',sh:'samoglow',g:'#ffe07a',p:{b:'#c03a2a',l:'#ffffff',s:'#ffe07a',f:'#7a1a10'},d:'Świeci statkom drogę przez sztorm.'},
+ elektro:{t:'burza',r:2,name:'Elektrowęgorz',sh:'dlugi',g:'#ffe040',p:{b:'#2a2a3a',l:'#6a6a8a',s:'#ffe040',f:'#1a1a2a'},d:'Napięcie: 600 woltów. Humor: podobny.'},
+ kotwak:{t:'burza',r:2,name:'Kotwiak',sh:'homar',b:1,p:{b:'#5a5a6a',l:'#a0a0b0',s:'#c03a2a',f:'#3a3a4a'},d:'Ciężki jak kotwica. Nie ruszy go żaden prąd.'},
+ pioruntun:{t:'burza',r:2,name:'Grzmotuńczyk',sh:'tunczyk',g:'#ffe040',p:{b:'#3a4a7a',l:'#c0d0ff',s:'#ffe040',f:'#1a2a5a'},d:'Szybszy niż błyskawica.'},
+ kraken3:{t:'burza',r:3,name:'Kraken sztormu',sh:'osmiornica',p:{b:'#2a3a5a',l:'#6a8ab0',s:'#ffe040',f:'#1a2a3a'},d:'Zatapia statki dla zabawy.'},
+ burzmanta:{t:'burza',r:3,name:'Manta burzy',sh:'plaszczka',g:'#ffe040',p:{b:'#1a1a3a',l:'#5a5a8a',s:'#ffe040',f:'#0e0e26'},d:'Ciągnie za sobą chmury burzowe.'},
+ cyklon:{t:'burza',r:3,name:'Cyklon',sh:'wstega',g:'#c0e0ff',p:{b:'#4a6a9a',l:'#e0f0ff',s:'#ffffff',f:'#2a4a7a'},d:'Wiruje tak szybko, że go nie widać.'},
+ kapitan:{t:'burza',r:3,name:'Kapitan',sh:'klasyk',p:{b:'#2a3a6a',l:'#e0e0e0',s:'#ffd040',f:'#1a2a4a'},d:'Ostatni, który opuszcza akwarium.'},
+ zeus:{t:'burza',r:4,name:'Gromowładca',sh:'rekin',g:'#ffe040',p:{b:'#3a3a5a',l:'#c0c0e0',s:'#ffe040',f:'#1a1a3a'},d:'Rzuca piorunami w nieposłuszne ryby.'},
+ wielkafala:{t:'burza',r:4,name:'Wielka Fala',sh:'dlugi',g:'#a0e0ff',p:{b:'#2a5a9a',l:'#e0f0ff',s:'#ffffff',f:'#1a3a6a'},d:'Ma sto metrów wysokości. I ogon.'},
+ okowiatru:{t:'burza',r:4,name:'Oko cyklonu',sh:'kula',g:'#c0e0ff',p:{b:'#4a6a9a',l:'#ffffff',s:'#2a2a4a',f:'#2a4a7a'},d:'W środku panuje zupełna cisza.'},
+ owieczka:{t:'sen',r:0,name:'Owieczka',sh:'kula',p:{b:'#f0f0f8',l:'#ffffff',s:'#5a5a6a',f:'#d0d0e0'},d:'Skacze przez płot. Liczysz ją? Zaśniesz.'},
+ poduszka:{t:'sen',r:0,name:'Poduszek',sh:'fladra',b:1,p:{b:'#c0b0f0',l:'#f0e8ff',s:'#ffffff',f:'#a090d0'},d:'Miękki. Bardzo miękki.'},
+ ziewek:{t:'sen',r:0,name:'Ziewek',sh:'klasyk',p:{b:'#a08ad0',l:'#e0d8ff',s:'#ffffff',f:'#7a6ab0'},d:'Ziewa i wszyscy wokół też ziewają.'},
+ gwiazdka:{t:'sen',r:0,name:'Gwiazdeczka',sh:'rozgwiazda',b:1,g:'#ffe08a',p:{b:'#ffe08a',l:'#fffbe0',s:'#ffb040',f:'#fff0b0'},d:'Spadła z nieba i została.'},
+ bajkownik:{t:'sen',r:0,name:'Bajkownik',sh:'gupik',p:{b:'#ff8ad0',l:'#ffe0f8',s:'#8ad0ff',f:'#ff5ab0'},d:'Opowiada bajki na dobranoc.'},
+ miskus:{t:'sen',r:1,name:'Pluszowy miś',sh:'kula',p:{b:'#c08a5a',l:'#f0d0a0',s:'#5a3a1a',f:'#a07040'},d:'Zgubił się komuś w łóżku i trafił tutaj.'},
+ ksiezycek:{t:'sen',r:1,name:'Księżycek',sh:'toporek',g:'#fff0a0',p:{b:'#fff0a0',l:'#fffbe0',s:'#c0b060',f:'#ffe880'},d:'Rośnie i maleje co tydzień.'},
+ chmurkasen:{t:'sen',r:1,name:'Obłoczek',sh:'meduza',p:{b:'#e0e0ff',l:'#ffffff',s:'#c0c0f0',f:'#d0d0f8'},d:'Pachnie jak świeżo wyprana pościel.'},
+ kolysanka:{t:'sen',r:1,name:'Kołysanka',sh:'wstega',p:{b:'#8a8ad0',l:'#e0e0ff',s:'#ffe08a',f:'#6a6ab0'},d:'Nuci cicho, gdy płynie.'},
+ pizamak:{t:'sen',r:1,name:'Piżamak',sh:'skalar',p:{b:'#5a8ad0',l:'#ffffff',s:'#ffe04a',f:'#3a6ab0'},d:'Ma paski jak piżama w gwiazdki.'},
+ koszmarek:{t:'sen',r:2,name:'Koszmarek',sh:'pirania',p:{b:'#3a2a5a',l:'#8a6ab0',s:'#ff4a6a',f:'#1a0e3a'},d:'Mały, ale potrafi przestraszyć.'},
+ lunatyk:{t:'sen',r:2,name:'Lunatyk',sh:'murena',p:{b:'#6a6aa0',l:'#c0c0f0',s:'#ffffff',f:'#4a4a80'},d:'Pływa z zamkniętymi oczami.'},
+ zegarsen:{t:'sen',r:2,name:'Budzik',sh:'dyskowiec',p:{b:'#e04a4a',l:'#ffe0e0',s:'#2a2a2a',f:'#a02a2a'},d:'Dzwoni zawsze, gdy sen jest najlepszy.'},
+ lapsen:{t:'sen',r:2,name:'Łapacz snów',sh:'plaszczka',g:'#ff8ad0',p:{b:'#8a5ab0',l:'#f0c0ff',s:'#ffffff',f:'#5a2a8a'},d:'Łapie złe sny w swoje płetwy.'},
+ marzyciel:{t:'sen',r:2,name:'Marzyciel',sh:'motylek',g:'#c0e0ff',p:{b:'#8ab0ff',l:'#ffffff',s:'#ffe08a',f:'#5a80d0'},d:'Śni o oceanie, choć w nim pływa.'},
+ jednorozsen:{t:'sen',r:3,name:'Senny jednorożec',sh:'miecz',g:'#ffc0f0',p:{b:'#ffffff',l:'#ffe0f8',s:'#8ad0ff',f:'#f0d0ff'},d:'Pojawia się tylko w najpiękniejszych snach.'},
+ piaskun:{t:'sen',r:3,name:'Piaskun',sh:'samoglow',g:'#ffe08a',p:{b:'#4a4a8a',l:'#c0c0ff',s:'#ffe08a',f:'#2a2a5a'},d:'Sypie złoty piasek w oczy. Wszyscy zasypiają.'},
+ sennamanta:{t:'sen',r:3,name:'Senna manta',sh:'plaszczka',p:{b:'#2a2a5a',l:'#8a8ad0',s:'#ffe08a',f:'#1a1a3a'},d:'Nocne niebo pełne gwiazd na skrzydłach.'},
+ morfeusz:{t:'sen',r:3,name:'Morfeusz',sh:'toporek',g:'#c08aff',p:{b:'#5a3a8a',l:'#e0c0ff',s:'#ffd040',f:'#3a1a6a'},d:'Władca snów. Dziś śni mu się karma.'},
+ snowal:{t:'sen',r:4,name:'Senny wieloryb',sh:'rekin',g:'#c0c0ff',p:{b:'#3a3a7a',l:'#c0c0ff',s:'#ffe08a',f:'#1a1a4a'},d:'Płynie przez sny wszystkich ryb naraz.'},
+ gwiazdsen:{t:'sen',r:4,name:'Spadająca gwiazda',sh:'tunczyk',g:'#ffe08a',p:{b:'#ffe08a',l:'#ffffff',s:'#ff8ad0',f:'#ffc040'},d:'Pomyśl życzenie, zanim odpłynie.'},
+ ksiezycsmok:{t:'sen',r:4,name:'Księżycowy smok',sh:'dlugi',g:'#e0e8ff',p:{b:'#c0c8f0',l:'#ffffff',s:'#ffe08a',f:'#8a90c0'},d:'Śpi na rogu księżyca.'},
+ mykorrex:{t:'grzybnia',r:5,name:'Matka Grzybnia',sh:'meduza',g:'#9aff8a',p:{b:'#2a5a2a',l:'#c0ffb0',s:'#ffffff',f:'#1a3a1a'},d:'Jej nitki oplatają całe akwarium. Wszystko, co tu rośnie, to ona.'},
+ perpetuum:{t:'mechanizm',r:5,name:'Perpetuum mobile',sh:'dyskowiec',g:'#ffd040',p:{b:'#c09040',l:'#fff0b0',s:'#5ac8ff',f:'#6a4a10'},d:'Kręci się bez końca. Fizycy płaczą.'},
+ lewiatburz:{t:'burza',r:5,name:'Lewiatan burzy',sh:'rekin',g:'#ffe040',p:{b:'#1a1a3a',l:'#5a6aa0',s:'#ffe040',f:'#0e0e1e'},d:'Wynurza się raz na sto lat i zabiera ze sobą pioruny.'},
+ sennik:{t:'sen',r:5,name:'Sennik',sh:'kula',g:'#e0c0ff',p:{b:'#3a2a6a',l:'#e0c0ff',s:'#ffe08a',f:'#1a0e3a'},d:'Wie, co ci się przyśni. I zmienia to na lepsze.'}
 };
 
 const DT={
@@ -2062,7 +2158,11 @@ const THEMES={
  oaza:{water:['#8ae8e0','#5ad0d0','#3ab0b8','#2a90a0','#1a7088'],sand:['#f0d8a0','#e0c080','#f8e8c0','#d0a860'],back:'#c0a060',amb:'rays',plant:{a:'#3a8a3a',c:'#a0e07a'},anem:{a:'#ffa040',c:'#fff0c0',o:'#8a4a10'}},
  neon:{water:['#1a0e3a','#140a30','#0e0826','#0a061c','#060412'],sand:['#2a2a3a','#3a3a4a','#1a1a26','#5a5aff'],back:'#2a1a4a',amb:'rain',plant:{a:'#1a6a6a',c:'#5affff'},anem:{a:'#ff4ad0',c:'#ffd0f0',o:'#6a1a5a'}},
  koi:{water:['#a0d8c8','#7ac0b0','#5aa898','#3a8a7a','#2a6a5a'],sand:['#c8c0b0','#b8b0a0','#e0d8c8','#a8a090'],back:'#3a6a5a',amb:'petals',plant:{a:'#3a7a3a',c:'#ffb0d0'},anem:{a:'#ff7ab0',c:'#ffffff',o:'#8a2a5a'}},
- cien:{water:['#2a2a3a','#20202e','#181824','#10101a','#0a0a10'],sand:['#1a1a22','#2a2a32','#121218','#3a3a4a'],back:'#14141e',amb:'wisps',plant:{a:'#2a2a3a',c:'#8a5aff'},anem:{a:'#5a3a8a',c:'#c0a0ff',o:'#1a0e2a'}}};
+ cien:{water:['#2a2a3a','#20202e','#181824','#10101a','#0a0a10'],sand:['#1a1a22','#2a2a32','#121218','#3a3a4a'],back:'#14141e',amb:'wisps',plant:{a:'#2a2a3a',c:'#8a5aff'},anem:{a:'#5a3a8a',c:'#c0a0ff',o:'#1a0e2a'}},
+ grzybnia:{water:['#2a4a3a','#203e30','#183226','#10261c','#0a1a12'],sand:['#3a2a1a','#4a3a24','#2a1e10','#5a4a2a'],back:'#1a3020',amb:'fireflies',plant:{a:'#2a5a2a',c:'#9aff8a'},anem:{a:'#c04a3a',c:'#ffffff',o:'#5a1a10'}},
+ mechanizm:{water:['#5a4a2a','#4a3c22','#3a2e1a','#2c2212','#1e160a'],sand:['#4a3a2a','#5a4a32','#3a2a1a','#c09040'],back:'#3a2a14',amb:'embers',plant:{a:'#5a6a3a',c:'#e0b040'},anem:{a:'#c06a3a',c:'#ffe0a0',o:'#5a2a10'}},
+ burza:{water:['#3a4a6a','#2e3c58','#243048','#1a2438','#101828'],sand:['#3a3a44','#4a4a54','#2a2a32','#6a6a78'],back:'#1e2838',amb:'rain',plant:{a:'#2a4a5a',c:'#a0c0ff'},anem:{a:'#4a6a9a',c:'#e0f0ff',o:'#1a2a4a'}},
+ sen:{water:['#4a3a8a','#3e3078','#322666','#261c52','#1a123e'],sand:['#c0b0f0','#d0c4f8','#a898e0','#ffe08a'],back:'#2a1e5a',amb:'stars',plant:{a:'#6a5ab0',c:'#ffc0f0'},anem:{a:'#ff8ad0',c:'#ffffff',o:'#8a2a6a'}}};
 
 // ───────────────────────── stan ─────────────────────────
 const SAVE='pikselowe-akwarium-v1';
@@ -2241,7 +2341,7 @@ function tankRate(t){
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>((1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl)*(1+.5*prLv('click'));
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
-const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6,oaza:6.5,neon:7,koi:7.5,cien:8},PASSIVE=1;
+const XPR=[300,800,2000,5000,12000,30000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4,namorzyn:4.5,laguna:5,smok:5.5,niebo:6,oaza:6.5,neon:7,koi:7.5,cien:8,grzybnia:8.5,mechanizm:9,burza:9.5,sen:10},PASSIVE=1;
 const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>(20+10*(S.feedLvl||0))*prGrow();
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
@@ -2899,6 +2999,32 @@ function makeBg(tid){
       for(let b=0;b<5;b++){let x=cx,y=SAND+2-h+b*h/6;const d=R()<.5?-1:1;for(let i=0;i<18;i++){g.fillRect(Math.round(x),Math.round(y),1,1);x+=d*(.6+R()*.6);y-=R()*.8}}}
     g.fillStyle='#2a2a36';for(let k=0;k<9;k++){const x=Math.round(R()*310),h=8+Math.round(R()*8),lean=R()<.5?0:1;g.fillRect(x+lean,SAND+2-h,7,h);g.fillRect(x+1+lean,SAND+1-h,5,1);g.fillStyle='#14141c';g.fillRect(x+3+lean,SAND-h+3,1,4);g.fillRect(x+2+lean,SAND-h+4,3,1);g.fillStyle='#2a2a36'}
     g.fillStyle=th.back;
+  }else if(tid==='grzybnia'){
+    // olbrzymie grzyby ze świecącymi kapeluszami
+    const GC=['#c04a3a','#5affd0','#9aff8a','#ff8af0'];
+    for(let k=0;k<7;k++){const cx=R()*320,h=30+R()*70,r=10+R()*18,col=GC[k%4];
+      g.fillStyle='#d8d0b8';g.globalAlpha=.55;g.fillRect(Math.round(cx-2),SAND+2-h,5,h);
+      g.fillStyle=col;g.globalAlpha=.5;for(let y=-r*.6;y<=0;y++)for(let x=-r;x<=r;x++)if((x/r)**2+(y/(r*.6))**2<1)g.fillRect(Math.round(cx+x),Math.round(SAND+2-h+y),1,1);
+      g.fillStyle='#ffffff';g.globalAlpha=.5;for(let i=0;i<4;i++)g.fillRect(Math.round(cx+(R()-.5)*r*1.4),Math.round(SAND-h-R()*r*.4),2,1)}
+    g.globalAlpha=1;g.fillStyle=th.back;
+  }else if(tid==='mechanizm'){
+    // zębatki i rury
+    for(let k=0;k<7;k++){const cx=R()*320,cy=30+R()*110,r=10+R()*18,n=8+Math.floor(r/3);g.fillStyle='#6a4a1a';
+      for(let y=-r-3;y<=r+3;y++)for(let x=-r-3;x<=r+3;x++){const d=Math.hypot(x,y),a=Math.atan2(y,x);const tooth=Math.cos(a*n)>.3?3:0;if(d<=r+tooth&&d>r*.35)g.fillRect(Math.round(cx+x),Math.round(cy+y),1,1)}}
+    g.fillStyle='#5a3a14';for(let k=0;k<4;k++){const y=20+R()*120;g.fillRect(0,Math.round(y),320,4);for(let x=0;x<320;x+=40)g.fillRect(x,Math.round(y)-1,3,6)}
+    g.fillStyle=th.back;
+  }else if(tid==='burza'){
+    // skały, błyskawice i statek w oddali
+    for(let k=0;k<6;k++){const cx=R()*320,h=30+R()*60,w=20+R()*30;for(let y=0;y<h;y++){const ww=w*(1-y/h)*(.8+.4*R());g.fillRect(Math.round(cx-ww/2),SAND+2-y,Math.max(1,Math.round(ww)),1)}}
+    g.fillStyle='#e0e8ff';g.globalAlpha=.35;for(let k=0;k<3;k++){let x=40+k*110+R()*30,y=0;while(y<90){const nx=x+(R()-.5)*14,ny=y+6+R()*8;for(let i=0;i<=8;i++)g.fillRect(Math.round(x+(nx-x)*i/8),Math.round(y+(ny-y)*i/8),2,1);x=nx;y=ny}}
+    g.globalAlpha=1;g.fillStyle='#1a2030';g.fillRect(230,60,40,6);g.fillRect(236,66,28,4);g.fillRect(249,30,2,30);for(let y=34;y<56;y++)g.fillRect(251,y,Math.round((y-34)*.6),1);
+    g.fillStyle=th.back;
+  }else if(tid==='sen'){
+    // księżyc na chmurze, gwiazdy i poduchy
+    for(let k=0;k<100;k++){g.fillStyle=R()<.3?'#ffe08a':'#ffffff';g.globalAlpha=.3+R()*.6;g.fillRect(Math.floor(R()*320),Math.floor(R()*SAND*.8),1,1)}
+    g.globalAlpha=1;g.fillStyle='#ffe08a';for(let y=-18;y<=18;y++)for(let x=-18;x<=18;x++)if(x*x+y*y<=324&&(x-8)**2+(y+4)**2>220)g.fillRect(250+x,46+y,1,1);
+    g.fillStyle='#8a7ad0';g.globalAlpha=.6;for(let k=0;k<6;k++){const cx=R()*320,cy=80+R()*60,n=3+Math.floor(R()*3);for(let i=0;i<n;i++){const x0=cx+(i-n/2)*10,r=7+R()*6;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y*1.8<r*r)g.fillRect(Math.round(x0+x),Math.round(cy+y),1,1)}}
+    g.globalAlpha=1;g.fillStyle=th.back;
   }else if(tid==='lod'){
     for(let k=0;k<9;k++){const cx=R()*320,h=30+R()*60,w=14+R()*26;
       for(let y=0;y<h;y++){const ww=w*(1-y/h);g.fillRect(Math.round(cx-ww/2),SAND+2-y,Math.max(1,Math.round(ww)),1)}}
@@ -3616,10 +3742,11 @@ function renderPanel(){
   }else if(tab==='krzyz'){
     bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
     const sel=bsel.map(u=>T.fish.find(f=>f.u===u));
-    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód lepszego z rodziców + ćwiartkę dochodu słabszego</b> (bez błysku rodziców), ale najwyżej <b>${HYB_CAP}× dochodu swojej rzadkości</b> (15% szans na awans rzadkości: wtedy jeszcze ×1.3). Rodzi się w połowie dorastania. Cena jest <b>losowa</b>: od <b>połowy do dwukrotności</b> średniej ceny rodziców. <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
+    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód lepszego z rodziców + ćwiartkę dochodu słabszego</b> (bez błysku rodziców), ale najwyżej <b>${HYB_CAP}× dochodu swojej rzadkości</b> (15% szans na awans rzadkości: wtedy jeszcze ×1.3). Rodzi się w połowie dorastania. Cena jest <b>losowa</b>: od <b>połowy do dwukrotności</b> średniej ceny rodziców. <b>Krzyżówka może się nie udać</b>: im rzadsze ryby, dalsze pokolenie i więcej modyfikatorów, tym większe ryzyko, a wtedy obie ryby przepadają. <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
     <div class="pair"><div class="slot">${sel[0]?fishImg(sel[0],2):'?'}</div>×<div class="slot">${sel[1]?fishImg(sel[1],2):'?'}</div></div>
     ${sel.length===2?`<div class="small" style="text-align:center;margin-bottom:6px">Rodzice razem: <b style="color:var(--ink)">+${fmt(fishIncFull(sel[0])+fishIncFull(sel[1]))}/s</b> → potomek po dorośnięciu: <b style="color:#7cf08a">+${fmt(childV(sel[0],sel[1])*TANKS[t].mult)}/s</b><br>cena potomka: <b style="color:var(--gold)">${fmt((fishSellFull(sel[0])+fishSellFull(sel[1]))/4)} – ${fmt(fishSellFull(sel[0])+fishSellFull(sel[1]))}</b></div>`:''}
     ${(bmods=bmods.filter(k=>mods()[k]>0)).length?`<div class="small" style="text-align:center;margin-bottom:6px;color:#9affff">+ ${bmods.map(k=>MODS[k].name).join(' + ')}</div>`:''}
+    ${sel.length===2?(()=>{const pf=breedFail(sel[0],sel[1],bmods);return`<div class="small" style="text-align:center;margin-bottom:6px">Szansa niepowodzenia: <b style="color:${pf>=.4?'#ff6a6a':pf>=.2?'#ffb43a':'#7cf08a'}">${Math.round(pf*100)}%</b> (wtedy obie ryby przepadają)</div>`})():''}
     <div style="text-align:center">${sel.length===2?`<button class="ok" onclick="doBreed()">KRZYŻUJ ⚤</button>`:`<span class="small">Wybrano ${sel.length}/2</span>`}</div></div>`;
     h+=modPanel();
     h+=`<div class="card"><h3>RYBY W TYM AKWARIUM</h3><div class="list">`;
@@ -3658,6 +3785,11 @@ function sellFish(u){const T=S.tanks[S.active],f=T.fish.find(x=>x.u===u);if(!f)r
   stat('sold');const v=fishSell(f);toast(`Sprzedano ${f.n} (${spOf(f).name}) za ${fmt(v)}`);
   gain(v);T.fish=T.fish.filter(x=>x.u!==u);if(selU===u)closeCard();syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
 let bmods=[];
+// szansa, że krzyżówka nie wyjdzie: rośnie z rzadkością rodziców, pokoleniem krzyżówek, błyskiem i modyfikatorami
+function breedFail(A,B,md){const r=Math.max(spOf(A).r,spOf(B).r),gen=Math.max(A.h?A.h.gen||1:0,B.h?B.h.gen||1:0);
+  let p=.04+.05*r+.02*Math.min(gen,10)+(A.sh?.03:0)+(B.sh?.03:0);
+  for(const k of md)p+=.04+.04*MODS[k].r;
+  return Math.min(.75,p)}
 function toggleMod(k){if(bmods.includes(k))bmods=bmods.filter(x=>x!==k);else if((mods()[k]||0)>0){if(bmods.length>=MOD_MAX){toast(`Maksymalnie ${MOD_MAX} modyfikatory naraz.`);return}bmods.push(k)}beep(700,.04,'square',.03);renderPanel()}
 function modPanel(){const L=Object.keys(MODS).filter(k=>mods()[k]>0).sort((a,b)=>MODS[b].r-MODS[a].r);
   let h=`<div class="card"><h3>MODYFIKATORY (${L.reduce((a,k)=>a+mods()[k],0)})</h3><div class="small" style="margin-bottom:6px">Wypadają ze skrzyń (drewniana, złota, królewska: 8%; Skrzynia alchemika: zawsze). Kliknij, aby dodać do krzyżówki (maks. ${MOD_MAX}); zużywają się przy krzyżowaniu.</div>`;
@@ -3673,7 +3805,18 @@ function doBreed(){
   const t=S.active,T=S.tanks[t],fs=bsel.map(u=>T.fish.find(f=>f.u===u));
   if(fs.length!==2||fs.some(f=>!f||growth(f)<1)){toast('Potrzebne są dwie dorosłe ryby.');return}
   const md=bmods.filter(k=>(mods()[k]||0)>0);
+  const pf=breedFail(fs[0],fs[1],md);
   for(const k of md){mods()[k]--;if(!mods()[k])delete mods()[k];stat('mod')}
+  if(Math.random()<pf){ // nieudana krzyżówka: rodzice przepadają (Kropla młodości ratuje pierwszego), modyfikatory też
+    const lost=md.includes('rodzic')?[fs[1]]:fs;T.fish=T.fish.filter(f=>!lost.includes(f));stat('brf');bsel=[];bmods=[];
+    if(lost.some(f=>f.u===selU))closeCard();syncEnts();save();renderAll();
+    M=null;document.getElementById('modal').classList.remove('hide');mc.style.display='none';
+    document.getElementById('mTitle').textContent='Krzyżówka · '+TANKS[t].name;
+    document.getElementById('mText').innerHTML=`<div style="font-size:22px;font-weight:bold;color:#ff8a8a;margin:6px 0">KRZYŻÓWKA NIE WYSZŁA</div>
+      <div>${lost.map(f=>`${esc(f.n)} (${esc(spOf(f).name)})`).join(' i ')} ${lost.length>1?'przepadły':'przepadła'}.${lost.length<2?' Kropla młodości uratowała pierwszego rodzica.':''}</div>
+      <div class="small" style="margin-top:4px">Szansa niepowodzenia wynosiła ${Math.round(pf*100)}%.${md.length?' Modyfikatory zostały zużyte.':''}</div>`;
+    document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">OK</button>`;
+    beep(180,.4,'triangle',.06,90);return}
   const res=breedFish(fs[0],fs[1],md);
   // rodzice znikają, w ich miejsce zostaje potomek (Kropla młodości: pierwszy rodzic zostaje, Eliksir bliźniąt: drugi potomek)
   const gone=md.includes('rodzic')?[fs[1]]:fs;
@@ -4153,6 +4296,7 @@ const ACH=[
  ['sold50','Handlarz','50 sprzedanych ryb',1,()=>[stv('sold'),50],'💰'],
  ['sold500','Hurtownik','500 sprzedanych ryb',3,()=>[stv('sold'),500],'🏪'],
  ['br1','Pierwsza krzyżówka','skrzyżuj dwie ryby',1,()=>[stv('br'),1],'🧬'],
+ ['brf1','Pech','krzyżówka, która nie wyszła',1,()=>[stv('brf'),1],'💔'],
  ['br25','Genetyk','25 krzyżówek',3,()=>[stv('br'),25],'🔬'],
  ['md1','Alchemik','użyj modyfikatora przy krzyżówce',1,()=>[stv('mod'),1],'⚗'],
  ['md30','Mistrz alchemii','użyj 30 modyfikatorów',4,()=>[stv('mod'),30],'🧫'],
