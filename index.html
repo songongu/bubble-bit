@@ -141,10 +141,17 @@ const TANKS={
  atlantyda:{name:'Zatopiona Atlantyda',mult:1e6,cost:3e13,cm:7e5},
  jaskinia:{name:'Kryształowa jaskinia',mult:1e7,cost:3e15,cm:7e6}};
 const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia'];
+// kind: f = ryby i ozdoby, d = tylko ozdoby, e = ikra (z niej mutant), m = tajemnicza (może być pusta)
+// stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
 const CRATES=[
- {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a'},
- {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0'},
- {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2],col:'#7a2ad0',col2:'#40107a',band:'#ffd700'}];
+ {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a',kind:'f'},
+ {name:'Złota skrzynka',cost:400,w:[25,42,25,7.5,.5],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0',kind:'f',stock:{max:10,s:45}},
+ {name:'Królewska skrzynia',cost:3000,w:[5,35,42,16,2],col:'#7a2ad0',col2:'#40107a',band:'#ffd700',kind:'f',stock:{max:3,s:240},pity:10},
+ {name:'Skrzynia ozdób',cost:1500,w:[10,40,35,13,2],col:'#2a9a5a',col2:'#105a30',band:'#b0ffb0',kind:'d',spec:1,desc:'tylko ozdoby, lepsze niż w innych skrzynkach'},
+ {name:'Skrzynia z ikrą',cost:2500,w:[25,35,28,10,2],col:'#d0608a',col2:'#7a2a48',band:'#ffd0e0',kind:'e',spec:1,stock:{max:2,s:600},desc:'ikra wybranego losowo gatunku: wykluje się z niej mutant'},
+ {name:'Tajemnicza skrzynia',cost:900,w:[40,17,20,15,7.5,.5],col:'#303048',col2:'#15152a',band:'#a0f0ff',kind:'m',spec:1,desc:'40% szans, że pusta (zwrot połowy ceny), ale błyszczące ryby 4× częściej'}];
+// promocja: co 10 minut gry inna skrzynka (poza drewnianą) jest tańsza o 40%
+const PROMO_T=600,PROMO_K=.6,CRATE_EGG_MAX=4;
 const SHINY_CH=1/40, DECOR_CH=0.2, MAXCAP=16, MAXDEC=10, SAND=150;
 
 const SHAPES={
@@ -1261,6 +1268,9 @@ function breedFish(A,B){
 }
 // sprite w skali 1 (także legendarne): do kart na pasku losowania
 function iconSprite(it){
+  if(it.kind==='c'){if(SPR.coins)return SPR.coins;const c=document.createElement('canvas');c.width=14;c.height=10;const g=c.getContext('2d');
+    for(const[x,y]of[[1,6],[6,6],[3,3],[8,3],[5,0]]){g.fillStyle='#7a5a00';g.fillRect(x,y+1,5,3);g.fillStyle='#ffcc33';g.fillRect(x,y,5,3);g.fillStyle='#fff0a0';g.fillRect(x+1,y,2,1)}
+    return SPR.coins=c}
   if(it.kind==='d')return decSprite(it.id);
   const k='i_'+it.id+it.sh;if(SPR[k])return SPR[k];
   return SPR[k]=build(SHAPES[SP[it.id].sh],fishPal(it.id,it.sh),false,1);
@@ -1792,14 +1802,21 @@ let M=null;
 // pasek losowania jak w CS: karty przewijają się pod znacznikiem i zwalniają
 const MW=220,MH=76,STEP=40,CW=38,CH=50,SY=13,CX=110,SPIN=5.5,NSTRIP=46,WIN=40;
 function rollItem(tier,tid,r){
-  if(r==null)r=roll(CRATES[tier].w);
-  if(Math.random()<DECOR_CH)return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
+  const C=CRATES[tier];
+  if(C.kind==='m'){if(r==null){const x=roll(C.w);if(x===0)return{kind:'c',id:'monety',r:0};r=x-1}
+    return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH*4?1:0}}
+  if(r==null)r=roll(C.w);
+  if(C.kind==='e')return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:0,egg:1};
+  if(C.kind==='d'||Math.random()<DECOR_CH)return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
   return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH?1:0};
 }
 // wynik trafia do zapisu od razu (żeby odświeżenie strony w trakcie animacji nie zjadło monet), pokazujemy go dopiero po zatrzymaniu
 function grant(res,tid){
   const tank=S.tanks[tid];let extra='';
-  if(res.kind==='f'){
+  if(res.kind==='c'){const v=Math.floor(crateCost(M0tier,tid)*.5);gain(v);extra=`<div>Skrzynia była pusta… zwrot <b style="color:var(--gold)">${fmt(v)}</b> monet</div>`}
+  else if(res.egg){const tot=HATCH[res.r];eggs().push({u:uid(),t:tid,bs:res.id,p:{s:res.id,sh:0,u:'e'},x:Math.round(15+Math.random()*280),y:Math.round(SAND+8+Math.random()*18),left:tot,tot});
+    extra=`<div>Ikra leży na dnie akwarium · wykluje się za ${fmtT(tot)} i wyjdzie z niej mutant</div>`}
+  else if(res.kind==='f'){
     const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
     extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`;
   }else{
@@ -1808,17 +1825,23 @@ function grant(res,tid){
   }
   return{extra};
 }
+let M0tier=0;
 function openCrate(tier,free){
-  const tid=S.active,c=CRATES[tier],cost=c.cost*TANKS[tid].cm;
+  const tid=S.active,c=CRATES[tier],cost=crateCost(tier,tid);
   if(!free){
+    if(c.stock&&crateStock(tier)<1){toast(`${c.name}: brak w sklepie, następna za ${fmtT(S.stockT[tier]||c.stock.s)}.`);return}
     if(S.coins<cost){toast('Za mało monet.');return}
-    if(S.tanks[tid].fish.length>=cap(tid)){toast('Akwarium pełne: sprzedaj albo wyślij rybę, albo kup większy zbiornik.');return}
-    S.coins-=cost;
+    if((c.kind==='f'||c.kind==='m')&&S.tanks[tid].fish.length>=cap(tid)){toast('Akwarium pełne: sprzedaj albo wyślij rybę, albo kup większy zbiornik.');return}
+    if(c.kind==='e'&&eggs().filter(e=>e.t===tid).length>=CRATE_EGG_MAX){toast('Na dnie leży już za dużo ikry: najpierw ją wykluj.');return}
+    S.coins-=cost;if(c.stock){if(crateStock(tier)>=c.stock.max)S.stockT[tier]=c.stock.s;S.stock[tier]--}
   }
-  const res=rollItem(tier,tid),strip=[];
+  M0tier=tier;
+  // gwarancja: co 10. królewska bez epickiej lub legendarnej daje epicką lub legendarną
+  let forced=null;if(c.pity&&!free){S.pity=(S.pity||0)+1;if(S.pity>=c.pity)forced=roll([0,0,0,90,10])}
+  const res=rollItem(tier,tid,forced),strip=[];if(c.pity&&!free&&res.r>=3)S.pity=0;
   for(let i=0;i<NSTRIP;i++)strip.push(i===WIN?res:rollItem(tier,tid));
   // „prawie!”: czasem tuż obok wygranej ląduje najrzadsza rzecz ze skrzynki
-  const top=c.w.reduce((a,v,i)=>v?i:a,0);
+  const top=c.w.reduce((a,v,i)=>v?i:a,0)-(c.kind==='m'?1:0);
   if(top>res.r&&Math.random()<.6)strip[WIN+(Math.random()<.5?1:-1)]=rollItem(tier,tid,top);
   const g=grant(res,tid);save();
   M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,
@@ -1833,14 +1856,39 @@ function openCrate(tier,free){
 function reveal(){
   if(!M||M.done)return;
   M.done=true;M.t=SPIN;M.ot=0;
-  const res=M.res,nm=res.kind==='f'?SP[res.id].name:DEC[res.id].name;
+  const res=M.res,nm=res.kind==='c'?'Pusto!':res.egg?'Ikra: '+SP[res.id].name:res.kind==='f'?SP[res.id].name:DEC[res.id].name;
   if(M.tid===S.active)syncEnts();
   document.getElementById('mText').innerHTML=`<div class="r${res.r}" style="font-size:13px;letter-spacing:2px">${RAR[res.r].name.toUpperCase()}${res.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}</div>
     <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.extra}
-    <div class="small">${res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
-  const cost=CRATES[M.tier].cost*TANKS[M.tid].cm;
-  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button> <button onclick="again()" data-cost="${cost}">JESZCZE RAZ (${fmt(cost)})</button>`;
-  fanfare(res.r+(res.sh?2:0));renderAll();
+    <div class="small">${res.kind==='c'?'':res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
+  const cost=crateCost(M.tier,M.tid),c=CRATES[M.tier],out=c.stock&&crateStock(M.tier)<1;
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">${res.kind==='c'?'OK':'SUPER!'}</button> <button onclick="again()" ${out?'disabled':`data-cost="${cost}"`}>${out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
+  if(res.kind==='c')beep(220,.25,'triangle',.06,110);else fanfare(res.r+(res.sh?2:0));renderAll();
+}
+function crateCost(i,tid){return CRATES[i].cost*TANKS[tid].cm*(S.promo===i?PROMO_K:1)}
+function crateStock(i){const c=CRATES[i];if(!c.stock)return Infinity;S.stock=S.stock||{};S.stockT=S.stockT||{};if(S.stock[i]==null)S.stock[i]=c.stock.max;return S.stock[i]}
+function crateRow(c,i,t){
+  const cost=crateCost(i,t),w=c.w,s=w.reduce((a,b)=>a+b),st=crateStock(i),out=st<1;
+  const pct=(c.kind==='m'?[`<span style="color:#8a93b0">pusta ${+(w[0]/s*100).toFixed(1)}%</span>`,...w.slice(1).map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'')]:w.map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'')).filter(Boolean).join(' ');
+  const info=[];
+  if(c.stock)info.push(`<span data-stock="${i}">${stockTxt(i)}</span>`);
+  if(c.pity)info.push(`gwarancja epickiej za ${c.pity-(S.pity||0)}`);
+  if(c.desc)info.push(c.desc);
+  return`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b>${S.promo===i?' <span style="color:#7cf08a;font-weight:bold">PROMOCJA −40%</span>':''}<div class="small">${pct}</div>${info.length?`<div class="small" style="color:#8a93b0">${info.join(' · ')}</div>`:''}</div>
+    <button class="ok" ${out?'disabled':`data-cost="${cost}"`} onclick="openCrate(${i})">${out?'BRAK':fmt(cost)}</button></div>`}
+function stockTxt(i){const c=CRATES[i],st=crateStock(i);return`w sklepie ${st}/${c.stock.max}`+(st<c.stock.max?` · +1 za ${fmtT(S.stockT[i]||c.stock.s)}`:'')}
+let crateSec=0;
+function tickCrates(dt,offline){
+  S.stock=S.stock||{};S.stockT=S.stockT||{};
+  CRATES.forEach((c,i)=>{if(!c.stock)return;let st=crateStock(i);if(st>=c.stock.max)return;
+    let left=(S.stockT[i]||c.stock.s)-dt;while(left<=0&&st<c.stock.max){st++;left+=c.stock.s}S.stock[i]=st;S.stockT[i]=st>=c.stock.max?c.stock.s:left});
+  S.promoT=(S.promoT??PROMO_T)-dt;
+  if(S.promoT<=0||S.promo==null){S.promoT=PROMO_T-(S.promoT<0?(-S.promoT)%PROMO_T:0);const o=[1,2,3,4,5].filter(x=>x!==S.promo);S.promo=pick(o);
+    if(!offline&&tab==='sklep')renderPanel()}
+  if(offline)return;
+  crateSec+=dt;if(crateSec>=1){crateSec=0;let ch=false;
+    for(const el of document.querySelectorAll('[data-stock]')){const i=+el.dataset.stock,tx=stockTxt(i);if(el.textContent!==tx){if(/^w sklepie 0/.test(el.textContent)&&crateStock(i)>0)ch=true;el.textContent=tx}}
+    if(ch&&tab==='sklep')renderPanel()}
 }
 function again(){const t=M.tier;closeModal();openCrate(t)}
 function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
@@ -2029,9 +2077,7 @@ function renderPanel(){
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
     h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3>`;
-    CRATES.forEach((c,i)=>{const cost=c.cost*K.cm,w=c.w,s=w.reduce((a,b)=>a+b);
-      h+=`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b><div class="small">${w.map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'').filter(Boolean).join(' ')}</div></div>
-      <button class="ok" data-cost="${cost}" onclick="openCrate(${i})">${fmt(cost)}</button></div>`});
+    CRATES.forEach((c,i)=>{if(i===3)h+=`<h3 style="margin-top:8px">SPECJALNE</h3>`;h+=crateRow(c,i,t)});
     h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
     h+=`<div class="card"><h3>ULEPSZENIA</h3>`;
     for(const u of UPG){const l=upLvl(u),cost=u.cost(l),mx=l>=u.max;
@@ -2481,7 +2527,7 @@ syncClock().then(online=>{
   clockReady=true;
   if(t<from-60e3)toast(`Zegar komputera jest cofnięty względem ostatniej gry: zarobki offline wrócą, gdy czas go dogoni.`);
   else{const off=Math.min(Math.max(0,(t-from)/1000),8*3600),g=totalRate()*off*.5;
-    growAll(off,1);tickEggs(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
+    growAll(off,1);tickEggs(off,1);tickCrates(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
   save();
 });
 syncEnts();renderAll();updHud();
@@ -2489,7 +2535,7 @@ let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
-  tickEggs(dt);
+  tickEggs(dt);tickCrates(dt);
   if(S.botLeft>0){const b=S.botLeft;S.botLeft=Math.max(0,b-dt);if(Math.ceil(b)!==Math.ceil(S.botLeft))updBotBtn()}
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
   update(dt);draw();if(M)(M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
