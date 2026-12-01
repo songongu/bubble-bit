@@ -212,14 +212,14 @@ const MODS={
  stabil:{r:0,name:'Płyn stabilizujący',col:'#a0c8ff',d:'potomek wygląda głównie jak pierwszy wybrany rodzic'},
  chaos:{r:1,name:'Mikstura chaosu',col:'#ff7ad0',d:'drobne, pstrokate plamy zamiast dużych płatów'},
  tecza:{r:1,name:'Barwnik tęczowy',col:'#ffd24a',d:'potomek dostaje zupełnie nowe, losowe kolory'},
- cena:{r:1,name:'Serum kolekcjonera',col:'#ffb43a',d:'mnożnik ceny potomka co najmniej ×1.5 (najlepszy z 3 losowań)'},
+ cena:{r:1,name:'Serum kolekcjonera',col:'#ffb43a',d:'cena potomka co najmniej taka jak rodziców (najlepsze z 3 losowań, do ×2)'},
  blask:{r:2,name:'Iskra blasku',col:'#ffffff',d:'potomek na pewno będzie błyszczący'},
  blizn:{r:2,name:'Eliksir bliźniąt',col:'#9affff',d:'rodzą się dwa potomki (jeśli jest miejsce)'},
  rodzic:{r:2,name:'Kropla młodości',col:'#c0ff7a',d:'pierwszy wybrany rodzic nie znika'},
  ewol:{r:3,name:'Katalizator ewolucji',col:'#c06bff',d:'szansa na awans rzadkości: 60% zamiast 15%; legendarne mogą awansować do mitycznej (25%)'},
  sila:{r:3,name:'Gen siły',col:'#ff6a4a',d:'statystyki na Arenie ×1.25'},
- gigant:{r:3,name:'Gen olbrzyma',col:'#4aa8ff',d:'potomek jest 2× większy i zarabia +30%'},
- zloto:{r:4,name:'Złoty gen',col:'#ffe040',d:'potomek zarabia 2× więcej'}};
+ gigant:{r:3,name:'Gen olbrzyma',col:'#4aa8ff',d:'potomek jest 2× większy i zarabia +15%'},
+ zloto:{r:4,name:'Złoty gen',col:'#ffe040',d:'potomek zarabia ×1.5 (ponad limit krzyżówek)'}};
 const mods=()=>S.mods||(S.mods={});
 function modItem(r){let L=[];for(let x=r;x>=0&&!L.length;x--)L=Object.keys(MODS).filter(k=>MODS[k].r===x);const id=pick(L);return{kind:'x',id,r:MODS[id].r}}
 // promocja: co 10 minut gry inna skrzynka (poza drewnianą) jest tańsza o 40%
@@ -1951,7 +1951,7 @@ function prestigePanel(){
   const P=S.pr,g=prGain();
   let h=`<div class="card"><h3>PRESTIŻ ✦</h3>
   <div class="small">Zaczynasz grę od nowa, a w zamian dostajesz <b style="color:#ffe07c">punkty prestiżu</b> na stałe bonusy. Każdy zdobyty punkt daje też <b>+1% dochodu</b> na zawsze.
-  Po resecie każde akwarium wygląda jak <b>mieszanka dwóch losowych akwariów</b>, a ryby dostają <b>skórki zmieszane z gatunkami z dwóch innych akwariów</b>.</div>
+  Bez prestiżu da się normalnie kupić tylko <b>${TANK_FREE} akwaria</b>; każdy prestiż obniża cenę <b>${TANK_PER_PR} kolejnych</b> (teraz: ${tankLimit()}). Po resecie każde akwarium wygląda jak <b>mieszanka dwóch losowych akwariów</b>, a ryby dostają <b>skórki zmieszane z gatunkami z dwóch innych akwariów</b>.</div>
   <div style="margin:8px 0" id="prLive">${prLiveTxt()}</div>
   <div class="btns"><button class="bad" id="prBtn" onclick="doPrestige()" ${g<1?'disabled':''}>RESET ZA ${g} PKT</button></div></div>`;
   h+=`<div class="card"><h3>BONUSY · <span style="color:#ffe07c">${P.pts} pkt</span></h3><div class="small" style="margin-bottom:6px">Resetów: <b>${P.n}</b> · zdobyte łącznie: <b>${P.tot}</b> pkt (+${P.tot}% dochodu)</div><div class="list">`;
@@ -1986,6 +1986,9 @@ function normHyb(h){
   h.v=Math.min(h.v,v);h.f=2;
 }
 for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.h)normHyb(f.h);
+// nerf krzyżówek: starsze krzyżówki przycinamy do nowego limitu (z zapasem na Złoty gen i Gen olbrzyma)
+function capHyb(h){if(h&&h.v!=null&&RAR[h.r])h.v=Math.min(h.v,RAR[h.r].inc*2*1.5*1.15)}
+for(const t in S.tanks)for(const f of[...S.tanks[t].fish,...(S.tanks[t].fst||[])])if(f.h)capHyb(f.h);
 // ── zegar odporny na przestawianie czasu w komputerze ──
 // Gdy gra działa z internetu, bierzemy czas z serwera (nagłówek Date); lokalnie tylko zegar komputera.
 // S.maxT to najpóźniejszy czas, jaki gra kiedykolwiek widziała: cofnięcie zegara nie daje dodatkowych zarobków offline.
@@ -2021,7 +2024,11 @@ const fishIncFull=f=>{const sp=spOf(f);return(f.h?hybV(f):RAR[sp.r].inc)*TANKS[s
 // ile potomek dwóch ryb będzie zarabiał po dorośnięciu (bez losowego awansu i błysku)
 // potomek: lepszy z rodziców + połowa słabszego (×1.3 przy awansie rzadkości).
 // Rośnie liniowo przy kolejnych krzyżowaniach (wcześniej 1.5× sumy rosło wykładniczo i psuło grę).
-const childV=(A,B,up)=>{const a=fishIncFull(A),b=fishIncFull(B);return(Math.max(a,b)+.5*Math.min(a,b))/TANKS[spOf(A).t].mult*(up?HYB_UP:1)};
+// potomek: lepszy z rodziców + ćwiartka słabszego (błysk rodziców się nie dziedziczy), najwyżej HYB_CAP× dochodu swojej rzadkości,
+// więc kolejne pokolenia nie rosną w nieskończoność (wcześniej: + połowa słabszego, bez limitu)
+const HYB_CAP=2; // capHyb (przy wczytaniu) używa tej samej liczby: 2 × 1.5 (Złoty gen) × 1.15 (Gen olbrzyma)
+const childV=(A,B,up)=>{const a=fishIncFull(A)/(A.sh?3:1),b=fishIncFull(B)/(B.sh?3:1),r=Math.min(5,Math.max(spOf(A).r,spOf(B).r)+(up?1:0));
+  return Math.min((Math.max(a,b)+.25*Math.min(a,b))/TANKS[spOf(A).t].mult*(up?HYB_UP:1),RAR[r].inc*HYB_CAP)};
 const fishInc=f=>fishIncFull(f)*(.25+.75*growth(f));
 const incTxt=f=>{const k=crowdK(f);return`+${fmt(fishInc(f)*k)}/s`+(k<1?` (tłok ×${k.toFixed(2)})`:'')+(growth(f)<1?` (dorosła: +${fmt(fishIncFull(f)*k)}/s)`:'')};
 function tankBonus(t){
@@ -2341,12 +2348,14 @@ function breedFish(A,B,md=[]){const has=k=>md.includes(k);
   if(has('tecza')){const d=60+Math.random()*240;G={w:G.w,h:G.h,c:G.c.map(x=>x&&(x.k==='e'||x.k==='w'?x:{c:hue(x.c,d),k:x.k}))}}
   const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
     pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),f:2,ar:[0,1,2,3].map(i=>Math.round((archOf(A)[i]+archOf(B)[i])/2*(.9+.2*Math.random())*100)/100),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
-  if(has('cena'))h.pm=Math.max(1.5,rollPm(),rollPm(),rollPm());
   if(has('sila'))h.ar=h.ar.map(v=>Math.min(3,Math.round(v*1.25*100)/100));
-  if(has('gigant')){h.z=2;h.v*=1.3}
-  if(has('zloto'))h.v*=2;
+  if(has('gigant')){h.z=2;h.v*=1.15}
+  if(has('zloto'))h.v*=1.5;
   const f={u:uid(),s:'hyb',h,sh:has('blask')||Math.random()<shinyCh()?1:0,n:pick(NAMES),xp:0};
   f.xp=has('witaminy')?growMax(f):growMax(f)/2; // potomek rodzi się w połowie dorastania
+  // cena potomka: średnia pełnych cen rodziców × losowo od ×0.5 do ×2 (Serum kolekcjonera: najlepsze z 3 losowań, co najmniej ×1)
+  const roll=()=>2**(Math.random()*2-1),k=has('cena')?Math.max(1,roll(),roll(),roll()):roll();
+  h.pk=Math.round(k*100)/100;h.pm=Math.max(.05,Math.min(50,(fishSellFull(A)+fishSellFull(B))/2*k/(fishIncFull(f)*25)));
   return{f,up};
 }
 // fiolka modyfikatora: kolor płynu z MODS
@@ -3292,7 +3301,7 @@ function importFish(){
     const D=DEC[o.d];const z=Math.max(1,Math.min(MAXZ,Math.round(+o.z||1)));S.tanks[t].decor.push({u:o.u,d:o.d,z,x:Math.min(320-decSprite(o.d).width*z,20+Math.random()*260),y:SAND+6+Math.random()*20});S.used.push(o.u);
     ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → ${TANKS[t].name}`);fanfare(D.r);return;
   }
-  const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y){normHyb(o.y);nf.h=o.y}
+  const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y){normHyb(o.y);capHyb(o.y);nf.h=o.y}
   const sp=spOf(nf),t=sp.t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
   const full=S.tanks[t].fish.length>=cap(t);
@@ -3323,7 +3332,7 @@ function renderCard(){
   ${xpBar(f)}
   <div class="small" id="fcLeft">${timeLeft(f)}</div>
   <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishIncEff(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka)':''}</div>
-  <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}${f.h?` · losowa ×${(f.h.pm||1).toFixed(2)}`:''}</div>
+  <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}${f.h?(f.h.pk?` · ×${f.h.pk.toFixed(2)} ceny rodziców`:` · losowa ×${(f.h.pm||1).toFixed(2)}`):''}</div>
   <div class="small">Arena: <b style="color:var(--ink)" id="fcSt">${statTxt(fishStats(f))}</b></div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
   <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button>${growth(f)>=1?`<button onclick="breedFrom('${f.u}')">KRZYŻUJ ⚤</button>`:''}</div>
@@ -3366,10 +3375,15 @@ function fishImg(f,sc){sc=sc||(fishScale(f)===2?2:3);if(!f.h)return`<img class="
 function decImg(d,sc=2){return`<img class="mini" src="${img('d',d,0,sc)}">`}
 
 let lastTabs='',lastFs='';
+// bramka prestiżu: bez prestiżu normalnie kupisz 3 akwaria, każdy prestiż otwiera 2 kolejne; dalsze kosztują ×1 mln
+const TANK_FREE=3,TANK_PER_PR=2,TANK_GATE=1e6;
+const tankLimit=()=>TANK_FREE+TANK_PER_PR*S.pr.n;
+const tankGated=t=>TIDS.indexOf(t)>=tankLimit();
+const tankCost=t=>TANKS[t].cost*(tankGated(t)?TANK_GATE:1);
 function renderTanks(){
   const locked=TIDS.filter(t=>!S.tanks[t].un),nx=locked[0];
   const html=TIDS.filter(t=>S.tanks[t].un).map(t=>`<button class="${S.active===t?'on':''}" onclick="setTank('${t}')">${TANKS[t].name} · ${fmt(tankRate(t))}/s</button>`).join('')
-    +(nx?`<button class="next" title="odblokuj nowe akwarium${locked.length>1?' (potem jeszcze: '+locked.slice(1).map(t=>TANKS[t].name).join(', ')+')':''}" data-cost="${TANKS[nx].cost}" ${S.coins<TANKS[nx].cost?'disabled':''} onclick="unlock('${nx}')">🔒 ${TANKS[nx].name} · ${fmt(TANKS[nx].cost)}</button>`:'');
+    +(nx?`<button class="next" title="odblokuj nowe akwarium${locked.length>1?' (potem jeszcze: '+locked.slice(1).map(t=>TANKS[t].name).join(', ')+')':''}" data-cost="${tankCost(nx)}" ${S.coins<tankCost(nx)?'disabled':''} onclick="unlock('${nx}')">🔒 ${TANKS[nx].name} · ${fmt(tankCost(nx))}</button>${tankGated(nx)?`<span class="small" style="color:#ffe07c;align-self:center" title="bez prestiżu cena ×1 mln; każdy prestiż obniża ją dla ${TANK_PER_PR} kolejnych akwariów">✦ zrób prestiż, aby obniżyć cenę (normalnie ${fmt(TANKS[nx].cost)})</span>`:''}`:'');
   if(html!==lastTabs){lastTabs=html;document.getElementById('tankTabs').innerHTML=html}
   const fs=`<button onclick="toggleFs()" title="wyjdź z pełnego ekranu (F lub Esc)">✕ WYJDŹ</button>`;
   if(fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'')!==lastFs){lastFs=fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'');document.getElementById('fsHud').innerHTML=fs}
@@ -3377,7 +3391,7 @@ function renderTanks(){
   document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> · Gatunki <b title="każdy inny gatunek: +3% dochodu akwarium; kolejne ryby tego samego gatunku zarabiają ×0.8 poprzedniej">${crowd(t).n} (+${Math.round(divBonus(t)*100)}%)</b> · <b>${fmt(tankRate(t))}</b>/s`;
 }
 function setTank(t){closeCard();food=[];S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
-function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.tanks[t].un=true;
+function unlock(t){const K=TANKS[t],c=tankCost(t);if(S.coins<c)return;S.coins-=c;S.tanks[t].un=true;
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
@@ -3411,9 +3425,9 @@ function renderPanel(){
   }else if(tab==='krzyz'){
     bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
     const sel=bsel.map(u=>T.fish.find(f=>f.u===u));
-    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód lepszego z rodziców + połowę dochodu słabszego</b> (15% szans na awans rzadkości: wtedy jeszcze ×1.3). Rodzi się w połowie dorastania. Cena jest <b>losowa</b> (od ×0.35 do ×5.6). <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
+    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód lepszego z rodziców + ćwiartkę dochodu słabszego</b> (bez błysku rodziców), ale najwyżej <b>${HYB_CAP}× dochodu swojej rzadkości</b> (15% szans na awans rzadkości: wtedy jeszcze ×1.3). Rodzi się w połowie dorastania. Cena jest <b>losowa</b>: od <b>połowy do dwukrotności</b> średniej ceny rodziców. <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
     <div class="pair"><div class="slot">${sel[0]?fishImg(sel[0],2):'?'}</div>×<div class="slot">${sel[1]?fishImg(sel[1],2):'?'}</div></div>
-    ${sel.length===2?`<div class="small" style="text-align:center;margin-bottom:6px">Rodzice razem: <b style="color:var(--ink)">+${fmt(fishIncFull(sel[0])+fishIncFull(sel[1]))}/s</b> → potomek po dorośnięciu: <b style="color:#7cf08a">+${fmt(childV(sel[0],sel[1])*TANKS[t].mult)}/s</b></div>`:''}
+    ${sel.length===2?`<div class="small" style="text-align:center;margin-bottom:6px">Rodzice razem: <b style="color:var(--ink)">+${fmt(fishIncFull(sel[0])+fishIncFull(sel[1]))}/s</b> → potomek po dorośnięciu: <b style="color:#7cf08a">+${fmt(childV(sel[0],sel[1])*TANKS[t].mult)}/s</b><br>cena potomka: <b style="color:var(--gold)">${fmt((fishSellFull(sel[0])+fishSellFull(sel[1]))/4)} – ${fmt(fishSellFull(sel[0])+fishSellFull(sel[1]))}</b></div>`:''}
     ${(bmods=bmods.filter(k=>mods()[k]>0)).length?`<div class="small" style="text-align:center;margin-bottom:6px;color:#9affff">+ ${bmods.map(k=>MODS[k].name).join(' + ')}</div>`:''}
     <div style="text-align:center">${sel.length===2?`<button class="ok" onclick="doBreed()">KRZYŻUJ ⚤</button>`:`<span class="small">Wybrano ${sel.length}/2</span>`}</div></div>`;
     h+=modPanel();
@@ -3491,7 +3505,7 @@ function breedReveal(){
   document.getElementById('mText').innerHTML=`<div class="r${sp.r}" style="font-size:13px;letter-spacing:2px">${RAR[sp.r].name.toUpperCase()}${f.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}${M.up?' · <span style="color:#fff">AWANS RZADKOŚCI!</span>':''}</div>
     <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${sp.r}">${esc(sp.name)}</div>
     <div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>${M.twin?`<div>Bliźniak: <b>${esc(M.twin.n)}</b> (${esc(spOf(M.twin).name)})</div>`:''}${M.md&&M.md.length?`<div class="small" style="color:#9affff">Użyto: ${M.md.map(k=>MODS[k].name).join(', ')}</div>`:''}
-    <div>Cena: <b style="color:${f.h.pm>=2?'#ffcc33':f.h.pm<1?'#ff8a8a':'var(--ink)'}">×${f.h.pm.toFixed(2)}</b> · gdy dorośnie: <b style="color:var(--gold)">${fmt(fishSellFull(f))}</b></div><div class="small">${esc(sp.d)}</div>`;
+    <div>Cena: <b style="color:${f.h.pk>=1.5?'#ffcc33':f.h.pk<1?'#ff8a8a':'var(--ink)'}">×${f.h.pk.toFixed(2)}</b> ceny rodziców · gdy dorośnie: <b style="color:var(--gold)">${fmt(fishSellFull(f))}</b></div><div class="small">${esc(sp.d)}</div>`;
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button>`;
   fanfare(sp.r+(f.sh?2:0)+(M.up?1:0));renderAll();
 }
@@ -3814,7 +3828,7 @@ function arenaPanel(){
 }
 function validHyb(y){
   try{const g=y.g;return!!(g&&TANKS[y.t]&&RAR[y.r]&&Array.isArray(y.pa)&&y.pa.length===2&&[y.name,...y.pa].every(n=>typeof n==='string'&&/^[\p{L} -]{1,40}$/u.test(n))&&(y.gl==null||/^#[0-9a-f]{6}$/i.test(y.gl))&&g.w>0&&g.h>0&&g.w<=80&&g.h<=60&&
-    (y.mu==null||(Array.isArray(y.mu)&&y.mu.length<=6&&y.mu.every(m=>typeof m==='string'&&MUT[m])))&&(y.bs==null||(typeof y.bs==='string'&&SP[y.bs]))&&(y.ar==null||(Array.isArray(y.ar)&&y.ar.length===4&&y.ar.every(v=>typeof v==='number'&&v>=.3&&v<=3)))&&(y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
+    (y.mu==null||(Array.isArray(y.mu)&&y.mu.length<=6&&y.mu.every(m=>typeof m==='string'&&MUT[m])))&&(y.bs==null||(typeof y.bs==='string'&&SP[y.bs]))&&(y.ar==null||(Array.isArray(y.ar)&&y.ar.length===4&&y.ar.every(v=>typeof v==='number'&&v>=.3&&v<=3)))&&(y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.05&&y.pm<=50))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
 }
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
