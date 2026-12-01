@@ -91,8 +91,8 @@ textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0
 .box h2{margin:0 0 10px;font-size:18px;letter-spacing:1px}
 #mc{width:440px;max-width:100%;image-rendering:pixelated;cursor:pointer;background:#0b0e18;box-shadow:0 0 0 2px #000}
 #mText{min-height:66px;margin:10px 0}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:20;pointer-events:none}
-.tst{background:#000e;padding:8px 14px;box-shadow:0 0 0 2px #ffffff40;animation:fade 3.2s forwards}
+#toast{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;z-index:20;pointer-events:none;max-width:340px}
+.tst{background:#000e;padding:6px 10px;font-size:12px;box-shadow:0 0 0 2px #ffffff40;animation:fade 3.2s forwards;pointer-events:none}
 @keyframes fade{0%{opacity:0;transform:translateY(8px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #err{position:fixed;top:0;left:0;right:0;background:#a00;color:#fff;padding:6px;display:none;z-index:99;white-space:pre-wrap}
 .r0{color:#b8c4cc}.r1{color:#5fd36a}.r2{color:#4aa8ff}.r3{color:#c06bff}.r4{color:#ffb43a}
@@ -135,6 +135,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:3px 0}
   <div class="sp"></div>
   <button id="musBtn" onclick="toggleMusic()" title="spokojna muzyka 8-bit lofi">MUZYKA: TAK</button>
   <button id="muteBtn">DŹWIĘK: TAK</button>
+  <button id="notifBtn" onclick="toggleNotif()" title="powiadomienia w prawym dolnym rogu">POWIADOMIENIA: TAK</button>
   <button id="resetBtn" class="bad" title="kasuje cały zapis, także prestiż (reset z nagrodą jest w zakładce Prestiż)">USUŃ ZAPIS</button>
 </header>
 <main>
@@ -227,6 +228,27 @@ const PROMO_T=600,PROMO_K=.6,CRATE_EGG_MAX=4;
 const SHINY_CH=1/40, DECOR_CH=0.2, MAXCAP=16, MAXDEC=10, SAND=150;
 
 const SHAPES={
+murena:[
+"............ooo..",
+"..oooooooooobbbwo",
+"obbsbbsbbsbbbbbeo",
+"ollllllllllllloo.",
+".oooooooooooo..oo"],
+fladra:[
+"....oooooooo....",
+"..oobsbbsbbweo..",
+"foobbbbsbbbbbwo.",
+"ffbsbbbbbbsbbbeo",
+"foollllllllllloo",
+"..oooooooooooo.."],
+homar:[
+"..........ff..oo.",
+"...........f.obbo",
+"ss.oooooooooobbo.",
+"sbobsbsbsbbbbweo.",
+"ssollllllllllbbo.",
+"...ofofofof..obbo",
+"..........f...oo."],
 motylek:[
 "....ooo......",
 "...obbbo.....",
@@ -983,7 +1005,39 @@ const SP={
  koipuf:{t:'koi',r:1,name:'Fugu',sh:'pufer',p:{b:'#e0d8c0',l:'#ffffff',s:'#3a3a3a',f:'#c0b8a0'},d:'Przysmak, który może być ostatnim.'},
  koimotyl:{t:'koi',r:3,name:'Koi motyl',sh:'motylek',g:'#ffb040',p:{b:'#ff8a2a',l:'#ffffff',s:'#e03a2a',f:'#ffd040'},d:'Ma długie, falujące płetwy jak jedwab.'},
  cienpuf:{t:'cien',r:2,name:'Rozdymka-czaszka',sh:'pufer',p:{b:'#e0e0d0',l:'#ffffff',s:'#1a1a1a',f:'#a0a090'},d:'Nadyma się w kształt czaszki. Straszne!'},
- cientun:{t:'cien',r:3,name:'Upiorny tuńczyk',sh:'tunczyk',g:'#a0a0ff',p:{b:'#4a4a6a',l:'#c0c0ff',s:'#ffffff',f:'#2a2a4a'},d:'Przepływa przez ściany akwarium.'}
+ cientun:{t:'cien',r:3,name:'Upiorny tuńczyk',sh:'tunczyk',g:'#a0a0ff',p:{b:'#4a4a6a',l:'#c0c0ff',s:'#ffffff',f:'#2a2a4a'},d:'Przepływa przez ściany akwarium.'},
+ murenast:{t:'staw',r:2,name:'Minóg',sh:'murena',p:{b:'#6a6a5a',l:'#a8a890',s:'#4a4a3a',f:'#7a7a6a'},d:'Przysysa się do kamieni i wisi.'},
+ fladrast:{t:'staw',r:1,name:'Stornia',sh:'fladra',b:1,p:{b:'#8a7a5a',l:'#c8b890',s:'#5a4a30',f:'#a09070'},d:'Leży płasko i patrzy w górę obojgiem oczu.'},
+ murenarafa:{t:'rafa',r:2,name:'Murena zielona',sh:'murena',p:{b:'#3a8a3a',l:'#8ad07a',s:'#2a5a1a',f:'#5aa04a'},d:'Otwiera paszczę, żeby oddychać. Wygląda groźnie.'},
+ homarrafa:{t:'rafa',r:3,name:'Langusta',sh:'homar',b:1,p:{b:'#e06a2a',l:'#ffc08a',s:'#a03a10',f:'#ff9a5a'},d:'Długie czułki i jeszcze dłuższy ogon.'},
+ murenaotch:{t:'otchlan',r:2,name:'Gardzielec',sh:'murena',g:'#4af0e0',p:{b:'#0e1a3a',l:'#3a5a8a',s:'#4af0e0',f:'#06101e'},d:'Paszcza większa niż reszta ciała.'},
+ fladraotch:{t:'otchlan',r:1,name:'Płaszczek głębinowy',sh:'fladra',b:1,p:{b:'#2a2a4a',l:'#5a5a8a',s:'#4af0e0',f:'#1a1a30'},d:'Leży na dnie otchłani i świeci kropkami.'},
+ homarlod:{t:'lod',r:2,name:'Homar lodowy',sh:'homar',b:1,p:{b:'#a0c8e0',l:'#e8f6ff',s:'#5a8ab0',f:'#c0e0f0'},d:'Szczypce ma ze szronu.'},
+ fladralod:{t:'lod',r:1,name:'Halibut',sh:'fladra',b:1,p:{b:'#8a9aa8',l:'#e0e8f0',s:'#5a6a78',f:'#a8b8c8'},d:'Duży, płaski i bardzo spokojny.'},
+ murenawul:{t:'wulkan',r:3,name:'Lawowa murena',sh:'murena',g:'#ff6a1a',p:{b:'#3a1008',l:'#ff6a2a',s:'#ffd040',f:'#1a0804'},d:'Wypływa ze szczelin w skale.'},
+ homarwul:{t:'wulkan',r:2,name:'Ognisty homar',sh:'homar',b:1,g:'#ff8a2a',p:{b:'#c02a0a',l:'#ff8a4a',s:'#ffd040',f:'#7a1a06'},d:'Zawsze ugotowany. I zawsze zły.'},
+ murenakos:{t:'kosmos',r:2,name:'Kosmiczny robak',sh:'murena',g:'#e07aff',p:{b:'#3a1a6a',l:'#a07ae0',s:'#ffffff',f:'#1a0e3a'},d:'Przegryza się przez asteroidy.'},
+ fladrakos:{t:'kosmos',r:3,name:'Płaszczek orbitalny',sh:'fladra',b:1,g:'#a0c0ff',p:{b:'#2a3a6a',l:'#a0c0ff',s:'#ffffff',f:'#1a2a4a'},d:'Krąży po dnie jak satelita.'},
+ homaratl:{t:'atlantyda',r:2,name:'Homar strażnik',sh:'homar',b:1,p:{b:'#2a6a8a',l:'#8ad0e0',s:'#ffd040',f:'#1a4a5a'},d:'Strzeże bram miasta od trzech tysięcy lat.'},
+ murenaatl:{t:'atlantyda',r:3,name:'Murena kapłanka',sh:'murena',g:'#5affd0',p:{b:'#1a6a6a',l:'#8af0d0',s:'#ffd040',f:'#0e4a4a'},d:'Odprawia rytuały przy kolumnach.'},
+ homarjask:{t:'jaskinia',r:2,name:'Kryształowy homar',sh:'homar',b:1,g:'#c08aff',p:{b:'#7a5aa0',l:'#e0c8ff',s:'#c08aff',f:'#4a3a6a'},d:'Szczypce z ametystu.'},
+ fladrajask:{t:'jaskinia',r:1,name:'Płaszczek skalny',sh:'fladra',b:1,p:{b:'#5a5a6a',l:'#9a9aaa',s:'#3a3a4a',f:'#7a7a8a'},d:'Udaje płaski kamień. Skutecznie.'},
+ murenanam:{t:'namorzyn',r:1,name:'Węgorz mułowy',sh:'murena',p:{b:'#4a4a2a',l:'#8a8a5a',s:'#2a2a1a',f:'#6a6a3a'},d:'Wije się w mule między korzeniami.'},
+ homarnam:{t:'namorzyn',r:3,name:'Rak błotny olbrzym',sh:'homar',b:1,p:{b:'#3a4a2a',l:'#8a9a6a',s:'#c03a2a',f:'#2a3a1a'},d:'Kopie nory pod całym bagnem.'},
+ fladracuk:{t:'laguna',r:2,name:'Naleśnik',sh:'fladra',b:1,p:{b:'#e0b070',l:'#fff0d0',s:'#ff5a8a',f:'#c09050'},d:'Płaski, złoty i z dżemem.'},
+ murenacuk:{t:'laguna',r:3,name:'Żelkowy wąż',sh:'murena',g:'#ff8ad0',p:{b:'#ff4a8a',l:'#ffd0e0',s:'#4aff8a',f:'#c01a5a'},d:'Każdy kawałek ma inny kolor.'},
+ homarsmok:{t:'smok',r:3,name:'Smoczy homar',sh:'homar',b:1,g:'#ff6a1a',p:{b:'#6a1a0a',l:'#ff6a3a',s:'#ffd040',f:'#3a0a06'},d:'Szczypce zieją ogniem.'},
+ murenasmok:{t:'smok',r:2,name:'Wężoryb',sh:'murena',p:{b:'#8a1a0a',l:'#ff8a5a',s:'#ffd040',f:'#4a0e06'},d:'Pilnuje skarbu, owinięty wokół monet.'},
+ fladranieb:{t:'niebo',r:2,name:'Płaszczek obłoczny',sh:'fladra',b:1,p:{b:'#d0e8ff',l:'#ffffff',s:'#8ab8e8',f:'#b0d0f0'},d:'Leży na chmurze jak na poduszce.'},
+ murenanieb:{t:'niebo',r:3,name:'Wąż tęczowy',sh:'murena',g:'#ffc0f0',p:{b:'#ff5a5a',l:'#ffe04a',s:'#4ad0ff',f:'#a06aff'},d:'Pojawia się na niebie po deszczu.'},
+ homaroaz:{t:'oaza',r:2,name:'Homar pustynny',sh:'homar',b:1,p:{b:'#d0a060',l:'#f8e0b0',s:'#8a5a2a',f:'#b08040'},d:'Chodzi po wydmach w nocy.'},
+ fladraoaz:{t:'oaza',r:1,name:'Płaszczek piaskowy',sh:'fladra',b:1,p:{b:'#e0c080',l:'#fff0c8',s:'#b09050',f:'#c8a868'},d:'Zakopuje się tak, że widać tylko oczy.'},
+ murenaneon:{t:'neon',r:2,name:'Kabel zasilający',sh:'murena',g:'#ffe040',p:{b:'#1a1a2a',l:'#4a4a5a',s:'#ffe040',f:'#0e0e1a'},d:'Iskrzy, gdy się wkurzy.'},
+ homarneon:{t:'neon',r:3,name:'Mecha-homar',sh:'homar',b:1,g:'#5affff',p:{b:'#5a6070',l:'#c0c8d8',s:'#5affff',f:'#2a3040'},d:'Szczypce hydrauliczne, 3000 psi.'},
+ fladrakoi:{t:'koi',r:2,name:'Płaszczek ogrodowy',sh:'fladra',b:1,p:{b:'#c8c0b0',l:'#f0e8e0',s:'#e03a2a',f:'#a8a090'},d:'Leży na żwirze grabionym w fale.'},
+ homarkoi:{t:'koi',r:3,name:'Homar szogun',sh:'homar',b:1,p:{b:'#2a2a3a',l:'#a0a0b0',s:'#e03a2a',f:'#1a1a2a'},d:'Pancerz jak zbroja samuraja.'},
+ murenacien:{t:'cien',r:2,name:'Wąż cmentarny',sh:'murena',p:{b:'#2a2a36',l:'#5a5a6a',s:'#5aff8a',f:'#14141c'},d:'Mieszka pod krzywymi nagrobkami.'},
+ fladracien:{t:'cien',r:3,name:'Płaszczek widmo',sh:'fladra',b:1,g:'#a0a0ff',p:{b:'#6a6a8a',l:'#d0d0ff',s:'#ffffff',f:'#3a3a5a'},d:'Leży na dnie i przenika przez piasek.'}
 };
 
 const DT={
@@ -1748,7 +1802,127 @@ rakieta:[
 "occoooocco",
 "oo.oddo.oo",
 "...oddo...",
-"....dd...."]};
+"....dd...."],
+pilka:[
+"..oooooo..",
+".oaaccddo.",
+"oaaaccdddo",
+"oaawccdddo",
+"oaaaccdddo",
+"oaaaccdddo",
+".oaaccddo.",
+"..oooooo.."],
+muszlaspir:[
+"....ooooo...",
+"..ooaaaaaoo.",
+".oaaccccaaao",
+"oaacaaaacaao",
+"oacaaocacao.",
+"oacaaaccao..",
+".oaccaaao...",
+"..ooaaaoo...",
+"....ooo....."],
+skrzynkap:[
+".oooooooo.",
+"oaaaaaaaao",
+"oaccccccao",
+"oaaaaaaaao",
+"oaaaaaaaao",
+"oooooooooo",
+"....od....",
+"....od....",
+"....od....",
+"....od....",
+"...oooo..."],
+fotel:[
+"..oooooooo..",
+".oaaaaaaaao.",
+".oacaacaaco.",
+".oaaaaaaaao.",
+"oooaaaaaaooo",
+"oaoccccccoao",
+"oaoooooooaao",
+"oaaaaaaaaaao",
+"oooooooooooo",
+".od......do."],
+globus:[
+"...ooooo...",
+"..oaacaao..",
+".oacaaacao.",
+"oaaccaaacao",
+"oacaaaccaao",
+".oaacaaaao.",
+"..oaaacao..",
+"...ooooo...",
+".....d.....",
+"....ddd....",
+"..ddddddd.."],
+harfa:[
+"oooooo.......",
+"oddddoo......",
+"od.c..ddo....",
+"od.c.c..do...",
+"od.c.c.c.do..",
+"od.c.c.c.c.do",
+"od.c.c.c.c.do",
+"od.c.c.c.c.do",
+"oddddddddddo.",
+"oooooooooooo."],
+miniakw:[
+"oooooooooooo",
+"oeeeeeeeeeeo",
+"oeeeaaeeeeeo",
+"oeeaaawaeeeo",
+"oeeeaaeeeeeo",
+"oeceeeeeceeo",
+"occcccccccco",
+"oooooooooooo"],
+krysztkula:[
+"...oooo...",
+"..oeeeeo..",
+".oeeweeeo.",
+".oeeeeeeo.",
+".oeeeeeeo.",
+"..oeeeeo..",
+"..oooooo..",
+".oaaaaaao.",
+"oaccaaccao",
+"oooooooooo"],
+ksiega:[
+"oooooooooooooo",
+"oaaaaaoaaaaaao",
+"oaccacoaccacao",
+"oaaaaaoaaaaaao",
+"oacacaoaeeeaao",
+"oaaaaaoaeweaao",
+"oaccacoaeeeaao",
+"oaaaaaoaaaaaao",
+"oooooooooooooo",
+".dddddddddddd."],
+szkielet:[
+"..........ooooooo..........",
+"...o.o.o.ooaaaaaaaoo.......",
+"..oaoaoaoaaaaaaaaaaaoo.....",
+".oaaaaaaaaaaaaaaaaaaaaoo...",
+"oa.a.a.a.a.a.aaaaaaaaeao...",
+".oaaaaaaaaaaaaaaaaaaaaaao..",
+"..oaoaoaoaoaoaoaoooaaaaao..",
+"...o.o.o.o.o.o.o...oooooo.."],
+kosmonauta:[
+"...oooooo...",
+"..oaaaaaao..",
+".oaoeeeeoao.",
+".oaoewweoao.",
+".oaoeeeeoao.",
+"..oaooooao..",
+".oooaaaaooo.",
+"oaaaaccaaaao",
+"oaoaaccaaoao",
+"oaoaaaaaaoao",
+".ooaaaaaaoo.",
+"..oaaooaao..",
+"..oaao.oaao.",
+"..oooo.oooo."]};
 
 const DEC={
  roslina:{r:0,name:'Moczarka',d:'Kołysze się nawet bez prądu.'},
@@ -1855,7 +2029,18 @@ const DEC={
  lampadz:{r:3,name:'Lampa dżina',g:'#ffd040',p:{a:'#e0a820',c:'#fff0a0',o:'#6a4a08'},d:'Potrzyj ją. Może coś wyjdzie.'},
  robot:{r:3,name:'Zatopiony robot',g:'#5affff',p:{a:'#8a9aaa',c:'#4a5a6a',d:'#ff4a4a',e:'#5affff',o:'#2a3040'},d:'Oczy mu jeszcze świecą. Czeka na rozkazy.'},
  pagoda:{r:4,name:'Pagoda',g:'#ffd07a',p:{a:'#c03a2a',c:'#2a3a2a',d:'#ffd040',e:'#ffd07a',o:'#3a0e08'},d:'Pięć pięter spokoju i jedna latarnia na szczycie.'},
- rakieta:{r:4,name:'Rakieta',g:'#ff8a2a',p:{a:'#e0e8f0',c:'#d03a2a',d:'#ff8a2a',e:'#5ac8ff',o:'#3a4050'},d:'Leciała na Księżyc. Wylądowała w akwarium.'}};
+ rakieta:{r:4,name:'Rakieta',g:'#ff8a2a',p:{a:'#e0e8f0',c:'#d03a2a',d:'#ff8a2a',e:'#5ac8ff',o:'#3a4050'},d:'Leciała na Księżyc. Wylądowała w akwarium.'},
+ pilka:{r:0,name:'Piłka plażowa',p:{a:'#ff4a4a',c:'#ffffff',d:'#4a8aff',o:'#5a1a1a'},d:'Ktoś ją kopnął za mocno.'},
+ muszlaspir:{r:0,name:'Spiralna muszla',p:{a:'#f0d8b0',c:'#c08a5a',o:'#6a4a2a'},d:'Przyłóż do ucha: słychać morze. W morzu.'},
+ skrzynkap:{r:1,name:'Skrzynka pocztowa',p:{a:'#3a6ab0',c:'#ffd040',d:'#6a6a6a',o:'#1a2a4a'},d:'Listy dochodzą trochę mokre.'},
+ fotel:{r:1,name:'Zatopiony fotel',p:{a:'#a03a3a',c:'#ffd040',d:'#5a3a1a',o:'#4a1010'},d:'Najwygodniejsze miejsce w akwarium.'},
+ globus:{r:2,name:'Globus',p:{a:'#3a8ad0',c:'#5ab04a',d:'#a07a3a',o:'#1a3a5a'},d:'Na nim akwarium jest małą kropką.'},
+ harfa:{r:2,name:'Złota harfa',p:{a:'#ffd040',c:'#fff0c0',d:'#e0a820',o:'#6a4a08'},d:'Gra sama, gdy przepływa prąd.'},
+ miniakw:{r:2,name:'Akwarium w akwarium',p:{a:'#ff8a2a',c:'#8a8a8a',e:'#5ac8e0',o:'#3a4a5a'},d:'W środku pływa malutka złota rybka.'},
+ krysztkula:{r:3,name:'Kryształowa kula',g:'#c08aff',p:{a:'#6a4a2a',c:'#ffd040',e:'#c0a0ff',o:'#2a1a3a'},d:'Pokazuje, co wypadnie z następnej skrzynki. Podobno.'},
+ ksiega:{r:3,name:'Księga zaklęć',g:'#5affd0',p:{a:'#f0e8d0',c:'#5a4a3a',d:'#6a2a1a',e:'#5affd0',o:'#3a1a0a'},d:'Jedno zaklęcie zamienia wodę w lemoniadę.'},
+ szkielet:{r:4,name:'Szkielet wieloryba',p:{a:'#e8e0d0',e:'#1a1a1a',o:'#6a6050'},d:'Największy mieszkaniec akwarium. Dawniej.'},
+ kosmonauta:{r:4,name:'Zagubiony kosmonauta',g:'#5ac8ff',p:{a:'#e8ecf0',c:'#d03a2a',e:'#5ac8ff',o:'#3a4050'},d:'Szukał Marsa, znalazł rafę.'}};
 // dekoracje wygenerowane przez van-bonga: siatka pikseli {w,h,pal,rows}, znak = indeks koloru w GL, '.' = przezroczysty
 const DIMG={"galeon":{"w":42,"h":44,"pal":["#4f201c","#aa5f2e","#8d5376","#c4b2a3","#a25f70"],"rows":"..................000000....................................0011100...................................011.......................................20.....................................000000000.................................00333320..................................03333330..................................03333330..................................030000000................................030.00..0.0....................00...00....000000000000....................01000.....03333333330.......................0.......0333333330....................000000000...3333333330......0.............00330323...03333333330000000000...........03333333...033333333330.....0.............033333320..0300000000340...02.............03000003..030...000..033000000000........000000000000000000000000003333333.........0333333333..033333333333003320333.........0333333330..033333333330.00..0..00.......0333333333...033333333330.0000000000......0333333333..0343333333330.0333033320......0333333333..00333333333340333333330.......03300000030..0333322333330033333330.......00....000003.0300000000333233333330.......00...20...00000..00020..040332333330......0102.00...........0030....000.003330...000.000011..0........01.00...00000000030.01.0.011100003........01.00...2...0....0300...03331000000.......01..0...000000000000....010300000000......01..0.0.00000000000.....01110111000000....01..03000000000000......0000000000000.....01...000001011000........00000011100000...01000000010001000.........00000000000010000100000000111000...........0000001010000000000001001000000.............00010001111001111110000110000..............0001000000111000000000000000..............000000000000001001000000000...............000001111111111111111110000................0000000000000000000000000............000000000000003000003300000000000003.....0030000033000003000030033003030000033...."},"chatka":{"w":33,"h":36,"pal":["#3a3231","#7fb3ac","#547d76","#5d5a52","#ccc5ad","#918372","#f9fbfd","#e6eff0"],"rows":"...............0000...........................0011110..........................20211120.......................00102221000..0000..............0220220000222230404............003102222102212000545...........2222222210222112022255..........022020122222122112013020........02222202212223002112222120......0220000220333333333012210020....022002222333300003333322222220..0220220220335500000503332121322..00003213333445333354453330121022020202133344444444444444333322221020012333355331311111135533332013000220354444300005030035554331202.02233444444311000000014444333220.02044444444301606060014444440321.0035533355551100505001555555330...00544442533110070000155355533....00553543353003353330344355533....05555444443333333333344445535....33544442435355555555333444433....33555553533366667667333555533....33544444435044444444433444435....53544444453077777727643444430...033444444433077777757333455533...003553555533077777757333500503..50054444444354067777773335000050.50335550055330757777573530000005..0054400000330777777576533000005.50335500000330777777573333335555.50305330000030777777573503335550..5353333300330777777773300033300..553330333003373447737050000030........50330............5555000..."},"glowa":{"w":19,"h":34,"pal":["#2d2927","#7c7962","#99997b","#38342f","#cccda1","#444038","#5b554a","#534845","#6c655c","#bdbdb1"],"rows":".......0000.............001121300........045311415623......01550010007115....0016058111536150...0304601121332100...26011351455511063.013015351810315060.035603753505030603..33057115558170330.050562228171115030.000571121220481700.015731508200765750..77163005455138610..0371166546624287....072115125516230....07615114411670.....07716150712170.....30717115511170.....30715013337770.....00007577777000.....00005177270500.......05500005570........3855555656.........68566667663.......6611622181165......7657855586565......7625211217684......7667676866717....88668666678871888.888222888881222488888851775559756178888877272773862777888.88885885888887888."},"ametyst":{"w":24,"h":32,"pal":["#d2bcdb","#3c253c","#8a62a5","#604174","#4c324f","#a383b2","#2d1b26","#6b5971","#a4a0a4","#a7a0a8"],"rows":"...........011..................12200331..............141332031314............243215025522..........2140422233325122.......441521330600353223.....1123330222220011334.....31313300363333003314...142300335250111500322....34332665232305333222...445132053527355151233...2422450062005333001335.13412425253503003502135..4334633222736003353551.32145300012006446661251133640320261322006505134..1366633152662006326551...31661012263653666622.....1764526415661167664......4166667444446641.........11446447877716............6477147771...............647777441...............6477944477..............177474644...............664446276..............64767777766............661767776677........7776464944777144777....7777766777672647667777..7777776477641667777777......777777777777777...."},"kamlatarnia":{"w":16,"h":32,"pal":["#2a1f22","#514749","#7c6e6b","#b69d89","#463132","#6b5855","#b4b4b5","#e9ddc9","#ddb58a","#b4b5b6"],"rows":"......00000..........0122330.........4021200........0100002514....1121122333545001122322225221210112222222223213.400400030000400..0000000000010...1104111110010...106640444661....416044404664....446643785664....4466488846611...449887778161....436877777741....446877777842....436877777844....446777777741....1468777778444...4448777778021...1548877778010...1140288820151....14438881014....251448784452....5235100015225...1551555551554..55444115554115..55155155555515..51555555555225..51115444455552..51222222225225."},"luk":{"w":39,"h":40,"pal":["#38372a","#5e6049","#747562","#4c4b3c","#949780","#7b796d","#6a665c","#5b584c","#807e72","#56514a"],"rows":"..............0000.00000...........................011211012121133......................0104210310243114333..................01303130001100000333100..............00141020220003000420243410............00310001560622562207500001133..........02114486552642333965578841131.........0100088562944444444492758530030........0108865214494744578484952708623.......000486454484887073777844494648030......00888777727270......01887787755320....0310854447857..........064484555510....010279378830.............7787799931...003004444750...............6694447540..01207557440................3646875761..0053775782..................657894750...373485446..................344675730..0532887740..................346757830..036466475....................54427633..935486777....................477826330.444666743....................88622236..396574453....................78477287...33977773....................777796579..23688783....................74388739..367577363....................77379744..348778884....................48877858..366792773....................61747769...68884583....................25588863..997556977....................77778672..388747844....................688878863.377277773....................73667777..372289843....................48888773.0958457553....................5796764690775459884....................9999246790922279693....................967752590.333848498....................557422990.076788988....................72788992.0748243783....................9833698400529245575....................955779777899080999555555555555555555555999535990"},"przydacznia":{"w":26,"h":24,"pal":["#1c3339","#5e9ca2","#d6f3f1","#7dbabf","#3a7077","#264a4f","#a7cdd0","#697882","#a2abaf","#eef1f0"],"rows":"..........00..00.................0001222234100...........4422303333433240........04112243222220322435.....0423035032222215000640...003233223032323322343240..643353230322222152314336.0002230332132223126402241004322032223333343223162344041403323332222243234433120432230134322222303133240204333432230222215322432340730345323040464440223433107740144333148888344143453..734464033589998832444341..77400313389999984313340....7750034189999998340440.....77444389999999841400.......770038899999884007.........7734489999990407...........77438889888044.............7724888884677..............77448985677................77777777........."},"zloto":{"w":15,"h":24,"pal":["#642a23","#d57e25","#3d1b21","#8f3b26","#cbdfcd","#826c54","#f6e9c4"],"rows":".......00............1110.......00221113022...0002111110333.000023111001032030121111301110030021112102110222222121222203222222212222220022222222222220.2222222222220..222222222220..22222211212222.222422111114230225011016635521210101131334421211121121101320220121262110122500022311202002531013030323332533023333323330500022000020030503033333303300.5002200002200."},"koraldrzewo":{"w":24,"h":34,"pal":["#623d3b","#d08671","#f6f6f5","#913d3a","#e2bca8","#452d2c","#d66b48","#f5f5f6","#3e1c1d","#7f6a5e"],"rows":".........0000...................012210..................1132110................311211133..............1343113356.............001333411470...........33013113111130.........01131210311130..........53111143811410..........31111113801033300.....31333331334813011120...016311301455805311111....003143843880053111210...111113058041093111110..04311338809198008131143.01333330599999800833360.005080008099908003143.....03888088880989311140...5333380088949801111213..51211880809999813114220003111888800999933111340.5503585558009990313110....50.8000900999931337.......899944980910844.00.....8899999990000808.......8889999940809495........88009179998944449.......8880099908009999900.....5088800000908009999....8000885808099998849000.59899988008091995019098.88899995108009990009911..8809009909809995990000......00011090000990...."},"komin":{"w":16,"h":42,"pal":["#431931","#df3624","#a85b6a","#702e5b","#803657","#863367"],"rows":".........0..............00..............01..............010............0110............0110............1111............1110...........01211..........0001202........020010002.......022222222.......030322020.......033402220.......040402020.......040000320.......00032202........020342220.......042032320.......034000300........03042540.......020000320.......022002000.......030342220........00032222.......033000030.......04432020........003330220.......000003300......00042240022......0344220050.....0033435300.....02000032020......00200220002.....003005202030...0000000304300...3002000203303..00003002220000..00000003400223000032320000044020000040002220020...00..00000...."},"dryf":{"w":43,"h":12,"pal":["#3c2321","#714f3f","#62382b","#af876b","#a76a48","#dab99a"],"rows":"...................................001222..............................0100001333341............................0014333431133100.23333222.....2222000000044441435555555335422111535552221133531113333333335553333333332.322111345534511135535334311331444314433112..50224333355555555513330033333314001134440....300001335311543333444444441134411022200...01421351111111111111111111140000122333....044133111122222222222222342222410013300.....03222200002022200003330240022131002210...............30003........00..3331200......"},"ukwialy":{"w":23,"h":26,"pal":["#763637","#8c5045","#c39e77","#c07450","#506c4f","#5d9959","#313d2e","#f6f7f5","#c3db9d"],"rows":".........010...................02323.................0133233..030.......44.013331313.0113.....545.3230453330.000.....46503023663323.66......6403333303333666.003...004033331333136403113.3006313303132316560130.00106666623663454476...00334666666464558866..010000546455655555546...11612566555655588555..031113666555665858566..031310466654666588556...06065555664555665645....6665855665555466666....655588566658565846.....685565646466664586.....58566655645466556.......565648566584446.......2224688546558226.......2222466644456226.......222244443226421........22222224323364..........2222222226.........."}};
 
@@ -3140,8 +3325,8 @@ function bulkOpen(tier,n){
   const tid=S.active,c=CRATES[tier],cost=crateCost(tier,tid);if(c.kind==='e')return;
   n=Math.min(n,Math.floor(S.coins/cost),c.stock?crateStock(tier):n);
   if(n<1){toast('Za mało monet.');return}
-  const fish=[],other={},F=colF();let newSp=0;
-  for(let i=0;i<n;i++){
+  const fish=[],other={},F=colF();let newSp=0;toastQuiet++;
+  try{for(let i=0;i<n;i++){
     S.coins-=cost;if(c.stock){if(crateStock(tier)>=c.stock.max)S.stockT[tier]=c.stock.s;S.stock[tier]--}
     M0tier=tier;stat('cr');
     let forced=null;if(c.pity){S.pity=(S.pity||0)+1;if(S.pity>=c.pity)forced=roll([0,0,0,90,10])}
@@ -3149,7 +3334,7 @@ function bulkOpen(tier,n){
     if(res.kind==='f'&&!res.egg){const b=res.sh?2:1;if(!((F[res.id]||0)&b)){F[res.id]=(F[res.id]||0)|b;newSp++}
       fish.push({u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0})}
     else{grant(res,tid);const k=res.kind==='x'?MODS[res.id].name:res.kind==='c'?'Pusta skrzynia (zwrot)':DEC[res.id].name;other[k]=(other[k]||0)+1}
-  }
+  }}finally{toastQuiet--}
   S.bulk={tid,fish,other,n,name:c.name,newSp};save();renderAll();showBulk();
   fanfare(Math.max(0,...fish.map(f=>SP[f.s].r)));
 }
@@ -3367,7 +3552,13 @@ function dlgClose(yes){
   document.getElementById('dlg').classList.add('hide');
   if(yes&&cb)cb(v);
 }
-function toast(m){const d=document.createElement('div');d.className='tst';d.textContent=m;document.getElementById('toast').appendChild(d);setTimeout(()=>d.remove(),3300)}
+// powiadomienia: w rogu ekranu, najwyżej 4 naraz (starsze znikają), można je wyłączyć przyciskiem u góry; podczas otwierania wielu skrzynek wyciszone
+let toastQuiet=0;
+function toast(m){if(S.notif===false||toastQuiet)return;const box=document.getElementById('toast');
+  while(box.children.length>=4)box.firstChild.remove();
+  const d=document.createElement('div');d.className='tst';d.textContent=m;box.appendChild(d);setTimeout(()=>d.remove(),3300)}
+function toggleNotif(){S.notif=S.notif===false;save();notifBtn();if(S.notif)toast('Powiadomienia włączone')}
+function notifBtn(){const b=document.getElementById('notifBtn');if(b)b.textContent='POWIADOMIENIA: '+(S.notif===false?'NIE':'TAK')}
 function fishImg(f,sc){sc=sc||(fishScale(f)===2?2:3);if(!f.h)return`<img class="mini" src="${img('f',f.s,f.sh,sc)}">`;
   const k='h'+f.u+f.sh+sc;if(!IMG[k]){const s=fishSpr(f,0),c=document.createElement('canvas');c.width=s.width*sc;c.height=s.height*sc;
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(s,0,0,c.width,c.height);IMG[k]=c.toDataURL()}
@@ -3666,7 +3857,7 @@ function eggPanel(t){
 }
 // ───────────────────────── arena: statystyki i walki ─────────────────────────
 // Kształt ryby decyduje o „klasie”: [życie, atak, obrona, szybkość]
-const ARCH={klasyk:[1,1,1,1],motylek:[.9,1,1,1.2],pufer:[1.5,.9,1.3,.6],tunczyk:[1,1.2,.9,1.4],gupik:[.8,.9,.8,1.4],toporek:[.8,.9,1,1.3],krewetka:[.7,1.1,.9,1.3],konik:[.8,1,1,1.2],
+const ARCH={klasyk:[1,1,1,1],murena:[1.1,1.4,.8,1.1],fladra:[1.2,.8,1.3,.8],homar:[1.2,1.3,1.4,.6],motylek:[.9,1,1,1.2],pufer:[1.5,.9,1.3,.6],tunczyk:[1,1.2,.9,1.4],gupik:[.8,.9,.8,1.4],toporek:[.8,.9,1,1.3],krewetka:[.7,1.1,.9,1.3],konik:[.8,1,1,1.2],
  kula:[1.4,.8,1.2,.7],samoglow:[1.6,.8,1.1,.6],zolw:[1.3,.7,1.6,.5],rak:[1.1,1.1,1.4,.6],dyskowiec:[1.1,.9,1.2,.9],
  rekin:[1.1,1.4,.9,1],pila:[1,1.5,1,.8],miecz:[.9,1.4,.8,1.3],wedkarz:[1,1.4,.9,.8],dlugi:[1.2,1.2,.9,.9],kalmar:[1.1,1.3,.8,1.1],
  meduza:[.9,1.2,.7,.9],osmiornica:[1,1.2,1,1],skalar:[.9,1.1,1,1.1],plaszczka:[1.2,1,1,1],ufo:[1,1.2,1.1,1],aksolotl:[1.3,.9,1,.9],
@@ -3854,7 +4045,7 @@ addEventListener('keydown',e=>{if(dlgCb){if(e.key==='Enter'){e.preventDefault();
   if(e.shiftKey&&(e.key==='K'||e.key==='k')){setAuto(!S.auto);return}
   if(e.key==='f'||e.key==='F')toggleFs();else if(e.key==='Escape'&&document.body.classList.contains('fs')&&!document.fullscreenElement)document.body.classList.remove('fs')});
 document.getElementById('muteBtn').onclick=e=>{S.mute=!S.mute;e.target.textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');save()};
-document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');musBtn();
+document.getElementById('muteBtn').textContent='DŹWIĘK: '+(S.mute?'NIE':'TAK');musBtn();notifBtn();
 document.getElementById('title').addEventListener('click',()=>{const now=Date.now();titleClicks=titleClicks.filter(t=>now-t<2000);titleClicks.push(now);
   if(titleClicks.length>=5){titleClicks=[];setAuto(!S.auto)}});
 document.getElementById('autoTag').onclick=()=>setAuto(false);
@@ -3985,7 +4176,8 @@ const achDone=()=>S.ach||(S.ach={});
 function achCheck(){const A=achDone();let got=[];
   for(const[id,name,,pts,pr]of ACH)if(!A[id]){const[c,m]=pr();if(c>=m){A[id]=Date.now();S.pr.pts+=pts;got.push([name,pts])}}
   if(!got.length)return;
-  for(const[n,p]of got)toast(`🏆 Osiągnięcie: ${n} · +${p} pkt prestiżu`);
+  if(got.length>2)toast(`🏆 ${got.length} osiągnięcia: ${got.map(x=>x[0]).join(', ')} · +${got.reduce((a,x)=>a+x[1],0)} pkt prestiżu`);
+  else for(const[n,p]of got)toast(`🏆 Osiągnięcie: ${n} · +${p} pkt prestiżu`);
   fanfare(3);save();renderPanel()}
 let albSub='ryby';
 const ALBI={};
