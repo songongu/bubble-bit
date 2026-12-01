@@ -61,11 +61,12 @@ body.fs #fsBtn{display:none}
 .item:last-child{border:0}
 .btns{display:flex;gap:6px}
 .btns button{padding:4px 7px;font-size:12px}
-.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.acard{background:var(--panel2);padding:8px;text-align:center;box-shadow:0 0 0 2px #000;min-height:118px}
-.acard .nm{font-weight:bold;font-size:12px;margin-top:4px}
-.acard .ds{font-size:11px;color:var(--dim)}
-.locked{filter:brightness(0) opacity(.55)}
+.item.pick{cursor:pointer}
+.item.pick:hover{background:#ffffff0a}
+.item.sel{background:#6a7fd033;box-shadow:inset 3px 0 0 #6a7fd0}
+.item.off{opacity:.45;cursor:default}
+.pair{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;font-size:22px;font-weight:bold;color:var(--dim)}
+.slot{width:84px;height:60px;display:flex;align-items:center;justify-content:center;background:#0b0e18;box-shadow:0 0 0 2px #000;font-size:12px}
 textarea{width:100%;min-height:70px;background:#0b0e18;color:var(--ink);border:0;box-shadow:0 0 0 2px #000;font:12px monospace;padding:6px;resize:vertical}
 #modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:10}
 #modal.hide{display:none}
@@ -425,7 +426,14 @@ const DEC={
  krysztal:{r:3,name:'Kryształ',g:'#8af0ff',p:{a:'#4ac8e8',c:'#c8f8ff',o:'#1a4a6a'},d:'Brzęczy cicho, kiedy nikt nie patrzy.'},
  wrak:{r:4,name:'Wrak statku',p:{a:'#6a4a2a',c:'#8a6a3a',e:'#1a1008',o:'#2a1a0a'},d:'Kapitan wciąż szuka swojej fajki.'},
  latarnia:{r:4,name:'Latarnia głębin',g:'#ffd070',p:{e:'#ffe8a0',o:'#3a3020'},d:'Świeci dla zagubionych rybek.'},
- nurek:{r:4,name:'Posąg nurka',p:{a:'#5a6a7a',c:'#d8a040',e:'#9fe0ff',o:'#1a2028'},d:'Patrzy. Zawsze patrzy.'}};
+ nurek:{r:4,name:'Posąg nurka',p:{a:'#5a6a7a',c:'#d8a040',e:'#9fe0ff',o:'#1a2028'},d:'Patrzy. Zawsze patrzy.'},
+ // ozdoby świetlne: rysowane proceduralnie (PROC), same robią sobie poświatę
+ lampion:{r:1,name:'Lampion',d:'Papierowy, a jakoś nie przemaka.'},
+ grzybki:{r:2,name:'Świecące grzybki',d:'Lepiej ich nie jeść. Ryby wiedzą.'},
+ girlanda:{r:2,name:'Girlanda świetlna',d:'Święta w akwarium trwają cały rok.'},
+ neon:{r:3,name:'Neonowa rybka',d:'Czasem mruga. To nie usterka, to styl.'},
+ sloj:{r:3,name:'Słój świetlików',d:'Świetliki pod wodą? Nie pytaj.'},
+ plazma:{r:4,name:'Kula plazmowa',d:'Pioruny w szkle. Ryby się gapią godzinami.'}};
 
 const NAMES=['Bulbul','Płetwuś','Kapitan','Fasolka','Zyzio','Bąbel','Szprotka','Gacek','Pan Łuska','Iskra','Kleks','Tofik','Pestka','Rysio','Bajtek','Kiwi','Gil','Okruszek','Piksel','Bit','Ziutek','Mela','Grażka','Kruszyna','Sznurek','Profesor','Bzyk','Lolek','Hela','Kropka'];
 
@@ -440,27 +448,35 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function fresh(){
   const s={coins:40,total:0,clickLvl:0,goldLvl:0,filterLvl:0,feedLvl:0,xpv:2,active:'staw',fast:false,mute:false,
-    tanks:{},album:{},dalbum:{},used:[],lastCode:'',last:Date.now()};
+    tanks:{},used:[],lastCode:'',last:Date.now()};
   for(const t of TIDS) s.tanks[t]={un:t==='staw',capLvl:0,fish:[],decor:[]};
   s.tanks.staw.fish.push({u:uid(),s:'plotka',sh:0,n:pick(NAMES),xp:0});
   s.tanks.staw.decor.push({u:uid(),d:'roslina',x:40,y:162},{u:uid(),d:'kamien',x:250,y:166});
-  s.album.plotka={n:1,sh:0}; s.dalbum.roslina=1; s.dalbum.kamien=1;
   return s;
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
 if(!S||!S.tanks) S=fresh();
+delete S.album;delete S.dalbum; // album usunięty z gry
 function save(){S.last=Date.now();localStorage.setItem(SAVE,JSON.stringify(S));}
+
+// gatunek ryby: zwykła ryba -> SP, krzyżówka -> opis zapisany w samej rybie (f.h)
+const HSP=new Map();
+function spOf(f){
+  if(!f.h)return SP[f.s];
+  let o=HSP.get(f.h);
+  if(!o){const h=f.h;o={t:h.t,r:h.r,name:h.name,sh:'hyb',b:h.b?1:0,g:h.gl||null,hy:1,gen:h.gen||1,
+    d:`Krzyżówka (pokolenie ${h.gen||1}): ${h.pa[0]} × ${h.pa[1]}.`};HSP.set(f.h,o)}
+  return o;
+}
+const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r===4?2:1;
 
 // ───────────────────────── ekonomia ─────────────────────────
 const cap=t=>4+S.tanks[t].capLvl;
-const fishInc=f=>{const sp=SP[f.s];return RAR[sp.r].inc*TANKS[sp.t].mult*(f.sh?3:1);};
-function albumBonus(t){
-  const all=Object.keys(SP).filter(k=>SP[k].t===t), got=all.filter(k=>S.album[k]);
-  return got.length*0.05+(got.length===all.length?0.25:0);
-}
+const HYB_BONUS=1.2;
+const fishInc=f=>{const sp=spOf(f);return RAR[sp.r].inc*TANKS[sp.t].mult*(f.sh?3:1)*(f.h?HYB_BONUS:1);};
 function tankBonus(t){
-  let b=albumBonus(t);
+  let b=0;
   for(const d of S.tanks[t].decor) b+=RAR[DEC[d.d].r].dec;
   return b;
 }
@@ -473,12 +489,12 @@ const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
 const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.3,otchlan:1.6},PASSIVE=1;
-const growMax=f=>{const sp=SP[f.s];return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
+const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>20+10*(S.feedLvl||0);
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
 // migracja zapisów: stare EXP liczone w sekundach (120..2400) -> przelicz proporcjonalnie
 {const OLD=[120,300,600,1200,2400];if(S.feedLvl==null)S.feedLvl=0;
- if(!S.xpv){for(const t in S.tanks)for(const f of S.tanks[t].fish){if(!SP[f.s])continue;
+ if(!S.xpv){for(const t in S.tanks)for(const f of S.tanks[t].fish){if(f.h||!SP[f.s])continue;
    const g=f.xp==null?1:Math.min(1,f.xp/OLD[SP[f.s].r]);f.xp=g*growMax(f)}S.xpv=2}}
 const growth=f=>Math.min(1,(f.xp||0)/growMax(f));
 const STAGES=[[.25,'Narybek'],[.6,'Młoda'],[1,'Dorastająca']];
@@ -551,6 +567,105 @@ function fishSprite(s,sh,flip){
   const sp=SP[s];
   return SPR[k]=build(SHAPES[sp.sh],fishPal(s,sh),flip,sp.r===4?2:1);
 }
+
+// ───────────────────────── krzyżówki ─────────────────────────
+// Siatka ryby: {w,h,c:[komórka|null]}, komórka = {c:kolor, k:rola}; rola: o=obrys, e/w=oko, x=reszta.
+// Krzyżówka zapisuje swoją siatkę w rybie (f.h.g), więc krzyżówkę da się dalej krzyżować i wysyłać kodem.
+const GL='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function speciesGrid(s,sh){
+  const tpl=SHAPES[SP[s].sh],pal=fishPal(s,sh),w=Math.max(...tpl.map(r=>r.length)),h=tpl.length,c=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ch=tpl[y][x];let cell=null;
+    if(ch&&ch!=='.'&&ch!==' '){const col=ch==='w'?'#ffffff':ch==='e'&&!pal.e?'#111111':ch==='o'?(pal.o||shade(pal.b,.4)):pal[ch];
+      if(col)cell={c:col,k:ch==='o'||ch==='e'||ch==='w'?ch:'x'}}
+    c.push(cell)}
+  return{w,h,c};
+}
+function unpackGrid(g){const c=[];for(const ch of g.rows){const i=GL.indexOf(ch);c.push(i<0?null:{c:g.pal[i][0],k:g.pal[i][1]})}return{w:g.w,h:g.h,c}}
+function packGrid(G){const pal=[],idx={};let rows='';
+  for(const cell of G.c){if(!cell){rows+='.';continue}const key=cell.c+cell.k;
+    if(idx[key]==null){if(pal.length>=GL.length){rows+='.';continue}idx[key]=pal.length;pal.push([cell.c,cell.k])}rows+=GL[idx[key]]}
+  return{w:G.w,h:G.h,pal,rows}}
+const GRID=new Map();
+function fishGrid(f){
+  if(!f.h)return speciesGrid(f.s,f.sh);
+  let G=GRID.get(f.h);if(!G){G=unpackGrid(f.h.g);GRID.set(f.h,G)}
+  if(!f.sh)return G;
+  return{w:G.w,h:G.h,c:G.c.map(x=>x&&(x.k==='w'||x.k==='e'?x:{c:hue(x.c,150),k:x.k}))};
+}
+function gridCanvas(G,flip,sc){
+  const c=document.createElement('canvas');c.width=G.w*sc;c.height=G.h*sc;const g=c.getContext('2d');
+  for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const cell=G.c[y*G.w+x];if(!cell)continue;
+    g.fillStyle=cell.c;g.fillRect((flip?G.w-1-x:x)*sc,y*sc,sc,sc)}
+  return c;
+}
+// sprite dowolnej ryby (zwykłej lub krzyżówki)
+function fishSpr(f,flip){
+  if(!f.h)return fishSprite(f.s,f.sh,flip);
+  const k='h_'+f.u+f.sh+flip;if(SPR[k])return SPR[k];
+  return SPR[k]=gridCanvas(fishGrid(f),flip,fishScale(f));
+}
+// najczęstszy kolor danej roli (np. ciało, obrys)
+function topColor(G,role){const n={};let best=null,bn=0;
+  for(const x of G.c)if(x&&x.k===role){n[x.c]=(n[x.c]||0)+1;if(n[x.c]>bn){bn=n[x.c];best=x.c}}return best}
+// Krzyżowanie: siatki rodziców nakładamy (wyrównane do głowy, czyli prawej krawędzi, i do środka w pionie),
+// potem każdy piksel bierzemy od jednego z rodziców. Kto „rządzi” danym miejscem, decydują losowe plamy
+// (najbliższy z kilku losowych punktów), z odrobiną pojedynczych przeskoków dla ziarnistości.
+function crossGrids(A,B,R){
+  const W=Math.max(A.w,B.w),H=Math.max(A.h,B.h),P=[A,B];
+  const off=P.map(G=>({x:W-G.w,y:(H-G.h)>>1}));
+  const at=(i,x,y)=>{const G=P[i],xx=x-off[i].x,yy=y-off[i].y;return xx<0||yy<0||xx>=G.w||yy>=G.h?null:G.c[yy*G.w+xx]};
+  const n=3+Math.floor(R()*4),pts=[];
+  for(let i=0;i<n;i++)pts.push({x:R()*W,y:R()*H,o:i<2?i:R()<.5?0:1});
+  const eyeP=R()<.5?0:1,body=P.map(G=>topColor(G,'x')||'#888888'),line=P.map((G,i)=>topColor(G,'o')||shade(body[i],.4));
+  let c=[],src=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let best=1e9,o=0;for(const p of pts){const d=(p.x-x)**2+((p.y-y)*1.6)**2;if(d<best){best=d;o=p.o}}
+    if(R()<.07)o=1-o;
+    let cell=at(o,x,y);
+    // oko zawsze od jednego rodzica: jego oko zostaje, oko drugiego zamienia się w ciało
+    const ce=at(eyeP,x,y);if(ce&&(ce.k==='e'||ce.k==='w')){cell=ce;o=eyeP}
+    else if(cell&&(cell.k==='e'||cell.k==='w'))cell={c:body[o],k:'x'};
+    c.push(cell);src.push(o);
+  }
+  const idx=(x,y)=>y*W+x,filled=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!!c[idx(x,y)];
+  // sprzątanie: zostaje tylko największy spójny kawałek, bez pojedynczych sterczących pikseli
+  for(let pass=0;pass<2;pass++){const nc=c.slice();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!c[idx(x,y)]||c[idx(x,y)].k==='e'||c[idx(x,y)].k==='w')continue;
+      const nb=filled(x-1,y)+filled(x+1,y)+filled(x,y-1)+filled(x,y+1);if(nb<=1)nc[idx(x,y)]=null}c=nc}
+  const comp=new Int32Array(W*H).fill(-1);let bestC=-1,bestN=0,id=0;
+  for(let i=0;i<W*H;i++){if(!c[i]||comp[i]>=0)continue;let cnt=0;const st=[i];comp[i]=id;
+    while(st.length){const j=st.pop(),x=j%W,y=(j/W)|0;cnt++;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(filled(xx,yy)&&comp[idx(xx,yy)]<0){comp[idx(xx,yy)]=id;st.push(idx(xx,yy))}}}
+    if(cnt>bestN){bestN=cnt;bestC=id}id++}
+  for(let i=0;i<W*H;i++)if(comp[i]!==bestC)c[i]=null;
+  // nowy obrys po krawędzi, kolorem obrysu rodzica, od którego pochodzi piksel
+  const out=c.map((cell,i)=>{if(!cell||cell.k==='e'||cell.k==='w')return cell;const x=i%W,y=(i/W)|0;
+    const edge=!filled(x-1,y)||!filled(x+1,y)||!filled(x,y-1)||!filled(x,y+1);
+    return edge?{c:line[src[i]],k:'o'}:cell});
+  // przycięcie pustych brzegów
+  let x0=W,x1=-1,y0=H,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(out[idx(x,y)]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(x1<0)return A;
+  const G={w:x1-x0+1,h:y1-y0+1,c:[]};
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)G.c.push(out[idx(x,y)]);
+  return G;
+}
+// nazwa krzyżówki: początek pierwszej nazwy + koniec drugiej (Płotka × Karaś -> Płoraś)
+function hybName(a,b){
+  const w1=a.split(' ')[0],w2=b.split(' ')[0];
+  const p=w1.slice(0,Math.max(2,Math.ceil(w1.length/2))),q=w2.slice(Math.floor(w2.length/2)).toLowerCase();
+  return p+q;
+}
+function breedFish(A,B){
+  const sa=spOf(A),sb=spOf(B),GA=fishGrid(A),GB=fishGrid(B);
+  // za mały ścinek (rodzice o bardzo różnych kształtach) -> losujemy plamy jeszcze raz
+  const cnt=G=>G.c.filter(Boolean).length,need=.55*Math.min(cnt(GA),cnt(GB));let G;
+  for(let i=0;i<12;i++){const g=crossGrids(GA,GB,rnd(1+Math.floor(Math.random()*2147483000)));if(!G||cnt(g)>cnt(G))G=g;if(cnt(G)>=need)break}
+  const top=Math.max(sa.r,sb.r),up=top<4&&Math.random()<.15,gl=[sa.g,sb.g].filter(Boolean);
+  const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
+    pa:[sa.name,sb.name],gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
+  return{f:{u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0},up};
+}
 // sprite w skali 1 (także legendarne): do kart na pasku losowania
 function iconSprite(it){
   if(it.kind==='d')return decSprite(it.id);
@@ -558,7 +673,64 @@ function iconSprite(it){
   return SPR[k]=build(SHAPES[SP[it.id].sh],fishPal(it.id,it.sh),false,1);
 }
 const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,THEMES[tid].plant,t,seed)},
-  ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,THEMES[tid].anem,t,seed)}};
+  ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,THEMES[tid].anem,t,seed)},
+  lampion:{w:9,h:17,f:drawLampion},grzybki:{w:15,h:10,f:drawGrzybki},girlanda:{w:33,h:15,f:drawGirlanda},
+  neon:{w:20,h:15,f:drawNeon},sloj:{w:10,h:14,f:drawSloj},plazma:{w:14,h:18,f:drawPlazma}};
+// ───── ozdoby świetlne ─────
+const px=(g,col,x,y,w=1,h=1)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function drawLampion(g,x,by,tid,t,seed){
+  const fl=.85+.15*Math.sin(t*9+seed)*Math.sin(t*3.3+seed*2);
+  pixGlow(g,x+4.5,by-10,15,'#ffb050',.32*fl);
+  px(g,'#4a3020',x+4,by-5,1,5);px(g,'#2a1a10',x+2,by-1,5,1); // kij i podstawka
+  px(g,'#000000',x+1,by-14,7,9);px(g,'#c0302a',x+1,by-13,7,7);
+  px(g,'#ffcc60',x+3,by-12,3,5);px(g,fl>.9?'#fff4c0':'#ffe090',x+4,by-11,1,3);
+  px(g,'#3a2010',x+2,by-15,5,1);px(g,'#3a2010',x+2,by-6,5,1);px(g,'#ffcc33',x+4,by-17,1,2);
+}
+function drawGrzybki(g,x,by,tid,t,seed){
+  for(const[dx,h,w,ph]of[[1,6,5,0],[6,9,6,2],[11,4,4,4]]){
+    const pul=.6+.4*Math.sin(t*1.7+ph+seed),cx=x+dx+w/2;
+    pixGlow(g,cx,by-h,7+w,'#5ef0ff',.22*pul);
+    px(g,'#d8e8e0',cx-.5,by-h+1,1,h-1);
+    px(g,'#0a3040',x+dx,by-h-1,w,2);px(g,pul>.7?'#b0ffff':'#5ef0ff',x+dx+1,by-h-2,w-2,2);
+    px(g,'#ffffff',x+dx+1,by-h-2,1,1);
+  }
+}
+function drawGirlanda(g,x,by,tid,t,seed){
+  const C=['#ff4a4a','#ffd040','#4aff8a','#4ac8ff','#ff6aff'];
+  px(g,'#3a2a1a',x,by-14,1,14);px(g,'#3a2a1a',x+32,by-14,1,14);
+  for(let i=1;i<32;i++){const yy=by-13+Math.round(Math.sin(i/32*Math.PI)*5);px(g,'#202020',x+i,yy)}
+  const step=Math.floor(t*4);
+  for(let k=0;k<7;k++){const i=3+k*4.3,yy=by-12+Math.round(Math.sin(i/32*Math.PI)*5),on=(k+step)%3!==0,col=C[(k+seed)%C.length];
+    if(on)pixGlow(g,x+i+.5,yy+1.5,6,col,.35);
+    px(g,'#000',x+i-.5,yy,2,3);px(g,on?col:shade(col,.35),x+i,yy+1,1,2);if(on)px(g,'#ffffff',x+i,yy+1)}
+}
+const NEON=["......pppp..........","....pp....pp.....pp.","..pp..........pp.p..","pp....p.........p...","p.............pp.p..","..pp........pp....pp","....pppppppp........"];
+function drawNeon(g,x,by,tid,t,seed){
+  // co jakiś czas mrugnie, jak prawdziwy neon
+  const fr=Math.floor(t*12),blink=((fr*7+seed*13)%97)<4,on=!blink,a=on?.3+.05*Math.sin(t*20):.05;
+  pixGlow(g,x+10,by-9,15,'#ff4ad0',a);
+  px(g,'#1a1a22',x+3,by-2,14,2);px(g,'#30303c',x+9,by-4,2,2);
+  for(let y=0;y<NEON.length;y++)for(let i=0;i<20;i++)if(NEON[y][i]==='p')px(g,on?(y===0||i<2?'#ffd0f4':'#ff4ad0'):'#5a2050',x+i,by-12+y);
+}
+function drawSloj(g,x,by,tid,t,seed){
+  pixGlow(g,x+5,by-6,12,'#e8ff60',.2+.06*Math.sin(t*2+seed));
+  px(g,'#8a6a3a',x+2,by-14,6,2);px(g,'#cfe8f0',x+1,by-12,1,11);px(g,'#cfe8f0',x+8,by-12,1,11);px(g,'#cfe8f0',x+1,by-1,8,1);
+  g.globalAlpha=.25;px(g,'#cfe8f0',x+2,by-12,6,11);g.globalAlpha=1;
+  for(let k=0;k<4;k++){const ph=k*1.7+seed,on=Math.sin(t*3+ph*3)>-.3;
+    const fx=x+2+Math.round(2.5+2.4*Math.sin(t*1.3+ph)),fy=by-3-Math.round(4+3.5*Math.sin(t*.9+ph*2));
+    if(on){px(g,'#f8ff90',fx,fy);g.globalAlpha=.5;px(g,'#e8ff60',fx-1,fy);px(g,'#e8ff60',fx+1,fy);px(g,'#e8ff60',fx,fy-1);px(g,'#e8ff60',fx,fy+1);g.globalAlpha=1}}
+}
+function drawPlazma(g,x,by,tid,t,seed){
+  const cx=x+7,cy=by-11,R=rnd(1+Math.floor(t*14)+seed*1000);
+  pixGlow(g,cx,cy,18,'#c06bff',.3+.08*Math.sin(t*5));
+  px(g,'#000',x+3,by-4,8,4);px(g,'#3a3a48',x+4,by-3,6,3);px(g,'#6a6a7a',x+4,by-3,6,1);
+  for(let y=-6;y<=6;y++)for(let i=-6;i<=6;i++){const d=i*i+y*y;if(d<=36&&d>25)px(g,'#8a7ab8',cx+i,cy+y)}
+  g.globalAlpha=.3;for(let y=-5;y<=5;y++)for(let i=-5;i<=5;i++)if(i*i+y*y<=25)px(g,'#2a0a4a',cx+i,cy+y);g.globalAlpha=1;
+  // pioruny od środka do szkła, co klatkę inne
+  for(let k=0;k<4;k++){const a=R()*6.28;let px0=cx,py0=cy;
+    for(let s=1;s<=5;s++){const r=s*1.1,xx=cx+Math.cos(a)*r+(R()-.5)*1.4,yy=cy+Math.sin(a)*r+(R()-.5)*1.4;px(g,s>3?'#ff9aff':'#e8c8ff',xx,yy);px0=xx;py0=yy}}
+  px(g,'#ffffff',cx-.5,cy-.5,2,2);px(g,'#ffffff',cx-3,cy-4);
+}
 function drawAnemone(g,x,by,pal,t,seed){
   g.fillStyle=pal.o;g.fillRect(x+1,by-3,10,3);g.fillStyle=pal.a;g.fillRect(x+2,by-3,8,2);
   for(let k=0;k<8;k++){const h=5+((seed+k*5)%4);
@@ -640,7 +812,7 @@ function syncEnts(){
   const fl=S.tanks[S.active].fish,ids=new Set(fl.map(f=>f.u));
   ents=ents.filter(e=>ids.has(e.f.u));
   for(const f of fl)if(!ents.find(e=>e.f.u===f.u)){
-    const sp=SP[f.s],s=fishSprite(f.s,f.sh,0);
+    const sp=spOf(f),s=fishSpr(f,0);
     const e={f,sp,w:s.width,h:s.height,x:Math.random()*(300-s.width),y:sp.b?SAND-s.height+5:20+Math.random()*100,dir:1,ph:Math.random()*9,hop:0};
     newTarget(e);ents.push(e);
   }
@@ -731,7 +903,7 @@ function draw(){
     if(b.r===1)ctx.fillRect(x,y,2,2);else{ctx.fillRect(x+1,y,2,1);ctx.fillRect(x,y+1,1,2);ctx.fillRect(x+3,y+1,1,2);ctx.fillRect(x+1,y+3,2,1)}}
   // ryby
   for(const e of ents){
-    const s=fishSprite(e.f.s,e.f.sh,e.dir<0?1:0);
+    const s=fishSpr(e.f,e.dir<0?1:0);
     let ox=Math.round(e.x),oy=Math.round(e.y+Math.sin(e.ph)*(e.sp.sh==='meduza'||e.sp.sh==='osmiornica'?2:e.sp.b?0:1)-Math.sin(e.hop*Math.PI)*6);
     if(e.sp.g){ // pikselowa poświata
       const cx=ox+e.w/2,cy=oy+e.h/2,R=Math.max(e.w,e.h)*.9,pul=.75+.25*Math.sin(T*2+e.ph);
@@ -818,19 +990,15 @@ function rollItem(tier,tid,r){
 }
 // wynik trafia do zapisu od razu (żeby odświeżenie strony w trakcie animacji nie zjadło monet), pokazujemy go dopiero po zatrzymaniu
 function grant(res,tid){
-  const tank=S.tanks[tid];let extra='',isNew;
+  const tank=S.tanks[tid];let extra='';
   if(res.kind==='f'){
-    isNew=!S.album[res.id];
     const f={u:uid(),s:res.id,sh:res.sh,n:pick(NAMES),xp:0};tank.fish.push(f);
-    const a=S.album[res.id]||{n:0,sh:0};a.n++;if(res.sh)a.sh=1;S.album[res.id]=a;
     extra=`<div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s</div>`;
   }else{
-    isNew=!S.dalbum[res.id];
     if(tank.decor.length>=MAXDEC){const v=decSell({d:res.id},tid);gain(v);extra=`<div>Brak miejsca na dekoracje, sprzedana za ${fmt(v)}</div>`}
     else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
-    S.dalbum[res.id]=(S.dalbum[res.id]||0)+1;
   }
-  return{isNew,extra};
+  return{extra};
 }
 function openCrate(tier,free){
   const tid=S.active,c=CRATES[tier],cost=c.cost*TANKS[tid].cm;
@@ -845,7 +1013,7 @@ function openCrate(tier,free){
   const top=c.w.reduce((a,v,i)=>v?i:a,0);
   if(top>res.r&&Math.random()<.6)strip[WIN+(Math.random()<.5?1:-1)]=rollItem(tier,tid,top);
   const g=grant(res,tid);save();
-  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,isNew:g.isNew,extra:g.extra,
+  M={tier,tid,res,strip,t:0,ot:0,done:false,tick:-1,extra:g.extra,
     off0:3*STEP,off1:WIN*STEP+CW/2+(Math.random()-.5)*30};
   document.getElementById('modal').classList.remove('hide');
   document.getElementById('mTitle').textContent=c.name+' · '+TANKS[tid].name;
@@ -860,7 +1028,7 @@ function reveal(){
   const res=M.res,nm=res.kind==='f'?SP[res.id].name:DEC[res.id].name;
   if(M.tid===S.active)syncEnts();
   document.getElementById('mText').innerHTML=`<div class="r${res.r}" style="font-size:13px;letter-spacing:2px">${RAR[res.r].name.toUpperCase()}${res.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}</div>
-    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}${M.isNew?' <span style="color:#fff;font-size:12px">NOWOŚĆ!</span>':''}</div>${M.extra}
+    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.extra}
     <div class="small">${res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
   const cost=CRATES[M.tier].cost*TANKS[M.tid].cm;
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button> <button onclick="again()" data-cost="${cost}">JESZCZE RAZ (${fmt(cost)})</button>`;
@@ -869,7 +1037,7 @@ function reveal(){
 function again(){const t=M.tier;closeModal();openCrate(t)}
 function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
-mc.addEventListener('pointerdown',()=>{if(M&&!M.done)reveal()});
+mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.breed?breedReveal:reveal)()});
 function drawCard(it,x,y,t){
   const col=RAR[it.r].col,mid=y+Math.floor(CH*.45);
   mg.fillStyle='#000';mg.fillRect(x-1,y-1,CW+2,CH+2);
@@ -879,7 +1047,7 @@ function drawCard(it,x,y,t){
   mg.fillStyle=col;mg.fillRect(x,y+CH-3,CW,3);
   const s=iconSprite(it),sc=Math.max(1,Math.floor(Math.min((CW-4)/s.width,(CH-9)/s.height)));
   const w=s.width*sc,h=s.height*sc,sx=x+((CW-w)>>1),sy=y+((CH-3-h)>>1);
-  if(PROC[it.id]){mg.save();mg.translate(sx,sy);mg.scale(sc,sc);PROC[it.id].f(mg,0,PROC[it.id].h,M.tid,t,3);mg.restore()}
+  if(PROC[it.id]){mg.save();mg.beginPath();mg.rect(x,y,CW,CH-3);mg.clip();mg.translate(sx,sy);mg.scale(sc,sc);PROC[it.id].f(mg,0,PROC[it.id].h,M.tid,t,3);mg.restore()}
   else mg.drawImage(s,sx,sy,w,h);
   if(it.sh){mg.fillStyle='#fff';for(const[a,b]of[[x+4,y+4],[x+CW-5,y+CH-9]]){mg.fillRect(a,b-1,1,3);mg.fillRect(a-1,b,3,1)}}
 }
@@ -913,7 +1081,7 @@ function drawModal(dt){
 // ───────────────────────── wymiana ─────────────────────────
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36).padStart(4,'0').slice(-4)}
 function encode(f){
-  const p=JSON.stringify({v:1,s:f.s,h:f.sh?1:0,n:f.n,u:f.u,x:Math.floor(f.xp||0)});
+  const o={v:1,s:f.s,h:f.sh?1:0,n:f.n,u:f.u,x:Math.floor(f.xp||0)};if(f.h)o.y=f.h;const p=JSON.stringify(o);
   const b=btoa(unescape(encodeURIComponent(p))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return'AKW-'+b+'-'+hsh(b+'|akw');
 }
@@ -923,12 +1091,12 @@ function decode(code){
   if(hsh(m[1]+'|akw')!==m[2])throw'Kod jest uszkodzony: sprawdź, czy skopiowałeś go w całości.';
   let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
   const o=JSON.parse(decodeURIComponent(escape(atob(b))));
-  if(!SP[o.s])throw'Nieznany gatunek.';
+  if(o.y?!validHyb(o.y):!SP[o.s])throw'Nieznany gatunek.';
   return o;
 }
 function sendFish(u){
   const tank=S.tanks[S.active],f=tank.fish.find(x=>x.u===u);if(!f)return;
-  if(!confirm(`Wysłać ${f.n} (${SP[f.s].name})? Ryba zniknie z twojego akwarium, a dostaniesz kod do przekazania innemu graczowi.`))return;
+  if(!confirm(`Wysłać ${f.n} (${spOf(f).name})? Ryba zniknie z twojego akwarium, a dostaniesz kod do przekazania innemu graczowi.`))return;
   tank.fish=tank.fish.filter(x=>x.u!==u);S.used.push(u);if(selU===u)closeCard();S.lastCode=encode(f);syncEnts();save();
   tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);
 }
@@ -936,39 +1104,39 @@ function importFish(){
   const ta=document.getElementById('imp');let o;
   try{o=decode(ta.value)}catch(e){toast(typeof e==='string'?e:'Nie da się odczytać kodu.');return}
   if(S.used.includes(o.u)){toast('Ten kod został już użyty na tym komputerze.');return}
-  const t=SP[o.s].t;
+  const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y)nf.h=o.y;
+  const sp=spOf(nf),t=sp.t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
   if(S.tanks[t].fish.length>=cap(t)){toast(`${TANKS[t].name} jest pełny.`);return}
-  const f={u:o.u,s:o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};f.xp=Math.max(0,Math.min(growMax(f),+o.x||0));
+  const f=nf;f.xp=Math.max(0,Math.min(growMax(f),+o.x||0));
   S.tanks[t].fish.push(f);S.used.push(o.u);
-  const a=S.album[o.s]||{n:0,sh:0};a.n++;if(f.sh)a.sh=1;S.album[o.s]=a;
   ta.value='';if(S.active===t)syncEnts();save();renderAll();
-  toast(`Przypłynął ${f.n} (${SP[o.s].name})! → ${TANKS[t].name}`);fanfare(SP[o.s].r);
+  toast(`Przypłynął ${f.n} (${sp.name})! → ${TANKS[t].name}`);fanfare(sp.r);
 }
 
 // ───────────────────────── interfejs ─────────────────────────
-let tab='sklep',selU=null;
+let tab='sklep',selU=null,bsel=[];
 function growAll(dt,quiet){for(const t of TIDS)if(S.tanks[t].un)for(const f of S.tanks[t].fish){const m=growMax(f);
   if((f.xp||0)<m){f.xp=Math.min(m,(f.xp||0)+dt);if(f.xp>=m&&t===S.active&&!quiet)grownUp(f)}}}
 function grownUp(f){const e=ents.find(x=>x.f.u===f.u);if(e){burst(e.x+e.w/2,e.y+e.h/2,'#ffcc33',14);pop(e.x+e.w/2,e.y-2,'DOROSŁA!','#ffe080')}
-  toast(`${f.n} (${SP[f.s].name}) dorosła! Pełna cena: ${fmt(fishSellFull(f))}`);beep(990,.12,'triangle',.05,1480)}
+  toast(`${f.n} (${spOf(f).name}) dorosła! Pełna cena: ${fmt(fishSellFull(f))}`);beep(990,.12,'triangle',.05,1480)}
 function findFish(u){for(const t of TIDS){const f=S.tanks[t].fish.find(x=>x.u===u);if(f)return f}return null}
 function showCard(u){selU=u;renderCard()}
 function closeCard(){selU=null;document.getElementById('fcard').style.display='none'}
 function renderCard(){
   const el=document.getElementById('fcard'),f=selU&&S.tanks[S.active].fish.find(x=>x.u===selU);
   if(!f){closeCard();return}
-  const sp=SP[f.s];
+  const sp=spOf(f);
   el.innerHTML=`<button class="x" onclick="closeCard()">✕</button>
-  <div class="row">${fishImg(f.s,f.sh,sp.r===4?2:3)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}
+  <div class="row">${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}
   <div class="small"><span class="r${sp.r}">${sp.name} · ${RAR[sp.r].name}</span></div></div></div>
   <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> · EXP <span id="fcXp">${Math.floor(f.xp||0)}/${growMax(f)}</span></div>
   ${xpBar(f)}
   <div class="small" id="fcLeft">${timeLeft(f)}</div>
-  <div class="small">Dochód: <b style="color:var(--ink)">+${fmt(fishInc(f))}/s</b>${f.sh?' (błyszcząca ×3)':''}</div>
+  <div class="small">Dochód: <b style="color:var(--ink)">+${fmt(fishInc(f))}/s</b>${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka ×1.2)':''}</div>
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}</div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
-  <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button></div>
+  <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button>${growth(f)>=1?`<button onclick="breedFrom('${f.u}')">KRZYŻUJ ⚤</button>`:''}</div>
   <div class="small" style="margin-top:6px">Karma (klik w wodę lub rybę): <b id="fcFeed" style="color:#7cf08a">+${feedXp()} EXP</b> · samo z siebie: +${PASSIVE} EXP/s</div>`;
   el.style.display='block';
 }
@@ -984,7 +1152,10 @@ function updGrowthUI(){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const d=document.createElement('div');d.className='tst';d.textContent=m;document.getElementById('toast').appendChild(d);setTimeout(()=>d.remove(),3300)}
-function fishImg(s,sh,sc=3){return`<img class="mini" src="${img('f',s,sh,sc)}">`}
+function fishImg(f,sc){sc=sc||(fishScale(f)===2?2:3);if(!f.h)return`<img class="mini" src="${img('f',f.s,f.sh,sc)}">`;
+  const k='h'+f.u+f.sh+sc;if(!IMG[k]){const s=fishSpr(f,0),c=document.createElement('canvas');c.width=s.width*sc;c.height=s.height*sc;
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(s,0,0,c.width,c.height);IMG[k]=c.toDataURL()}
+  return`<img class="mini" src="${IMG[k]}">`}
 function decImg(d,sc=2){return`<img class="mini" src="${img('d',d,0,sc)}">`}
 
 let lastTabs='',lastFs='';
@@ -998,14 +1169,14 @@ function renderTanks(){
     `<button onclick="toggleFs()">✕ WYJDŹ</button>`;
   if(fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'')!==lastFs){lastFs=fs.replace(/<span id="fs\w+">[^<]*<\/span>/g,'');document.getElementById('fsHud').innerHTML=fs}
   const t=S.active,T=S.tanks[t];
-  document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> (album +${Math.round(albumBonus(t)*100)}%) · <b>${fmt(tankRate(t))}</b>/s`;
+  document.getElementById('tankInfo').innerHTML=`Ryby <b>${T.fish.length}/${cap(t)}</b> · Dekoracje <b>${T.decor.length}/${MAXDEC}</b> · Bonus <b>+${Math.round(tankBonus(t)*100)}%</b> · <b>${fmt(tankRate(t))}</b>/s`;
 }
 function setTank(t){closeCard();food=[];S.active=t;ents=[];ev=null;syncEnts();renderAll();save()}
 function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.tanks[t].un=true;
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'],['album','Album'],['wymiana','Wymiana']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'],['krzyz','Krzyżówki'],['wymiana','Wymiana']];
   document.getElementById('panelTabs').innerHTML=tabs.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderPanel()">${n}</button>`).join('');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
@@ -1022,8 +1193,8 @@ function renderPanel(){
   }else if(tab==='ryby'){
     h+=`<div class="card"><h3>RYBY · ${K.name.toUpperCase()} (${T.fish.length}/${cap(t)})</h3><div class="list">`;
     if(!T.fish.length)h+=`<div class="small">Pusto. Kup skrzynkę w sklepie!</div>`;
-    for(const f of [...T.fish].sort((a,b)=>SP[b.s].r-SP[a.s].r)){const sp=SP[f.s];
-      h+=`<div class="item">${fishImg(f.s,f.sh,sp.r===4?2:3)}<div class="grow"><b style="cursor:pointer" title="zmień imię" onclick="rename('${f.u}')">${esc(f.n)} ✎</b>${f.sh?' <span style="color:#fff">✦</span>':''}
+    for(const f of [...T.fish].sort((a,b)=>spOf(b).r-spOf(a).r)){const sp=spOf(f);
+      h+=`<div class="item">${fishImg(f)}<div class="grow"><b style="cursor:pointer" title="zmień imię" onclick="rename('${f.u}')">${esc(f.n)} ✎</b>${f.sh?' <span style="color:#fff">✦</span>':''}
       <div class="small"><span class="r${sp.r}">${sp.name}</span> · +${fmt(fishInc(f))}/s · ${stage(f)}</div>${xpBar(f,1)}</div>
       <div class="btns"><button data-sell="${f.u}" onclick="sellFish('${f.u}')">${fmt(fishSell(f))}</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
@@ -1034,18 +1205,17 @@ function renderPanel(){
       h+=`<div class="item">${decImg(d.d)}<div class="grow"><b class="r${D.r}">${D.name}</b><div class="small">+${Math.round(RAR[D.r].dec*100)}% dochodu</div></div>
       <button onclick="sellDec('${d.u}')">${fmt(decSell(d,t))}</button></div>`}
     h+=`</div></div>`;
-  }else if(tab==='album'){
-    const total=Object.keys(SP).length,got=Object.keys(SP).filter(k=>S.album[k]).length;
-    h+=`<div class="card"><h3>ALBUM · ${got}/${total} GATUNKÓW</h3><div class="small">Każdy odkryty gatunek: +5% dochodu jego akwarium. Pełny zestaw: dodatkowo +25%.</div></div>`;
-    for(const tt of TIDS){
-      h+=`<div class="card"><h3>${TANKS[tt].name.toUpperCase()} · +${Math.round(albumBonus(tt)*100)}%</h3><div class="album">`;
-      for(const k of Object.keys(SP).filter(k=>SP[k].t===tt).sort((a,b)=>SP[a].r-SP[b].r)){const sp=SP[k],a=S.album[k];
-        h+=`<div class="acard"><img class="mini ${a?'':'locked'}" src="${img('f',k,a&&a.sh?1:0,sp.r===4?2:3)}">
-        <div class="nm ${a?'r'+sp.r:''}">${a?sp.name:'???'}</div><div class="ds">${a?`posiadane: ${a.n}${a.sh?' · ✦':''}`:RAR[sp.r].name}</div></div>`}
-      h+=`</div></div>`}
-    h+=`<div class="card"><h3>DEKORACJE · ${Object.keys(S.dalbum).length}/${Object.keys(DEC).length}</h3><div class="album">`;
-    for(const k in DEC){const D=DEC[k],a=S.dalbum[k];
-      h+=`<div class="acard"><img class="mini ${a?'':'locked'}" src="${img('d',k,0,3)}"><div class="nm ${a?'r'+D.r:''}">${a?D.name:'???'}</div><div class="ds">${a?D.d:RAR[D.r].name}</div></div>`}
+  }else if(tab==='krzyz'){
+    bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
+    const sel=bsel.map(u=>T.fish.find(f=>f.u===u)),cost=breedCost(),full=T.fish.length>=cap(t);
+    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców (15% szans na awans o poziom) i +20% dochodu. Rodzice zostają. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
+    <div class="pair"><div class="slot">${sel[0]?fishImg(sel[0],2):'?'}</div>×<div class="slot">${sel[1]?fishImg(sel[1],2):'?'}</div></div>
+    <div style="text-align:center">${sel.length===2?(full?`<span class="small">Akwarium pełne: zrób miejsce na potomka.</span>`:`<button class="ok" data-cost="${cost}" onclick="doBreed()">KRZYŻUJ · ${fmt(cost)}</button>`):`<span class="small">Wybrano ${sel.length}/2</span>`}</div></div>`;
+    h+=`<div class="card"><h3>RYBY W TYM AKWARIUM</h3><div class="list">`;
+    if(!T.fish.length)h+=`<div class="small">Pusto.</div>`;
+    for(const f of [...T.fish].sort((a,b)=>growth(b)-growth(a)||spOf(b).r-spOf(a).r)){const sp=spOf(f),ad=growth(f)>=1,on=bsel.includes(f.u);
+      h+=`<div class="item ${ad?'pick':'off'} ${on?'sel':''}" ${ad?`onclick="toggleBreed('${f.u}')"`:''}>${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}
+      <div class="small"><span class="r${sp.r}">${sp.name}</span>${sp.hy?' · krzyżówka':''} · ${ad?'dorosła':stage(f)+' '+Math.floor(growth(f)*100)+'%'}</div></div>${on?'<b>✓</b>':''}</div>`}
     h+=`</div></div>`;
   }else if(tab==='wymiana'){
     h+=`<div class="card"><h3>JAK TO DZIAŁA</h3><div class="small">Żeby wysłać rybę: zakładka <b>Ryby</b> → <b>WYŚLIJ</b>. Ryba znika, a ty dostajesz kod. Przekaż go znajomemu (Discord, SMS, cokolwiek), a on wkleja go poniżej i ryba przypływa do niego. Każdy kod da się użyć raz na danym komputerze.</div></div>`;
@@ -1062,8 +1232,61 @@ function buyUp(id){
 }
 function sellFish(u){const T=S.tanks[S.active],f=T.fish.find(x=>x.u===u);if(!f)return;
   const young=growth(f)<1?`\n${f.n} jeszcze nie dorosła: dostaniesz ${fmt(fishSell(f))} zamiast ${fmt(fishSellFull(f))}.`:'';
-  if((SP[f.s].r>=2||f.sh||young)&&!confirm(`Sprzedać ${f.n} (${SP[f.s].name}) za ${fmt(fishSell(f))}?${young}`))return;
+  if((spOf(f).r>=2||f.sh||f.h||young)&&!confirm(`Sprzedać ${f.n} (${spOf(f).name}) za ${fmt(fishSell(f))}?${young}`))return;
   gain(fishSell(f));T.fish=T.fish.filter(x=>x.u!==u);if(selU===u)closeCard();syncEnts();beep(400,.08,'triangle',.05,250);save();renderAll()}
+const breedCost=()=>{const T=S.tanks[S.active],fs=bsel.map(u=>T.fish.find(f=>f.u===u)).filter(Boolean);
+  return Math.floor(.75*fs.reduce((a,f)=>a+fishSellFull(f),0))};
+function toggleBreed(u){bsel=bsel.includes(u)?bsel.filter(x=>x!==u):[...bsel,u].slice(-2);beep(600,.04,'square',.03);renderPanel()}
+function breedFrom(u){if(!bsel.includes(u))bsel=[...bsel.filter(x=>x!==u),u].slice(-2);tab='krzyz';renderPanel();
+  if(bsel.length<2)toast('Wybierz drugą dorosłą rybę w zakładce Krzyżówki.')}
+function doBreed(){
+  const t=S.active,T=S.tanks[t],fs=bsel.map(u=>T.fish.find(f=>f.u===u));
+  if(fs.length!==2||fs.some(f=>!f||growth(f)<1)){toast('Potrzebne są dwie dorosłe ryby.');return}
+  if(T.fish.length>=cap(t)){toast('Akwarium pełne.');return}
+  const cost=breedCost();if(S.coins<cost){toast('Za mało monet.');return}
+  S.coins-=cost;const res=breedFish(fs[0],fs[1]);T.fish.push(res.f);save();
+  const G=fishGrid(res.f),ord=[];G.c.forEach((c,i)=>{if(c)ord.push(i)});
+  for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+  M={breed:1,tid:t,res:{r:spOf(res.f).r,sh:res.f.sh},pa:fs,child:res.f,G,ord,up:res.up,t:0,ot:0,done:false};
+  document.getElementById('modal').classList.remove('hide');
+  document.getElementById('mTitle').textContent='Krzyżówka · '+TANKS[t].name;
+  document.getElementById('mBtns').innerHTML='';
+  document.getElementById('mText').innerHTML=`<div style="font-size:16px">Mieszamy piksele…</div><div class="small">kliknij, aby pominąć</div>`;
+  beep(300,.1,'triangle',.06,600);
+  if(S.fast)breedReveal();
+}
+const BREED_T=2.2;
+function breedReveal(){
+  if(!M||M.done)return;M.done=true;M.t=BREED_T;
+  const f=M.child,sp=spOf(f);if(M.tid===S.active)syncEnts();
+  document.getElementById('mText').innerHTML=`<div class="r${sp.r}" style="font-size:13px;letter-spacing:2px">${RAR[sp.r].name.toUpperCase()}${f.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}${M.up?' · <span style="color:#fff">AWANS RZADKOŚCI!</span>':''}</div>
+    <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${sp.r}">${esc(sp.name)}</div>
+    <div>${esc(f.n)} płynie do akwarium · +${fmt(fishInc(f))}/s (gdy dorośnie: ${fmt(fishSellFull(f))})</div><div class="small">${esc(sp.d)}</div>`;
+  const cost=breedCost();
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">SUPER!</button> <button onclick="closeModal();doBreed()" data-cost="${cost}">JESZCZE RAZ (${fmt(cost)})</button>`;
+  fanfare(sp.r+(f.sh?2:0)+(M.up?1:0));renderAll();
+}
+function drawBreed(dt){
+  if(!M.done){M.t+=dt;if(M.t>=BREED_T)breedReveal()}else M.ot+=dt;
+  mg.fillStyle='#0b0e18';mg.fillRect(0,0,MW,MH);
+  const rc=RAR[M.res.r].col;mg.fillStyle=rc;mg.fillRect(0,0,MW,2);mg.fillRect(0,MH-2,MW,2);
+  // rodzice po bokach, potomek w środku
+  const fit=(s,box)=>Math.max(1,Math.floor(Math.min(box/s.width,box/s.height)));
+  const put=(s,cx,box)=>{const sc=fit(s,box);mg.drawImage(s,Math.round(cx-s.width*sc/2),Math.round(MH/2-s.height*sc/2),s.width*sc,s.height*sc)};
+  put(fishSpr(M.pa[0],0),30,36);put(fishSpr(M.pa[1],0),190,36);
+  mg.fillStyle='#8a93b0';mg.fillRect(58,37,5,1);mg.fillRect(60,35,1,5);mg.fillRect(157,36,5,1);mg.fillRect(157,38,5,1);
+  const G=M.G,sc=Math.max(1,Math.floor(Math.min(64/G.w,56/G.h))),ox=Math.round(110-G.w*sc/2),oy=Math.round(MH/2-G.h*sc/2);
+  const p=M.done?1:Math.min(1,M.t/(BREED_T*.85)),n=Math.floor(M.ord.length*p);
+  if(M.done)pixGlow(mg,110,MH/2,36,rc,.3*(.8+.2*Math.sin(M.ot*4)));
+  for(let k=0;k<n;k++){const i=M.ord[k],cell=G.c[i];mg.fillStyle=cell.c;mg.fillRect(ox+(i%G.w)*sc,oy+((i/G.w)|0)*sc,sc,sc)}
+  if(!M.done&&n<M.ord.length){const i=M.ord[n];mg.fillStyle='#fff';mg.fillRect(ox+(i%G.w)*sc,oy+((i/G.w)|0)*sc,sc,sc);
+    if(Math.random()<.5)beep(700+Math.random()*900,.015,'square',.015)}
+  if(M.done&&(M.res.r>=3||M.res.sh)&&Math.random()<.5){mg.fillStyle=Math.random()<.5?'#fff':rc;mg.fillRect(Math.round(70+Math.random()*80),Math.round(6+Math.random()*64),1,1)}
+}
+function validHyb(y){
+  try{const g=y.g;return!!(g&&TANKS[y.t]&&RAR[y.r]&&Array.isArray(y.pa)&&y.pa.length===2&&[y.name,...y.pa].every(n=>typeof n==='string'&&/^[\p{L} ]{1,40}$/u.test(n))&&(y.gl==null||/^#[0-9a-f]{6}$/i.test(y.gl))&&g.w>0&&g.h>0&&g.w<=80&&g.h<=60&&
+    typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
+}
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
 function rename(u){const f=S.tanks[S.active].fish.find(x=>x.u===u);if(!f)return;const n=prompt('Nowe imię:',f.n);if(n&&n.trim()){f.n=n.trim().slice(0,20);save();renderPanel();if(selU===u)renderCard()}}
@@ -1097,7 +1320,7 @@ let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
-  update(dt);draw();if(M)drawModal(dt);
+  update(dt);draw();if(M)(M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
   tabT+=dt;if(tabT>1){tabT=0;renderTanks()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
