@@ -693,9 +693,13 @@ const fishScale=f=>f.h?(f.h.z||1):SP[f.s].r===4?2:1;
 
 // ───────────────────────── ekonomia ─────────────────────────
 const cap=t=>4+S.tanks[t].capLvl;
-const HYB_BONUS=1.2;
+// krzyżówka: h.v = dochód w „jednostkach” (bez mnożnika zbiornika); potomek dostaje 1.5× sumy rodziców
+const HYB_BONUS=1.2,HYB_SUM=1.5,HYB_UP=2;
+const hybV=f=>f.h.v??RAR[f.h.r].inc*HYB_BONUS;
 // pełny dochód dorosłej ryby; rosnąca ryba zarabia od 25% (narybek) do 100% (dorosła), tak jak cena
-const fishIncFull=f=>{const sp=spOf(f);return RAR[sp.r].inc*TANKS[sp.t].mult*(f.sh?3:1)*(f.h?HYB_BONUS:1);};
+const fishIncFull=f=>{const sp=spOf(f);return(f.h?hybV(f):RAR[sp.r].inc)*TANKS[sp.t].mult*(f.sh?3:1);};
+// ile potomek dwóch ryb będzie zarabiał po dorośnięciu (bez losowego awansu i błysku)
+const childV=(A,B,up)=>HYB_SUM*(fishIncFull(A)+fishIncFull(B))/TANKS[spOf(A).t].mult*(up?HYB_UP/HYB_SUM:1);
 const fishInc=f=>fishIncFull(f)*(.25+.75*growth(f));
 const incTxt=f=>`+${fmt(fishInc(f))}/s`+(growth(f)<1?` (dorosła: +${fmt(fishIncFull(f))}/s)`:'');
 function tankBonus(t){
@@ -888,8 +892,10 @@ function breedFish(A,B){
   for(let i=0;i<12;i++){const g=crossGrids(GA,GB,rnd(1+Math.floor(Math.random()*2147483000)));if(!G||cnt(g)>cnt(G))G=g;if(cnt(G)>=need)break}
   const top=Math.max(sa.r,sb.r),up=top<4&&Math.random()<.15,gl=[sa.g,sb.g].filter(Boolean);
   const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
-    pa:[sa.name,sb.name],pm:rollPm(),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
-  return{f:{u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0},up};
+    pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
+  const f={u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0};
+  f.xp=growMax(f)/2; // potomek rodzi się w połowie dorastania
+  return{f,up};
 }
 // sprite w skali 1 (także legendarne): do kart na pasku losowania
 function iconSprite(it){
@@ -1427,7 +1433,7 @@ function renderCard(){
   <div class="small" style="margin-top:8px">Wzrost: <b id="fcStage" style="color:var(--ink)">${stage(f)}</b> · <span id="fcPct">${Math.floor(growth(f)*100)}%</span> · EXP <span id="fcXp">${Math.floor(f.xp||0)}/${growMax(f)}</span></div>
   ${xpBar(f)}
   <div class="small" id="fcLeft">${timeLeft(f)}</div>
-  <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishInc(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka ×1.2)':''}</div>
+  <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishInc(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka)':''}</div>
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}${f.h?` · losowa ×${(f.h.pm||1).toFixed(2)}`:''}</div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
   <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button>${growth(f)>=1?`<button onclick="breedFrom('${f.u}')">KRZYŻUJ ⚤</button>`:''}</div>
@@ -1520,8 +1526,9 @@ function renderPanel(){
   }else if(tab==='krzyz'){
     bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
     const sel=bsel.map(u=>T.fish.find(f=>f.u===u));
-    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców (15% szans na awans o poziom), +20% dochodu i <b>losową cenę</b> (od ×0.35 do ×5.6). <b>Rodzice znikają</b>, zostaje tylko potomek. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
+    h+=`<div class="card"><h3>KRZYŻÓWKI · ${K.name.toUpperCase()}</h3><div class="small">Wybierz dwie <b>dorosłe</b> ryby z tego akwarium. Potomek dostaje losową mieszankę pikseli obojga rodziców (każda krzyżówka jest inna!), rzadkość lepszego z rodziców i <b>dochód 1.5× większy niż obojga rodziców razem</b> (15% szans na awans rzadkości: wtedy ×2). Rodzi się w połowie dorastania. Cena jest <b>losowa</b> (od ×0.35 do ×5.6). <b>Rodzice znikają</b>, zostaje tylko potomek, więc zwalnia się miejsce. Krzyżówki można krzyżować dalej i wysyłać kodem.</div>
     <div class="pair"><div class="slot">${sel[0]?fishImg(sel[0],2):'?'}</div>×<div class="slot">${sel[1]?fishImg(sel[1],2):'?'}</div></div>
+    ${sel.length===2?`<div class="small" style="text-align:center;margin-bottom:6px">Rodzice razem: <b style="color:var(--ink)">+${fmt(fishIncFull(sel[0])+fishIncFull(sel[1]))}/s</b> → potomek po dorośnięciu: <b style="color:#7cf08a">+${fmt(childV(sel[0],sel[1])*TANKS[t].mult)}/s</b></div>`:''}
     <div style="text-align:center">${sel.length===2?`<button class="ok" onclick="doBreed()">KRZYŻUJ ⚤</button>`:`<span class="small">Wybrano ${sel.length}/2</span>`}</div></div>`;
     h+=`<div class="card"><h3>RYBY W TYM AKWARIUM</h3><div class="list">`;
     if(!T.fish.length)h+=`<div class="small">Pusto.</div>`;
@@ -1594,7 +1601,7 @@ function drawBreed(dt){
 }
 function validHyb(y){
   try{const g=y.g;return!!(g&&TANKS[y.t]&&RAR[y.r]&&Array.isArray(y.pa)&&y.pa.length===2&&[y.name,...y.pa].every(n=>typeof n==='string'&&/^[\p{L} ]{1,40}$/u.test(n))&&(y.gl==null||/^#[0-9a-f]{6}$/i.test(y.gl))&&g.w>0&&g.h>0&&g.w<=80&&g.h<=60&&
-    (y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
+    (y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
 }
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
