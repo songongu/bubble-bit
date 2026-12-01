@@ -405,7 +405,90 @@ meduza:[
 ".f.f..f.f.",
 "f..f.f..f.",
 ".f..f.f..f",
-"f.f..f..f."]};
+"f.f..f..f."],
+mlot:[
+"..................ooo.",
+"..........oo......obeo",
+"f........obo......obbo",
+"ff..ooooobbbooooooobbo",
+".ffobbbbbbbbbbbsbbbbbo",
+"..fbbbsbbbbbbbbbbbbbbo",
+".ffollllllllllllllllbo",
+"ff..oolloooolllllloobo",
+"f.......ofo.......obeo",
+"..................ooo."],
+pirania:[
+"....ooo......",
+"..oobbboo....",
+"f.obbbbbbboo.",
+"ffbbsbbbbbweo",
+"ffbbsbbbbbbbo",
+"f.olllllllwwo",
+"..oollllllwo.",
+"....ooolloo..",
+"......oo....."],
+rozgwiazda:[
+".....o.....",
+"....obo....",
+"....oso....",
+"oooobsboooo",
+"obbbslsbbbo",
+".oobsssboo.",
+"..obbobbo..",
+".obbo.obbo.",
+"obo.....obo"],
+slimak:[
+"....oooo......",
+"...obbbbo.....",
+"..obsssbbo..o.",
+"..obsbbsbo..eo",
+"..obsbssbo.olo",
+"oooobbbbooolo.",
+"ollllllllllo..",
+".oooooooooo..."],
+jezyk:[
+"..f..f..f....",
+"...oooooo....",
+"f.obbbbbbo.f.",
+".obbsbbbbbo..",
+"fobbbbbbbwbof",
+"ffbbsbbbbebo.",
+"fobbbbbbbbbof",
+".ollllllllo..",
+"f.olllllloo.f",
+"...oooooo....",
+"..f..f..f...."],
+wstega:[
+"....f.ff.ff.ff.ff.ffff.fff..",
+"f..ooooooooooooooooooooooo..",
+"ffobsbbbsbbbsbbbsbbbsbbbbwo.",
+".fbbbsbbbsbbbsbbbsbbbsbbbeoo",
+"ffollllllllllllllllllllllbo.",
+"f..ooooooooooooooooooooolo..",
+"........................oo.."],
+raszpla:[
+"..........oo........",
+".........obbo.......",
+"f....ooooobbbbooo...",
+"ffoobbsbbsbbsbbbbwo.",
+"ffbbbsbbsbbsbbbbbeoo",
+"f..ollllllllllllllo.",
+"....offo...offo.oo..",
+"....ff......ff......"],
+diabel:[
+".......fff......",
+"......f...f.....",
+"......f....fsss.",
+"..oooooo....sws.",
+".obbbbbbo...sss.",
+"obbbbbbbbo......",
+"fbbbbbbweoo.....",
+"ffbbbbbbbbwowow.",
+"fbbbbbbbbooooooo",
+"ffbbbbbbbbwowow.",
+"fobbbbbbbbbbbbo.",
+".olllllllllllo..",
+"..ooooooooooo..."]};
 
 const SP={
  plotka:{t:'staw',r:0,name:'Płotka',sh:'klasyk',p:{b:'#9fb3bf',l:'#dfe8ec',s:'#7d93a0',f:'#d0574a'},d:'Srebrna, płochliwa i zawsze w grupie.'},
@@ -557,7 +640,57 @@ const SP={
  szmaragd:{t:'jaskinia',r:2,name:'Szmaragdowiec',sh:'skalar',g:'#5aff8a',p:{b:'#1a8a4a',l:'#8affb0',s:'#ffffff',f:'#0e6a36'},d:'Cenniejszy niż kamień, od którego wziął imię.'},
  rubinrak:{t:'jaskinia',r:2,name:'Rubinowy rak',sh:'rak',b:1,g:'#ff3a5a',p:{b:'#a01a3a',l:'#ff6a8a',s:'#ffffff',f:'#6a0e26'},d:'Szczypce ma z czystego rubinu.'},
  meduzakw:{t:'jaskinia',r:3,name:'Meduza kwarcowa',sh:'meduza',g:'#e0f0ff',p:{b:'#c8d8f0',l:'#ffffff',s:'#c08aff',f:'#a8b8e0'},d:'Dzwoni cicho, gdy płynie.'},
- jaskinior:{t:'jaskinia',r:4,name:'Strażnik kryształów',sh:'samoglow',g:'#3affe0',p:{b:'#2a2a4a',l:'#3affe0',s:'#ff8af0',f:'#1a1a36'},d:'Najstarsza istota w jaskini. Pamięta jej powstanie.'}
+ jaskinior:{t:'jaskinia',r:4,name:'Strażnik kryształów',sh:'samoglow',g:'#3affe0',p:{b:'#2a2a4a',l:'#3affe0',s:'#ff8af0',f:'#1a1a36'},d:'Najstarsza istota w jaskini. Pamięta jej powstanie.'},
+ jazgarz:{t:'staw',r:0,name:'Jazgarz',sh:'klasyk',p:{b:'#8a8a52',l:'#d0cc98',s:'#5a5a30',f:'#a09a5a'},d:'Śluzowaty, kolczasty i dumny z obu tych rzeczy.'},
+ blotniarek:{t:'staw',r:0,name:'Ślimak błotniarek',sh:'slimak',b:1,p:{b:'#8a6a3a',l:'#c8b08a',s:'#5a4020',f:'#6a5a40'},d:'Wolno, ale do przodu. Zwykle.'},
+ kielb:{t:'staw',r:1,name:'Kiełb',sh:'gupik',p:{b:'#a8a890',l:'#e0e0d0',s:'#6a6a58',f:'#c0b080'},d:'Mały, ale już ma wąsik.'},
+ pirsas:{t:'staw',r:2,name:'Pirania sąsiada',sh:'pirania',p:{b:'#6a7a88',l:'#ffb0a0',s:'#4a5866',f:'#e04a3a'},d:'Uciekła z akwarium za płotem. Nie oddamy.'},
+ wegelek:{t:'staw',r:3,name:'Węgorz elektryczny',sh:'dlugi',g:'#ffff5a',p:{b:'#3a4a5a',l:'#a0b8c8',s:'#ffe84a',f:'#2a3a48'},d:'Ładuje telefon, jeśli poprosisz grzecznie.'},
+ wodnik:{t:'staw',r:4,name:'Wodnik',sh:'wstega',g:'#8aff9a',p:{b:'#3a8a5a',l:'#a0f0b0',s:'#1a5a3a',f:'#5aff8a'},d:'Duch stawu. Przychodzi tylko do czystej wody.'},
+ gwpurpur:{t:'rafa',r:0,name:'Rozgwiazda purpurowa',sh:'rozgwiazda',b:1,p:{b:'#c03a8a',l:'#ffa0d0',s:'#ffe0a0',f:'#8a2a5a'},d:'Leży i świeci przykładem.'},
+ kardynal:{t:'rafa',r:1,name:'Kardynałek',sh:'klasyk',p:{b:'#e02a3a',l:'#ff9aa0',s:'#1a1a2a',f:'#ff5a6a'},d:'Nosi czerwień z godnością.'},
+ jezowka:{t:'rafa',r:1,name:'Jeżówka',sh:'jezyk',p:{b:'#e0c060',l:'#fff0b0',s:'#8a6a2a',f:'#a08040'},d:'Przytulisz? Nie przytulisz.'},
+ glowomlot:{t:'rafa',r:2,name:'Głowomłot',sh:'mlot',p:{b:'#7a8a9a',l:'#e0e8f0',s:'#4a5a6a',f:'#5a6a7a'},d:'Wbija gwoździe w rafę. Nikt nie wie po co.'},
+ nagoskrz:{t:'rafa',r:3,name:'Ślimak nagoskrzelny',sh:'slimak',b:1,p:{b:'#a04aff',l:'#ffd04a',s:'#ff7a1a',f:'#ff4ad0'},d:'Najmodniejszy ślimak na całej rafie.'},
+ wstegor:{t:'rafa',r:4,name:'Wstęgor królewski',sh:'wstega',p:{b:'#d8e0e8',l:'#ffffff',s:'#7a8a9a',f:'#ff3a4a'},d:'Ma pięć metrów i grzywę jak lew.'},
+ czarnogeb:{t:'otchlan',r:0,name:'Czarnogęb',sh:'pirania',g:'#5ef0ff',p:{b:'#2a2a3a',l:'#5a5a7a',s:'#1a1a2a',f:'#3a3a5a'},d:'Uśmiecha się w ciemności. To nie jest uspokajające.'},
+ slimwidmo:{t:'otchlan',r:1,name:'Ślimak widmo',sh:'slimak',b:1,ghost:1,g:'#c0e0ff',p:{b:'#c0d0e0',l:'#f0f8ff',s:'#8aa0c0',f:'#a0b0d0'},d:'Zostawia świecący ślad. Prawie romantyczne.'},
+ rozgcien:{t:'otchlan',r:1,name:'Rozgwiazda cieni',sh:'rozgwiazda',b:1,g:'#ff5ec8',p:{b:'#4a2a6a',l:'#8a5aaa',s:'#ff5ec8',f:'#3a1a5a'},d:'Gwiazda, której nie widać z powierzchni.'},
+ jezglab:{t:'otchlan',r:2,name:'Jeżyk głębinowy',sh:'jezyk',g:'#b26bff',p:{b:'#3a2a4a',l:'#7a5a8a',s:'#b26bff',f:'#5a3a6a'},d:'Świeci kolcami, żeby nikt nie wpadł.'},
+ mlotcien:{t:'otchlan',r:3,name:'Młot cieni',sh:'mlot',g:'#6affd0',p:{b:'#2a3a4a',l:'#6a8aaa',s:'#1a2a3a',f:'#3a4a5a'},d:'Widzi w ciemności obydwoma końcami głowy.'},
+ wazmorski:{t:'otchlan',r:4,name:'Wąż z otchłani',sh:'wstega',g:'#ff5aa0',p:{b:'#4a1a3a',l:'#aa5a8a',s:'#ff3a8a',f:'#7a2a5a'},d:'Marynarze opowiadają o nim od stuleci.'},
+ szronozab:{t:'lod',r:0,name:'Szronozęb',sh:'pirania',p:{b:'#8aa8c8',l:'#e0f0ff',s:'#5a7898',f:'#a0c0e0'},d:'Gryzie zimnem.'},
+ sniezgw:{t:'lod',r:0,name:'Śnieżna rozgwiazda',sh:'rozgwiazda',b:1,p:{b:'#e0eef8',l:'#ffffff',s:'#a0c8e8',f:'#c0d8f0'},d:'Każda ma inny wzór, jak płatek śniegu.'},
+ szadziak:{t:'lod',r:1,name:'Szadziak',sh:'jezyk',p:{b:'#a0c8e0',l:'#f0faff',s:'#5a8aaa',f:'#c8e8ff'},d:'Kolce z czystego lodu.'},
+ slimlod:{t:'lod',r:2,name:'Lodowy ślimak',sh:'slimak',b:1,g:'#c8f4ff',p:{b:'#5a8ab8',l:'#d0f0ff',s:'#e0f8ff',f:'#7aa8d8'},d:'Muszla nigdy nie topnieje.'},
+ mrozmlot:{t:'lod',r:3,name:'Mroźny młot',sh:'mlot',p:{b:'#4a6a8a',l:'#c8e0f0',s:'#2a4a6a',f:'#6a8aaa'},d:'Rozbija kry na lunch.'},
+ zorza:{t:'lod',r:4,name:'Zorza polarna',sh:'wstega',g:'#8affd0',p:{b:'#2a8a7a',l:'#8affd0',s:'#c06bff',f:'#5affb0'},d:'Ktoś ją złowił z nieba. Teraz pływa.'},
+ zarozab:{t:'wulkan',r:0,name:'Żarozębka',sh:'pirania',g:'#ff8a3a',p:{b:'#8a2a1a',l:'#ffa05a',s:'#4a1a0a',f:'#ff6a1a'},d:'Zęby ma rozgrzane do czerwoności.'},
+ rozgzar:{t:'wulkan',r:0,name:'Rozżarzona rozgwiazda',sh:'rozgwiazda',b:1,g:'#ff6a1a',p:{b:'#c03a1a',l:'#ffb05a',s:'#ffe07a',f:'#8a2a0a'},d:'Lepiej nie siadać.'},
+ slimbaz:{t:'wulkan',r:1,name:'Ślimak bazaltowy',sh:'slimak',b:1,p:{b:'#3a3a3a',l:'#8a7a6a',s:'#ff6a1a',f:'#5a5048'},d:'Nosi na plecach kawałek wulkanu.'},
+ jezmag:{t:'wulkan',r:2,name:'Magmowy jeżyk',sh:'jezyk',g:'#ffb43a',p:{b:'#5a1a0a',l:'#ff7a2a',s:'#ffd07a',f:'#ff4a0a'},d:'Gdy się nadyma, robi się cieplej.'},
+ kowal:{t:'wulkan',r:3,name:'Kowal głębin',sh:'mlot',g:'#ff8a2a',p:{b:'#4a4a52',l:'#c0a080',s:'#ff6a1a',f:'#6a6a72'},d:'Kuje podkowy dla koników morskich.'},
+ rzekalawy:{t:'wulkan',r:4,name:'Rzeka lawy',sh:'wstega',g:'#ffb43a',p:{b:'#c02a0a',l:'#ffd04a',s:'#ff8a1a',f:'#ff5a0a'},d:'Płynie, gdzie chce, i wszystko pod nią syczy.'},
+ spadgw:{t:'kosmos',r:0,name:'Spadająca gwiazdka',sh:'rozgwiazda',b:1,g:'#fff0a0',p:{b:'#ffe07a',l:'#fffad0',s:'#ffffff',f:'#ffc040'},d:'Spadła i została. Pomyśl życzenie.'},
+ pirkos:{t:'kosmos',r:1,name:'Kosmiczna pirania',sh:'pirania',g:'#c0a0ff',p:{b:'#3a2a6a',l:'#a08aff',s:'#1a1040',f:'#7a5aff'},d:'Zjada asteroidy na przekąskę.'},
+ lazik:{t:'kosmos',r:1,name:'Ślimak łazik',sh:'slimak',b:1,g:'#7af0ff',p:{b:'#c0c8d0',l:'#e8f0f8',s:'#ff7a3a',f:'#8a9098'},d:'Zbiera próbki piasku. Wysyła je na Ziemię.'},
+ meteoryt:{t:'kosmos',r:2,name:'Meteoryt',sh:'jezyk',g:'#ffb43a',p:{b:'#5a4a3a',l:'#a08a6a',s:'#ff8a3a',f:'#7a6a5a'},d:'Wleciał do akwarium z hukiem.'},
+ grawimlot:{t:'kosmos',r:3,name:'Młot grawitacyjny',sh:'mlot',g:'#a0c0ff',p:{b:'#1a2a5a',l:'#7aa0ff',s:'#e07aff',f:'#3a4a8a'},d:'Przyciąga karmę z drugiego końca akwarium.'},
+ drogamleczna:{t:'kosmos',r:4,name:'Droga Mleczna',sh:'wstega',g:'#e07aff',p:{b:'#1a1040',l:'#e0d0ff',s:'#ffffff',f:'#7a5aff'},d:'Ma w sobie sto miliardów gwiazd. Mniej więcej.'},
+ gladiatorek:{t:'atlantyda',r:0,name:'Gladiatorek',sh:'pirania',p:{b:'#a08a5a',l:'#f0e0b0',s:'#c03a2a',f:'#d0b070'},d:'Trenuje na arenie od małego.'},
+ rozgmoz:{t:'atlantyda',r:1,name:'Mozaikowa rozgwiazda',sh:'rozgwiazda',b:1,p:{b:'#2a8aa0',l:'#f0e0b0',s:'#ffd040',f:'#1a6a80'},d:'Ułożona z tysiąca kafelków.'},
+ skarbnik:{t:'atlantyda',r:1,name:'Ślimak skarbnik',sh:'slimak',b:1,g:'#ffe08a',p:{b:'#d0a030',l:'#fff0a0',s:'#8a5a10',f:'#c08a20'},d:'Muszlę ma ze szczerego złota. Tak twierdzi.'},
+ helmojez:{t:'atlantyda',r:2,name:'Hełmojeż',sh:'jezyk',p:{b:'#b08a3a',l:'#f0d890',s:'#7a5a1a',f:'#d0b060'},d:'Nosi hełm strażnika. Za duży.'},
+ mlotbogow:{t:'atlantyda',r:3,name:'Młot kowala bogów',sh:'mlot',g:'#ffe08a',p:{b:'#d0b050',l:'#fff0b0',s:'#5affd0',f:'#a08030'},d:'Wykuł bramy Atlantydy w jedną noc.'},
+ wstegatl:{t:'atlantyda',r:4,name:'Wstęga Atlantów',sh:'wstega',g:'#5affd0',p:{b:'#1a6a7a',l:'#f0e0b0',s:'#ffd040',f:'#5affd0'},d:'Na łuskach ma wypisane zaginione prawa.'},
+ krysztalozab:{t:'jaskinia',r:0,name:'Kryształozęb',sh:'pirania',g:'#c08aff',p:{b:'#6a5a8a',l:'#e0d0ff',s:'#3a2a5a',f:'#a08ad0'},d:'Zęby z kwarcu. Ostre jak brzytwa.'},
+ slimgeo:{t:'jaskinia',r:0,name:'Ślimak geodowy',sh:'slimak',b:1,g:'#3ae0ff',p:{b:'#5a5a6a',l:'#a0a0b0',s:'#3ae0ff',f:'#7a7a8a'},d:'W środku muszli ma kryształy.'},
+ kwarcgw:{t:'jaskinia',r:1,name:'Kwarcowa gwiazda',sh:'rozgwiazda',b:1,g:'#e0f0ff',p:{b:'#e0e8ff',l:'#ffffff',s:'#c08aff',f:'#b0b8e0'},d:'Dzwoni, gdy się jej dotknie.'},
+ ametjez:{t:'jaskinia',r:2,name:'Ametystowy jeż',sh:'jezyk',g:'#c06bff',p:{b:'#7a3aaa',l:'#d0a0ff',s:'#4a1a7a',f:'#a05ad0'},d:'Kolce rosną mu jak stalagmity.'},
+ obsydian:{t:'jaskinia',r:3,name:'Obsydianowy młot',sh:'mlot',g:'#ff5aff',p:{b:'#1a1a22',l:'#5a5a6a',s:'#ff3a8a',f:'#2a2a32'},d:'Czarny, lśniący i bardzo poważny.'},
+ teczowazyla:{t:'jaskinia',r:4,name:'Tęczowa żyła',sh:'wstega',g:'#ff8af0',p:{b:'#ff4a8a',l:'#fff0a0',s:'#3affe0',f:'#ffd040'},d:'Żyła drogocennych kamieni, która nauczyła się pływać.'},
+ raszpla:{t:'rafa',r:2,name:'Raszpla',sh:'raszpla',b:1,p:{b:'#b8a070',l:'#e8dcb8',s:'#7a6440',f:'#9a8458'},d:'Zakopuje się w piasku i udaje dno. Dno się nie skarży.'},
+ diabelmorski:{t:'otchlan',r:3,name:'Diabeł morski',sh:'diabel',g:'#7af0ff',p:{b:'#1c1c26',l:'#30303e',s:'#7af0ff',f:'#4a4a5e',o:'#06060a'},d:'Melanocetus johnsonii. Z przodu latarka, a cała reszta to zęby.'}
 };
 
 const DT={
@@ -1673,7 +1806,7 @@ function newTarget(e){
   e.tx=6+Math.random()*(308-e.w);
   e.ty=e.sp.b?SAND-e.h+3+Math.random()*10:14+Math.random()*(SAND-22-e.h);
   const sh=e.sp.sh;
-  e.spd=(e.sp.b?5:sh==='dlugi'||sh==='rekin'||sh==='plaszczka'||sh==='miecz'||sh==='kalmar'||sh==='pila'?9:sh==='samoglow'||sh==='ufo'||sh==='aksolotl'?7:sh==='meduza'||sh==='osmiornica'||sh==='konik'?5:13)*(.6+Math.random()*.8);
+  e.spd=(e.sp.b?5:sh==='dlugi'||sh==='rekin'||sh==='plaszczka'||sh==='miecz'||sh==='kalmar'||sh==='pila'||sh==='mlot'||sh==='wstega'?9:sh==='samoglow'||sh==='jezyk'||sh==='diabel'||sh==='ufo'||sh==='aksolotl'?7:sh==='meduza'||sh==='osmiornica'||sh==='konik'?5:13)*(.6+Math.random()*.8);
 }
 function syncEnts(){
   const fl=S.tanks[S.active].fish,ids=new Set(fl.map(f=>f.u));
@@ -2459,7 +2592,8 @@ function eggPanel(t){
 const ARCH={klasyk:[1,1,1,1],gupik:[.8,.9,.8,1.4],toporek:[.8,.9,1,1.3],krewetka:[.7,1.1,.9,1.3],konik:[.8,1,1,1.2],
  kula:[1.4,.8,1.2,.7],samoglow:[1.6,.8,1.1,.6],zolw:[1.3,.7,1.6,.5],rak:[1.1,1.1,1.4,.6],dyskowiec:[1.1,.9,1.2,.9],
  rekin:[1.1,1.4,.9,1],pila:[1,1.5,1,.8],miecz:[.9,1.4,.8,1.3],wedkarz:[1,1.4,.9,.8],dlugi:[1.2,1.2,.9,.9],kalmar:[1.1,1.3,.8,1.1],
- meduza:[.9,1.2,.7,.9],osmiornica:[1,1.2,1,1],skalar:[.9,1.1,1,1.1],plaszczka:[1.2,1,1,1],ufo:[1,1.2,1.1,1],aksolotl:[1.3,.9,1,.9]};
+ meduza:[.9,1.2,.7,.9],osmiornica:[1,1.2,1,1],skalar:[.9,1.1,1,1.1],plaszczka:[1.2,1,1,1],ufo:[1,1.2,1.1,1],aksolotl:[1.3,.9,1,.9],
+ mlot:[1.1,1.5,.9,.9],pirania:[.8,1.6,.7,1.2],rozgwiazda:[1.3,.7,1.5,.4],slimak:[1,.6,1.8,.4],jezyk:[1.3,1,1.4,.6],wstega:[1.3,1.1,.8,1],raszpla:[1.2,1.4,1.2,.6],diabel:[1.1,1.6,.9,.7]};
 const STAT_R=[1,1.6,2.5,4,6.5],STAT_N=['❤','⚔','◆','⚡'];
 function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 // „geny”: stałe ±15% do każdej statystyki, wyliczane z id ryby (nie trzeba ich zapisywać)
