@@ -134,8 +134,10 @@ const TANKS={
  // cm (mnożnik cen) nie może rosnąć szybciej niż mult (mnożnik dochodu), inaczej dalsze zbiorniki się nie opłacają
  rafa:{name:'Rafa koralowa',mult:10,cost:5000,cm:10},
  otchlan:{name:'Otchłań',mult:100,cost:300000,cm:80},
- lod:{name:'Lodowe morze',mult:1000,cost:30000000,cm:700}};
-const TIDS=['staw','rafa','otchlan','lod'];
+ lod:{name:'Lodowe morze',mult:1000,cost:30000000,cm:700},
+ wulkan:{name:'Wulkaniczne źródła',mult:10000,cost:3e9,cm:7000},
+ kosmos:{name:'Kosmiczna rafa',mult:100000,cost:3e11,cm:70000}};
+const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos'];
 const CRATES=[
  {name:'Drewniana skrzynka',cost:50,w:[60,30,9,1,0],col:'#a0662e',col2:'#6b3f17',band:'#9a9a9a'},
  {name:'Złota skrzynka',cost:400,w:[20,40,28,10,2],col:'#e0a820',col2:'#9a6a00',band:'#fff0a0'},
@@ -143,6 +145,36 @@ const CRATES=[
 const SHINY_CH=1/40, DECOR_CH=0.2, MAXCAP=16, MAXDEC=10, SAND=150;
 
 const SHAPES={
+samoglow:[
+"....ff......",
+"....fff.....",
+"...ooooo....",
+"..obbbbboo..",
+".obsbbbbbbo.",
+"fobbbbbbbwo.",
+"fobbsbbbbeo.",
+"fobbbbbbbbo.",
+".olllllllo..",
+"..ooooooo...",
+"....fff.....",
+"....ff......"],
+pila:[
+"f.......oo...............",
+"ff..oooobbooooo..........",
+".ffobbbbsbbbbbbooo.w.w.w.",
+"..fbbbbbbbbbbbbbwoooooooo",
+"..fbbbbbbbbbbbbbeo.w.w.w.",
+".ffolllllllllllllloo.....",
+"ff..oollloooollloo.......",
+"f......ofo..............."],
+ufo:[
+"....ooooo....",
+"...ollwllo...",
+"..olllllllo..",
+"oobbbbbbbbboo",
+"obsbsbsbsbsbo",
+".ooooooooooo.",
+"...f..f..f..."],
 zolw:[
 "....oooooo.......",
 "...obsbbsbo......",
@@ -360,7 +392,37 @@ const SP={
  rekgren:{t:'lod',r:3,name:'Rekin grenlandzki',sh:'rekin',p:{b:'#5a6470',l:'#a8b2bc',s:'#3a424c',f:'#4a525c'},d:'Ma 400 lat i wciąż nie ma pośpiechu.'},
  lodoglow:{t:'lod',r:3,name:'Lodogłowiec',sh:'klasyk',ghost:1,g:'#e0faff',p:{b:'#c8e8f4',l:'#f4fcff',s:'#a0c8dc',f:'#d8f0fa'},d:'Ma przezroczystą krew. Serio.'},
  narwal:{t:'lod',r:4,name:'Narwal',sh:'miecz',p:{b:'#8a98a8',l:'#e8eef4',s:'#5a6878',f:'#6a7888'},d:'Jednorożec mórz. Róg to w sumie ząb.'},
- lewiatan:{t:'lod',r:4,name:'Lewiatan lodowy',sh:'dlugi',g:'#7af0ff',p:{b:'#2a5a8a',l:'#a8e8ff',s:'#7af0ff',f:'#e8faff'},d:'Śpi pod lodem od epoki lodowcowej.'}};
+ lewiatan:{t:'lod',r:4,name:'Lewiatan lodowy',sh:'dlugi',g:'#7af0ff',p:{b:'#2a5a8a',l:'#a8e8ff',s:'#7af0ff',f:'#e8faff'},d:'Śpi pod lodem od epoki lodowcowej.'},
+ pstrag:{t:'staw',r:1,name:'Pstrąg tęczowy',sh:'klasyk',p:{b:'#7a9a8a',l:'#f0d0d8',s:'#e06a8a',f:'#5a7a6a'},d:'Nosi tęczę na boku i jest z tego dumny.'},
+ lustrzen:{t:'staw',r:2,name:'Karp lustrzeń',sh:'kula',p:{b:'#a08a40',l:'#f0e0a0',s:'#e8e8d0',f:'#8a7030'},d:'Ma kilka wielkich łusek. Przegląda się w nich.'},
+ samoglow:{t:'rafa',r:3,name:'Samogłów',sh:'samoglow',p:{b:'#9aa8b4',l:'#e0e8ee',s:'#7a8894',f:'#6a7884'},d:'Waży tonę i lubi się opalać na boku.'},
+ pila:{t:'rafa',r:2,name:'Ryba piła',sh:'pila',b:1,p:{b:'#b0a070',l:'#f0e8d0',s:'#8a7a50',f:'#9a8a5a'},d:'Ma piłę na nosie. Do drewna się nie nadaje.'},
+ ogr:{t:'otchlan',r:1,name:'Ryba ogr',sh:'wedkarz',g:'#ff9a5a',p:{b:'#3a2a3a',l:'#5a4458',s:'#ff9a5a',f:'#2a1e2a'},d:'Ma największe zęby w stosunku do ciała.'},
+ strzepiel:{t:'otchlan',r:3,name:'Strzępiel',sh:'dlugi',g:'#5affb0',p:{b:'#1a3a3a',l:'#2a5a5a',s:'#5affb0',f:'#0e2424'},d:'Zęby ma tak długie, że nie domyka pyska.'},
+ plaszczlod:{t:'lod',r:1,name:'Raja polarna',sh:'plaszczka',b:1,p:{b:'#7a8a9a',l:'#eef4f8',s:'#5a6a7a',f:'#6a7a8a'},d:'Płaska jak kra i równie zimna.'},
+ pilalod:{t:'lod',r:3,name:'Lodowa piła',sh:'pila',p:{b:'#a8d0e8',l:'#f4fbff',s:'#78a8c8',f:'#88b8d8'},g:'#c8f4ff',d:'Tnie lód jak masło. Tylko po co?'},
+ lawowka:{t:'wulkan',r:0,name:'Lawówka',sh:'klasyk',g:'#ff6a1a',p:{b:'#2a1a1a',l:'#ff8a3a',s:'#ff5a1a',f:'#5a1a0a'},d:'Ma w żyłach magmę, a w sercu ognisko.'},
+ krewterm:{t:'wulkan',r:0,name:'Krewetka termalna',sh:'krewetka',b:1,p:{b:'#e8e0d0',l:'#ffffff',s:'#ff9a6a',f:'#d0c8b8'},d:'Kąpie się w 80 stopniach. Dla relaksu.'},
+ popielnik:{t:'wulkan',r:0,name:'Popielnik',sh:'kula',p:{b:'#6a6460',l:'#a8a29c',s:'#3a3430',f:'#4a4440'},d:'Szary jak popiół, bo z popiołu powstał.'},
+ konikogn:{t:'wulkan',r:1,name:'Ognisty konik',sh:'konik',g:'#ffb43a',p:{b:'#e0501a',l:'#ffd07a',s:'#ffb43a',f:'#a0300a'},d:'Galopuje po prądach gorącej wody.'},
+ krabmag:{t:'wulkan',r:1,name:'Krab magmowy',sh:'rak',b:1,g:'#ff5a1a',p:{b:'#3a2420',l:'#ff7a2a',s:'#ffd07a',f:'#2a1a16'},d:'Szczypce ma rozgrzane do czerwoności.'},
+ bazalt:{t:'wulkan',r:2,name:'Bazaltowy sum',sh:'rekin',b:1,p:{b:'#2a2a30',l:'#5a5a64',s:'#ff6a1a',f:'#1e1e24'},d:'Twardy jak skała, z której go wykuto.'},
+ zarwegorz:{t:'wulkan',r:2,name:'Żarzący węgorz',sh:'dlugi',g:'#ffd07a',p:{b:'#5a1a0a',l:'#ff8a2a',s:'#ffd07a',f:'#3a0e06'},d:'Świeci jak rozżarzony drut.'},
+ mantaogn:{t:'wulkan',r:3,name:'Ognista manta',sh:'plaszczka',g:'#ff8a2a',p:{b:'#8a1a0a',l:'#ffb45a',s:'#ffd07a',f:'#5a0e06'},d:'Wznosi się na kolumnach gorącej wody.'},
+ samoglowul:{t:'wulkan',r:3,name:'Samogłów wulkaniczny',sh:'samoglow',p:{b:'#3a2a2a',l:'#ff9a4a',s:'#ff5a1a',f:'#2a1a1a'},g:'#ff7a2a',d:'Opala się tylko przy ujściach lawy.'},
+ feniks:{t:'wulkan',r:4,name:'Feniks głębin',sh:'skalar',g:'#ffd07a',p:{b:'#ff5a1a',l:'#ffe080',s:'#ffd700',f:'#ff2a0a'},d:'Odradza się z każdej erupcji.'},
+ pilaogn:{t:'wulkan',r:4,name:'Ognista piła',sh:'pila',g:'#ff6a1a',p:{b:'#2a1414',l:'#ff8a3a',s:'#ffd07a',f:'#ff4a0a'},d:'Przecina skałę jak papier.'},
+ gwplotka:{t:'kosmos',r:0,name:'Gwiezdna płotka',sh:'klasyk',g:'#a0c0ff',p:{b:'#3a4a8a',l:'#c0d0ff',s:'#ffffff',f:'#5a6aba'},d:'Pływa po orbicie wokół filtra.'},
+ ksiezkrew:{t:'kosmos',r:0,name:'Księżycowa krewetka',sh:'krewetka',b:1,p:{b:'#c8c8d8',l:'#ffffff',s:'#8a8aa0',f:'#a8a8b8'},d:'Skacze sześć razy wyżej niż na Ziemi.'},
+ pylek:{t:'kosmos',r:0,name:'Pyłek gwiezdny',sh:'toporek',g:'#fff0a0',p:{b:'#c0a040',l:'#fff4c0',s:'#fff0a0',f:'#8a7020'},d:'Drobinka gwiazdy, która nauczyła się pływać.'},
+ ufoka:{t:'kosmos',r:1,name:'Ufoka',sh:'ufo',g:'#7aff8a',p:{b:'#8a9aa8',l:'#9affb0',s:'#7aff8a',f:'#5a6a78'},d:'Przybyła w pokoju. I po okruszki.'},
+ meduzamg:{t:'kosmos',r:1,name:'Meduza mgławicowa',sh:'meduza',g:'#e07aff',p:{b:'#7a3ab0',l:'#f0c0ff',s:'#e07aff',f:'#5a2a8a'},d:'W środku ma maleńką galaktykę.'},
+ kometa:{t:'kosmos',r:2,name:'Kometa',sh:'dlugi',g:'#a0e0ff',p:{b:'#e8f4ff',l:'#ffffff',s:'#a0e0ff',f:'#6ab0e0'},d:'Wraca co 76 lat. Albo co minutę.'},
+ marsjanka:{t:'kosmos',r:2,name:'Ośmiornica z Marsa',sh:'osmiornica',g:'#ff7a5a',p:{b:'#c04a2a',l:'#ff9a7a',s:'#7aff8a',f:'#8a2a1a'},d:'Twierdzi, że jest tu na wakacjach.'},
+ samorb:{t:'kosmos',r:3,name:'Samogłów orbitalny',sh:'samoglow',g:'#c0a0ff',p:{b:'#4a3a8a',l:'#d0c0ff',s:'#ffe0a0',f:'#3a2a6a'},d:'Krąży wokół akwarium jak mały księżyc.'},
+ astrorek:{t:'kosmos',r:3,name:'Astro-rekin',sh:'rekin',g:'#7af0ff',p:{b:'#e8eef4',l:'#ffffff',s:'#ff5a3a',f:'#9aa8b4'},d:'Ma hełm. Nikt nie wie, po co rybie hełm.'},
+ wieloryb:{t:'kosmos',r:4,name:'Gwiezdny wieloryb',sh:'rekin',g:'#a0c0ff',p:{b:'#2a3a7a',l:'#a0c0ff',s:'#ffffff',f:'#1a2a5a'},d:'Śpiewa pieśni, które słychać w innych galaktykach.'},
+ czarnadz:{t:'kosmos',r:4,name:'Czarna dziura',sh:'kula',ghost:1,g:'#c06bff',p:{b:'#0a0410',l:'#2a0a4a',s:'#c06bff',f:'#ff9aff',e:'#ffffff'},d:'Wciąga karmę z całego akwarium. Grzecznie.'}};
 
 const DT={
 kamyki:[
@@ -594,7 +656,9 @@ const THEMES={
  staw:{water:['#6fb0a0','#4a9484','#33786c','#245c55','#1a4440'],sand:['#7a6a42','#8e7c4e','#6a5a36','#a08e5c'],back:'#1f4c42',amb:'rays',plant:{a:'#3e8a3a',c:'#7cd05a'},anem:{a:'#d0607a',c:'#ffc0d0',o:'#6a2a3a'}},
  rafa:{water:['#86e8ff','#46c8ec','#22a0d0','#147eac','#0e5e8a'],sand:['#e8d6a0','#d8c088','#f4e6b8','#c8ae72'],back:'#1c6c94',amb:'rays',plant:{a:'#2a9a7a',c:'#6ae8b8'},anem:{a:'#ff7aa8',c:'#ffe0ec',o:'#8a2a50'}},
  otchlan:{water:['#15264e','#0f1c3e','#0b1530','#080f24','#050a18'],sand:['#2a2a3a','#33334a','#20202e','#3c3c52'],back:'#0c1734',amb:'snow',plant:{a:'#1a6a6a',c:'#4af0e0'},anem:{a:'#7a4aff',c:'#d0b8ff',o:'#2a1a6a'}},
- lod:{water:['#d0f0ff','#a0d8f0','#70b4d8','#4690bc','#2a6a98'],sand:['#e4eef4','#ccd8e2','#f6fbff','#b4c4d2'],back:'#8ab8d4',amb:'snow',plant:{a:'#3a8aa0',c:'#a8f0ff'},anem:{a:'#7ac8ff',c:'#e8f8ff',o:'#2a5a8a'}}};
+ lod:{water:['#d0f0ff','#a0d8f0','#70b4d8','#4690bc','#2a6a98'],sand:['#e4eef4','#ccd8e2','#f6fbff','#b4c4d2'],back:'#8ab8d4',amb:'snow',plant:{a:'#3a8aa0',c:'#a8f0ff'},anem:{a:'#7ac8ff',c:'#e8f8ff',o:'#2a5a8a'}},
+ wulkan:{water:['#5a2a1a','#4a1e14','#3a160e','#2a0e08','#1e0804'],sand:['#2a2220','#3a2e2a','#1a1412','#5a2a14'],back:'#2a100a',amb:'embers',plant:{a:'#5a2a10',c:'#ff8a2a'},anem:{a:'#ff5a1a',c:'#ffd07a',o:'#5a1a08'}},
+ kosmos:{water:['#1a0e3a','#140a30','#0e0826','#0a061c','#060412'],sand:['#3a3450','#4a4462','#2a263a','#6a5a8a'],back:'#241a4a',amb:'stars',plant:{a:'#5a3aa0',c:'#e07aff'},anem:{a:'#3affd0',c:'#d0fff4',o:'#1a5a6a'}}};
 
 // ───────────────────────── stan ─────────────────────────
 const SAVE='pikselowe-akwarium-v1';
@@ -644,7 +708,7 @@ function tankRate(t){
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
 const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
-const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2},PASSIVE=1;
+const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3},PASSIVE=1;
 const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
 const feedXp=()=>20+10*(S.feedLvl||0);
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
@@ -952,6 +1016,22 @@ function makeBg(tid){
     for(let k=0;k<16;k++){const cx=R()*320,r=6+R()*18;
       for(let y=-r;y<=0;y++)for(let x=-r;x<=r;x++)if(x*x+y*y*1.6<r*r)g.fillRect(Math.round(cx+x),Math.round(SAND+2+y),1,1)}
     for(let k=0;k<10;k++){let x=R()*320,y=SAND-8;for(let i=0;i<30;i++){g.fillRect(Math.round(x),Math.round(y),2,1);x+=(R()-.5)*3;y-=1;if(R()<.1)break}}
+  }else if(tid==='wulkan'){
+    // wulkaniczne kominy ze świecącymi szczytami
+    for(let k=0;k<8;k++){const cx=R()*320,h=25+R()*55,w=16+R()*26;
+      for(let y=0;y<h;y++){const ww=w*(1-y/h)+3;g.fillRect(Math.round(cx-ww/2),SAND+2-y,Math.max(2,Math.round(ww)),1)}
+      g.fillStyle='#ff6a1a';g.fillRect(Math.round(cx-1),Math.round(SAND+2-h),3,2);g.fillStyle='#ffd07a';g.fillRect(Math.round(cx),Math.round(SAND+2-h),1,1);g.fillStyle=th.back}
+  }else if(tid==='kosmos'){
+    // gwiazdy, mgławica i planeta w tle
+    for(let k=0;k<160;k++){g.fillStyle=R()<.15?'#ffe0a0':R()<.3?'#a0c0ff':'#ffffff';g.globalAlpha=.3+R()*.7;g.fillRect(Math.floor(R()*320),Math.floor(R()*SAND),1,1)}
+    g.globalAlpha=1;
+    for(let k=0;k<900;k++){const a=R()*6.283,r=R()*55,x=200+Math.cos(a)*r*1.6,y=60+Math.sin(a)*r*.6+Math.sin(x*.05)*8;g.fillStyle=R()<.5?'#7a3ab0':'#3a5ab0';g.globalAlpha=.08;g.fillRect(Math.round(x),Math.round(y),2,2)}
+    g.globalAlpha=1;
+    const px0=62,py0=46,pr=20;
+    for(let y=-pr;y<=pr;y++)for(let x=-pr;x<=pr;x++)if(x*x+y*y<=pr*pr){const l=(x+y)/(pr*2);g.fillStyle=l<-.25?'#e8a060':l<.1?'#c07040':'#7a4020';if(Math.abs(y+x*.2)%7<1)g.fillStyle='#a05a30';g.fillRect(px0+x,py0+y,1,1)}
+    g.fillStyle='#d8c0ff';for(let x=-34;x<=34;x++){const y=Math.round(x*.25);if(Math.abs(x)>pr-3||y>0)g.fillRect(px0+x,py0+y,1,1)}
+    g.fillStyle=th.back;
+    for(let k=0;k<10;k++){const cx=R()*320,r=5+R()*12;for(let y=-r;y<=0;y++)for(let x=-r;x<=r;x++)if(x*x+y*y*2<r*r)g.fillRect(Math.round(cx+x),Math.round(SAND+3+y),1,1)}
   }else if(tid==='lod'){
     for(let k=0;k<9;k++){const cx=R()*320,h=30+R()*60,w=14+R()*26;
       for(let y=0;y<h;y++){const ww=w*(1-y/h);g.fillRect(Math.round(cx-ww/2),SAND+2-y,Math.max(1,Math.round(ww)),1)}}
@@ -980,7 +1060,7 @@ function newTarget(e){
   e.tx=6+Math.random()*(308-e.w);
   e.ty=e.sp.b?SAND-e.h+3+Math.random()*10:14+Math.random()*(SAND-22-e.h);
   const sh=e.sp.sh;
-  e.spd=(e.sp.b?5:sh==='dlugi'||sh==='rekin'||sh==='plaszczka'||sh==='miecz'||sh==='kalmar'?9:sh==='meduza'||sh==='osmiornica'||sh==='konik'?5:13)*(.6+Math.random()*.8);
+  e.spd=(e.sp.b?5:sh==='dlugi'||sh==='rekin'||sh==='plaszczka'||sh==='miecz'||sh==='kalmar'||sh==='pila'?9:sh==='samoglow'||sh==='ufo'?7:sh==='meduza'||sh==='osmiornica'||sh==='konik'?5:13)*(.6+Math.random()*.8);
 }
 function syncEnts(){
   const fl=S.tanks[S.active].fish,ids=new Set(fl.map(f=>f.u));
@@ -1051,6 +1131,13 @@ function draw(){
       const x0=((k*97+T*4)%380)-40;ctx.globalAlpha=.05+.03*Math.sin(T*.7+k*2);
       ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0+14+k*4,0);ctx.lineTo(x0+60+k*6,SAND);ctx.lineTo(x0+32,SAND);ctx.fill();
     }
+    ctx.globalAlpha=1;
+  }else if(th.amb==='embers'){
+    for(const s of snow){ctx.globalAlpha=s.a*(.6+.4*Math.sin(T*6+s.x));ctx.fillStyle=s.v>4?'#ffd07a':'#ff6a1a';ctx.fillRect(Math.round(s.x),Math.round(SAND-s.y),1,1)}
+    ctx.globalAlpha=1;
+  }else if(th.amb==='stars'){
+    for(const s of snow){const a=.5+.5*Math.sin(T*(1+s.v*.3)+s.x);ctx.globalAlpha=s.a*a;ctx.fillStyle='#ffffff';const x=Math.round(s.x*7%320),y=Math.round(s.v*37%SAND);
+      ctx.fillRect(x,y,1,1);if(a>.9){ctx.globalAlpha=s.a*.4;ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}}
     ctx.globalAlpha=1;
   }else{
     for(const s of snow){ctx.globalAlpha=s.a;ctx.fillStyle='#9fb8d8';ctx.fillRect(Math.round(s.x),Math.round(s.y),1,1)}
@@ -1255,16 +1342,21 @@ function drawModal(dt){
 // ───────────────────────── wymiana ─────────────────────────
 function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36).padStart(4,'0').slice(-4)}
 function encode(f){
-  const o={v:1,s:f.s,h:f.sh?1:0,n:f.n,u:f.u,x:Math.floor(f.xp||0)};if(f.h)o.y=f.h;const p=JSON.stringify(o);
+  const o={v:1,s:f.s,h:f.sh?1:0,n:f.n,u:f.u,x:Math.floor(f.xp||0)};if(f.h)o.y=f.h;return encodeObj(o);
+}
+// kod dekoracji: ten sam format AKW-, z k:'d'
+const encodeDec=d=>encodeObj({v:1,k:'d',d:d.d,u:d.u});
+function encodeObj(o){const p=JSON.stringify(o);
   const b=btoa(unescape(encodeURIComponent(p))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return'AKW-'+b+'-'+hsh(b+'|akw');
 }
 function decode(code){
   const m=code.replace(/\s+/g,'').match(/^AKW-([A-Za-z0-9_-]+)-([0-9a-z]{4})$/);
-  if(!m)throw'To nie wygląda na kod ryby (powinien zaczynać się od AKW-).';
+  if(!m)throw'To nie wygląda na kod z gry (powinien zaczynać się od AKW-).';
   if(hsh(m[1]+'|akw')!==m[2])throw'Kod jest uszkodzony: sprawdź, czy skopiowałeś go w całości.';
   let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
   const o=JSON.parse(decodeURIComponent(escape(atob(b))));
+  if(o.k==='d'){if(!DEC[o.d])throw'Nieznana dekoracja.';return o}
   if(o.y?!validHyb(o.y):!SP[o.s])throw'Nieznany gatunek.';
   return o;
 }
@@ -1275,10 +1367,24 @@ function sendFish(u){
   tank.fish=tank.fish.filter(x=>x.u!==u);S.used.push(u);if(selU===u)closeCard();S.lastCode=encode(f);syncEnts();save();
   tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);});
 }
+function sendDec(u){
+  const tank=S.tanks[S.active],d=tank.decor.find(x=>x.u===u);if(!d)return;
+  ask({title:'Wysłać dekorację?',msg:`${DEC[d.d].name} zniknie z twojego akwarium, a ty dostaniesz kod do przekazania innemu graczowi.`,ok:'WYŚLIJ'},()=>{
+  if(!tank.decor.includes(d))return;
+  tank.decor=tank.decor.filter(x=>x!==d);S.used.push(u);S.lastCode=encodeDec(d);save();
+  tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);});
+}
 function importFish(){
   const ta=document.getElementById('imp');let o;
   try{o=decode(ta.value)}catch(e){toast(typeof e==='string'?e:'Nie da się odczytać kodu.');return}
   if(S.used.includes(o.u)){toast('Ten kod został już użyty na tym komputerze.');return}
+  if(o.k==='d'){
+    // dekoracja trafia do otwartego akwarium, a gdy jest pełne, do pierwszego z wolnym miejscem
+    const t=[S.active,...TIDS].find(t=>S.tanks[t].un&&S.tanks[t].decor.length<MAXDEC);
+    if(!t){toast('Wszystkie akwaria mają komplet dekoracji: sprzedaj albo wyślij którąś.');return}
+    const D=DEC[o.d];S.tanks[t].decor.push({u:o.u,d:o.d,x:20+Math.random()*260,y:SAND+6+Math.random()*20});S.used.push(o.u);
+    ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → ${TANKS[t].name}`);fanfare(D.r);return;
+  }
   const nf={u:o.u,s:o.y?'hyb':o.s,sh:o.h?1:0,n:String(o.n||pick(NAMES)).slice(0,20),xp:0};if(o.y)nf.h=o.y;
   const sp=spOf(nf),t=sp.t;
   if(!S.tanks[t].un){toast(`Najpierw odblokuj zbiornik: ${TANKS[t].name}.`);return}
@@ -1394,7 +1500,7 @@ function renderPanel(){
     if(!T.decor.length)h+=`<div class="small">Brak dekoracji. Wypadają ze skrzynek (20% szans).</div>`;
     for(const d of T.decor){const D=DEC[d.d];
       h+=`<div class="item">${decImg(d.d)}<div class="grow"><b class="r${D.r}">${D.name}</b><div class="small">+${Math.round(RAR[D.r].dec*100)}% dochodu</div></div>
-      <button onclick="sellDec('${d.u}')">${fmt(decSell(d,t))}</button></div>`}
+      <div class="btns"><button onclick="sellDec('${d.u}')">${fmt(decSell(d,t))}</button><button class="ok" onclick="sendDec('${d.u}')">WYŚLIJ</button></div></div>`}
     h+=`</div></div>`;
   }else if(tab==='krzyz'){
     bsel=bsel.filter(u=>T.fish.some(f=>f.u===u&&growth(f)>=1));
@@ -1409,9 +1515,9 @@ function renderPanel(){
       <div class="small"><span class="r${sp.r}">${sp.name}</span>${sp.hy?' · krzyżówka':''} · ${ad?'dorosła':stage(f)+' '+Math.floor(growth(f)*100)+'%'}</div></div>${on?'<b>✓</b>':''}</div>`}
     h+=`</div></div>`;
   }else if(tab==='wymiana'){
-    h+=`<div class="card"><h3>JAK TO DZIAŁA</h3><div class="small">Żeby wysłać rybę: zakładka <b>Ryby</b> → <b>WYŚLIJ</b>. Ryba znika, a ty dostajesz kod. Przekaż go znajomemu (Discord, SMS, cokolwiek), a on wkleja go poniżej i ryba przypływa do niego. Każdy kod da się użyć raz na danym komputerze.</div></div>`;
-    if(S.lastCode)h+=`<div class="card"><h3>OSTATNIO WYSŁANA RYBA</h3><textarea id="outc" readonly>${S.lastCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button><button onclick="S.lastCode='';save();renderPanel()">WYCZYŚĆ</button></div></div>`;
-    h+=`<div class="card"><h3>ODBIERZ RYBĘ</h3><textarea id="imp" placeholder="wklej kod AKW-..."></textarea><div style="margin-top:6px"><button class="ok" onclick="importFish()">ODBIERZ</button></div></div>`;
+    h+=`<div class="card"><h3>JAK TO DZIAŁA</h3><div class="small">Żeby wysłać rybę albo dekorację: zakładka <b>Ryby</b> lub <b>Dekoracje</b> → <b>WYŚLIJ</b>. Przedmiot znika, a ty dostajesz kod. Przekaż go znajomemu (Discord, SMS, cokolwiek), a on wkleja go poniżej i przedmiot trafia do niego. Każdy kod da się użyć raz na danym komputerze.</div></div>`;
+    if(S.lastCode)h+=`<div class="card"><h3>OSTATNIO WYSŁANY KOD</h3><textarea id="outc" readonly>${S.lastCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button><button onclick="S.lastCode='';save();renderPanel()">WYCZYŚĆ</button></div></div>`;
+    h+=`<div class="card"><h3>ODBIERZ RYBĘ LUB DEKORACJĘ</h3><textarea id="imp" placeholder="wklej kod AKW-..."></textarea><div style="margin-top:6px"><button class="ok" onclick="importFish()">ODBIERZ</button></div></div>`;
   }
   P.innerHTML=h;updCosts();
 }
