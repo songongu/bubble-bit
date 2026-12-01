@@ -122,7 +122,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:3px 0}
   <div class="sp"></div>
   <button id="musBtn" onclick="toggleMusic()" title="spokojna muzyka 8-bit lofi">MUZYKA: TAK</button>
   <button id="muteBtn">DŹWIĘK: TAK</button>
-  <button id="resetBtn" class="bad">RESET</button>
+  <button id="resetBtn" class="bad" title="kasuje cały zapis, także prestiż (reset z nagrodą jest w zakładce Prestiż)">USUŃ ZAPIS</button>
 </header>
 <main>
   <section>
@@ -1395,7 +1395,7 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function fresh(){
   const s={coins:40,total:0,clickLvl:0,goldLvl:0,filterLvl:0,feedLvl:0,xpv:2,active:'staw',fast:false,mute:false,
-    tanks:{},used:[],lastCode:'',last:Date.now()};
+    tanks:{},used:[],lastCode:'',last:Date.now(),pr:{n:0,pts:0,tot:0,lv:{},run:0}};
   for(const t of TIDS) s.tanks[t]={un:t==='staw',capLvl:0,fish:[],decor:[]};
   s.tanks.staw.fish.push({u:uid(),s:'plotka',sh:0,n:pick(NAMES),xp:0});
   s.tanks.staw.decor.push({u:uid(),d:'roslina',x:40,y:162},{u:uid(),d:'kamien',x:250,y:166});
@@ -1406,6 +1406,81 @@ try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
 if(!S||!S.tanks) S=fresh();
 delete S.album;delete S.dalbum; // album usunięty z gry
 for(const t of TIDS)if(!S.tanks[t])S.tanks[t]={un:false,capLvl:0,fish:[],decor:[]};
+// prestiż: n = ile resetów, pts = punkty do wydania, tot = punkty zdobyte łącznie, lv = poziomy bonusów,
+// run = monety zarobione od ostatniego resetu, mix/skin = wylosowane pary akwariów (wygląd po resecie)
+if(!S.pr)S.pr={n:0,pts:0,tot:0,lv:{},run:S.total||0};
+// ───────────────────────── prestiż ─────────────────────────
+// Reset: zaczynasz od zera, ale dostajesz punkty prestiżu (zależne od monet zarobionych w tym podejściu).
+// Punkty kupują stałe bonusy. Po każdym resecie każde akwarium wygląda jak mieszanka dwóch losowych akwariów,
+// a ryby dostają skórki zmieszane z gatunkami z dwóch innych losowych akwariów.
+const PR_MIN=1e6;
+const prGain=()=>S.pr.run<PR_MIN?0:Math.floor(2*Math.cbrt(S.pr.run/PR_MIN));
+const prNext=g=>PR_MIN*((g+1)/2)**3;
+const prLv=id=>(S.pr.lv&&S.pr.lv[id])||0;
+const prInc=()=>(1+.25*prLv('inc'))*(1+.01*S.pr.tot);
+const prGrow=()=>1+.25*prLv('grow');
+const shinyCh=()=>SHINY_CH*(1+.25*prLv('shiny'));
+const PR_START=[40,2e3,3e4,4e5,6e6,1e8,2e9];
+const PRB=[
+ {id:'inc',name:'Złota łuska',d:'+25% dochodu wszystkich akwariów',max:40,c:l=>1+l,eff:l=>`+${25*l}%`},
+ {id:'click',name:'Silna ręka',d:'+50% monet za klik',max:20,c:l=>1+l,eff:l=>`+${50*l}%`},
+ {id:'grow',name:'Odżywka',d:'ryby dorastają o 25% szybciej (same i z karmy)',max:12,c:l=>2+l,eff:l=>`+${25*l}%`},
+ {id:'shiny',name:'Lśniąca woda',d:'+25% szans na błyszczące ryby',max:12,c:l=>2*(l+1),eff:l=>`+${25*l}%`},
+ {id:'crate',name:'Kupiecki rabat',d:'skrzynki tańsze o 5%',max:8,c:l=>3*(l+1),eff:l=>`−${5*l}%`},
+ {id:'start',name:'Kapitał startowy',d:'więcej monet na start po resecie',max:6,c:l=>2*(l+1),eff:l=>fmt(PR_START[l])},
+ {id:'keep',name:'Pamięć zbiorników',d:'po resecie kolejny zbiornik zostaje odblokowany',max:4,c:l=>[5,15,40,100][l],eff:l=>l?TIDS.slice(1,l+1).map(t=>TANKS[t].name).join(', '):'brak'}];
+function TH(t){const m=S.pr.mix&&S.pr.mix[t];if(!m)return THEMES[t];const A=THEMES[m[0]],B=THEMES[m[1]];
+  return{...A,sand:B.sand,anem:B.anem,back:mix(A.back,B.back,.5)}}
+const SKC=new Map();
+function skinPal(s){const sp=SP[s],sk=S.pr.skin&&S.pr.skin[sp.t];if(!sk)return sp.p;
+  const k=s+'|'+S.pr.seed;if(SKC.has(k))return SKC.get(k);
+  const donor=(t,salt)=>{const L=Object.keys(SP).filter(x=>SP[x].t===t&&x!==s);return SP[L[parseInt(hsh(s+salt+S.pr.seed),36)%L.length]].p};
+  const A=donor(sk[0],'a'),B=donor(sk[1],'b'),o=sp.p,p={...o};
+  p.b=mix(o.b,A.b,.5);if(o.l)p.l=mix(o.l,A.l||A.b,.5);
+  if(o.s)p.s=mix(o.s,B.s||B.b,.6);if(o.f)p.f=mix(o.f,B.f||B.b,.5);if(o.o)p.o=mix(o.o,A.o||shade(A.b,.4),.5);
+  SKC.set(k,p);return p}
+const pick2=()=>{const a=pick(TIDS);let b=pick(TIDS);while(b===a)b=pick(TIDS);return[a,b]};
+const RESET_KEYS=['coins','clickLvl','goldLvl','filterLvl','feedLvl','tanks','active','eggs','store','stock','stockT','pity','team','teamCode','teamSig','botLeft'];
+function doPrestige(){
+  const g=prGain();if(g<1){toast(`Reset będzie możliwy po zarobieniu ${fmt(PR_MIN)} monet w tym podejściu.`);return}
+  ask({title:`Prestiż: reset za ${g} pkt?`,msg:`Stracisz monety, ryby, dekoracje, ikrę, ulepszenia i zbiorniki. Zostają: punkty i bonusy prestiżu, ranking, nick i ustawienia. Akwaria i skórki ryb wymieszają się na nowo.`,ok:'RESET',bad:1},()=>{
+    if(prGain()!==g&&prGain()<1)return;
+    const P=S.pr;P.pts+=g;P.tot+=g;P.n++;P.run=0;P.seed=Math.floor(Math.random()*1e9);P.mix={};P.skin={};
+    for(const t of TIDS){P.mix[t]=pick2();P.skin[t]=pick2()}
+    const ns=fresh();for(const k in S)if(!RESET_KEYS.includes(k))ns[k]=S[k];
+    ns.coins=PR_START[prLv('start')];ns.pr=P;
+    for(const t of TIDS.slice(1,prLv('keep')+1))ns.tanks[t].un=true;
+    S=ns;for(const C of[SPR,IMG,BG])for(const k in C)delete C[k];SKC.clear();
+    if(M)closeModal();closeCard();bsel=[];food=[];tab='prestiz';
+    setTank('staw');fanfare(4);toast(`Prestiż ${P.n}! +${g} pkt · akwaria wymieszane`);
+  })}
+function buyPr(id){const b=PRB.find(x=>x.id===id),l=prLv(id);if(l>=b.max)return;const c=b.c(l);
+  if(S.pr.pts<c){toast('Za mało punktów prestiżu.');return}
+  S.pr.pts-=c;S.pr.lv[id]=l+1;beep(880,.1,'triangle',.05,1320);save();renderAll()}
+function prestigePanel(){
+  const P=S.pr,g=prGain();
+  let h=`<div class="card"><h3>PRESTIŻ ✦</h3>
+  <div class="small">Zaczynasz grę od nowa, a w zamian dostajesz <b style="color:#ffe07c">punkty prestiżu</b> na stałe bonusy. Każdy zdobyty punkt daje też <b>+1% dochodu</b> na zawsze.
+  Po resecie każde akwarium wygląda jak <b>mieszanka dwóch losowych akwariów</b>, a ryby dostają <b>skórki zmieszane z gatunkami z dwóch innych akwariów</b>.</div>
+  <div style="margin:8px 0" id="prLive">${prLiveTxt()}</div>
+  <div class="btns"><button class="bad" id="prBtn" onclick="doPrestige()" ${g<1?'disabled':''}>RESET ZA ${g} PKT</button></div></div>`;
+  h+=`<div class="card"><h3>BONUSY · <span style="color:#ffe07c">${P.pts} pkt</span></h3><div class="small" style="margin-bottom:6px">Resetów: <b>${P.n}</b> · zdobyte łącznie: <b>${P.tot}</b> pkt (+${P.tot}% dochodu)</div><div class="list">`;
+  for(const b of PRB){const l=prLv(b.id),mx=l>=b.max,c=mx?0:b.c(l);
+    h+=`<div class="item"><div class="grow"><b>${b.name}</b> <span class="small">poz. ${l}</span><div class="small">${b.d}</div>
+    <div class="small eff">${mx?`<b>${b.eff(l)}</b> (maks.)`:`<b>${b.eff(l)}</b> → <b>${b.eff(l+1)}</b>`}</div></div>
+    <button ${mx||P.pts<c?'disabled':''} onclick="buyPr('${b.id}')">${mx?'MAX':c+' pkt'}</button></div>`}
+  h+=`</div></div>`;
+  if(P.mix){h+=`<div class="card"><h3>MIESZANKA AKWARIÓW</h3><div class="list">`;
+    for(const t of TIDS){const[a,b]=P.mix[t],[c,d]=P.skin[t];
+      h+=`<div class="small" style="padding:2px 0"><b style="color:var(--ink)">${TANKS[t].name}</b>: woda ${TANKS[a].name} + dno ${TANKS[b].name} · skórki ryb: ${TANKS[c].name} + ${TANKS[d].name}</div>`}
+    h+=`</div></div>`}
+  return h}
+function prLiveTxt(){const g=prGain();
+  return`<div class="small">Zarobione w tym podejściu: <b style="color:var(--gold)">${fmt(S.pr.run)}</b></div>
+  <div class="small">${g<1?`Reset od ${fmt(PR_MIN)} monet.`:`Reset da teraz <b style="color:#ffe07c">${g} pkt</b> · następny punkt przy ${fmt(prNext(g))}`}</div>`}
+function prLive(){if(tab!=='prestiz')return;const e=document.getElementById('prLive');if(!e)return;e.innerHTML=prLiveTxt();
+  const g=prGain(),b=document.getElementById('prBtn');if(b&&b.textContent!==`RESET ZA ${g} PKT`)renderPanel()}
+
 for(const t in S.tanks)for(const f of S.tanks[t].fish)if(f.h&&!f.h.pm)f.h.pm=rollPm();
 // Krzyżówki ze starym wzorem (1.5× sumy rodziców) przeliczamy na nowy (lepszy + połowa słabszego).
 // 1. pokolenie: rodzice to zwykłe gatunki, więc liczymy dokładnie z ich nazw.
@@ -1479,14 +1554,14 @@ const fishIncEff=f=>fishInc(f)*crowdK(f);
 function tankRate(t){
   const T=S.tanks[t]; if(!T.un) return 0;
   const C=crowd(t);let r=0; for(const f of T.fish) r+=fishInc(f)*C.m.get(f.u);
-  return r*(1+tankBonus(t))*(1+DIV*Math.max(0,C.n-1))*(1+0.1*S.filterLvl);
+  return r*(1+tankBonus(t))*(1+DIV*Math.max(0,C.n-1))*(1+0.1*S.filterLvl)*prInc();
 }
 const totalRate=()=>TIDS.reduce((a,t)=>a+tankRate(t),0);
-const clickVal=()=>(1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl;
+const clickVal=()=>((1+S.clickLvl)*Math.sqrt(TANKS[S.active].mult)+totalRate()*0.02*S.goldLvl)*(1+.5*prLv('click'));
 // EXP do dorosłości: zależy od rzadkości, zbiornika i błysku (cenniejsza ryba = więcej EXP)
 const XPR=[300,800,2000,5000,12000],XPT={staw:1,rafa:1.3,otchlan:1.6,lod:2,wulkan:2.5,kosmos:3,atlantyda:3.5,jaskinia:4},PASSIVE=1;
 const growMax=f=>{const sp=spOf(f);return Math.round(XPR[sp.r]*XPT[sp.t]*(f.sh?1.5:1))};
-const feedXp=()=>20+10*(S.feedLvl||0);
+const feedXp=()=>(20+10*(S.feedLvl||0))*prGrow();
 function feed(f,amt){const m=growMax(f);if((f.xp||0)>=m)return 0;const v=Math.min(amt??feedXp(),m-(f.xp||0));f.xp=(f.xp||0)+v;if(f.xp>=m)grownUp(f);return v}
 // migracja zapisów: stare EXP liczone w sekundach (120..2400) -> przelicz proporcjonalnie
 {const OLD=[120,300,600,1200,2400];if(S.feedLvl==null)S.feedLvl=0;
@@ -1670,7 +1745,7 @@ function build(tpl,pal,flip,sc){
   }
   return c;
 }
-function fishPal(s,sh){const sp=SP[s];if(!sh)return sp.p;const p={};for(const c in sp.p)p[c]=hue(sp.p[c],150);return p}
+function fishPal(s,sh){const sp=SP[s],b=skinPal(s);if(!sh)return b;const p={};for(const c in b)p[c]=hue(b[c],150);return p}
 function fishSprite(s,sh,flip){
   const k=s+sh+flip;if(SPR[k])return SPR[k];
   const sp=SP[s];
@@ -1774,7 +1849,7 @@ function breedFish(A,B){
   const top=Math.max(sa.r,sb.r),up=top<4&&Math.random()<.15,gl=[sa.g,sb.g].filter(Boolean);
   const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
     pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),f:2,ar:[0,1,2,3].map(i=>Math.round((archOf(A)[i]+archOf(B)[i])/2*(.9+.2*Math.random())*100)/100),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
-  const f={u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0};
+  const f={u:uid(),s:'hyb',h,sh:Math.random()<shinyCh()?1:0,n:pick(NAMES),xp:0};
   f.xp=growMax(f)/2; // potomek rodzi się w połowie dorastania
   return{f,up};
 }
@@ -1787,8 +1862,8 @@ function iconSprite(it){
   const k='i_'+it.id+it.sh;if(SPR[k])return SPR[k];
   return SPR[k]=build(SHAPES[SP[it.id].sh],fishPal(it.id,it.sh),false,1);
 }
-const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,THEMES[tid].plant,t,seed)},
-  ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,THEMES[tid].anem,t,seed)},
+const PROC={roslina:{w:12,h:22,f:(g,x,by,tid,t,seed)=>drawPlant(g,x,by,TH(tid).plant,t,seed)},
+  ukwial:{w:12,h:12,f:(g,x,by,tid,t,seed)=>drawAnemone(g,x,by,TH(tid).anem,t,seed)},
   lampion:{w:9,h:17,f:drawLampion},grzybki:{w:15,h:10,f:drawGrzybki},girlanda:{w:33,h:15,f:drawGirlanda},
   neon:{w:20,h:15,f:drawNeon},sloj:{w:10,h:14,f:drawSloj},plazma:{w:14,h:18,f:drawPlazma},portal:{w:20,h:24,f:drawPortal},
   trawa:{w:14,h:20,f:drawTrawa},napow:{w:11,h:6,f:drawNapow},wiatrak:{w:17,h:24,f:drawWiatrak},jajo:{w:14,h:16,f:drawJajo},trojzab:{w:11,h:24,f:drawTrojzab},
@@ -2030,7 +2105,7 @@ const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
 function rnd(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647}
 const BG={};
 function makeBg(tid){
-  const th=THEMES[tid],c=document.createElement('canvas');c.width=320;c.height=180;const g=c.getContext('2d');
+  const th=TH(tid),c=document.createElement('canvas');c.width=320;c.height=180;const g=c.getContext('2d');
   const W=th.water,n=W.length-1,R=rnd(tid.length*999+7);
   for(let y=0;y<SAND+6;y++){const f=y/SAND*n,i=Math.min(n-1,Math.floor(f)),fr=f-i;
     for(let x=0;x<320;x++){g.fillStyle=fr*16>BAYER[y%4][x%4]?W[i+1]:W[i];g.fillRect(x,y,1,1)}}
@@ -2166,7 +2241,7 @@ function update(dt){
 }
 
 function draw(){
-  const tid=S.active,th=THEMES[tid];
+  const tid=S.active,th=TH(tid);
   if(!BG[tid])BG[tid]=makeBg(tid);
   ctx.drawImage(BG[tid],0,0);
   if(th.amb==='rays'){
@@ -2304,7 +2379,7 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{if(drag){if(!drag.moved)waterClick(cpos(e));drag=null;save()}});
 cv.addEventListener('pointerleave',()=>tip.style.display='none');
-function gain(v){S.coins+=v;S.total+=v}
+function gain(v){S.coins+=v;S.total+=v;S.pr.run+=v}
 function catchEvent(){
   const x=ev.x,y=ev.y;ev=null;burst(x+6,y+6,'#ffd040',16);
   if(Math.random()<.5||S.tanks[S.active].fish.length>=cap(S.active)){
@@ -2320,13 +2395,13 @@ const MW=220,MH=76,STEP=40,CW=38,CH=50,SY=13,CX=110,SPIN=5.5,NSTRIP=46,WIN=40;
 function rollItem(tier,tid,r){
   const C=CRATES[tier];
   if(C.kind==='m'){if(r==null){const x=roll(C.w);if(x===0)return{kind:'c',id:'monety',r:0};r=x-1}
-    return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH*4?1:0}}
+    return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<shinyCh()*4?1:0}}
   if(r==null)r=roll(C.w);
-  if(C.kind==='f'&&!(Math.random()<DECOR_CH))return{kind:'f',id:crPick(tier,tid,r),r,sh:Math.random()<SHINY_CH?1:0};
+  if(C.kind==='f'&&!(Math.random()<DECOR_CH))return{kind:'f',id:crPick(tier,tid,r),r,sh:Math.random()<shinyCh()?1:0};
   if(C.kind==='f')return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
   if(C.kind==='e')return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:0,egg:1};
   if(C.kind==='d'||Math.random()<DECOR_CH)return{kind:'d',id:pick(Object.keys(DEC).filter(k=>DEC[k].r===r)),r};
-  return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<SHINY_CH?1:0};
+  return{kind:'f',id:pick(Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r)),r,sh:Math.random()<shinyCh()?1:0};
 }
 // wynik trafia do zapisu od razu (żeby odświeżenie strony w trakcie animacji nie zjadło monet), pokazujemy go dopiero po zatrzymaniu
 function grant(res,tid){
@@ -2399,7 +2474,7 @@ function reveal(){
   document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${res.kind==='c'?'OK':'SUPER!'}</button>${nf?` <button class="bad" id="mSell" onclick="sellNew()" title="klawisz S">SPRZEDAJ (${fmt(fishSell(nf))})</button>`:''} <button onclick="again()" title="spacja" ${out?'disabled':`data-cost="${cost}"`}>${out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
   if(res.kind==='c')beep(220,.25,'triangle',.06,110);else fanfare(res.r+(res.sh?2:0));renderAll();
 }
-function crateCost(i,tid){return CRATES[i].cost*TANKS[tid].cm*(S.promo===i?PROMO_K:1)}
+function crateCost(i,tid){return CRATES[i].cost*TANKS[tid].cm*(S.promo===i?PROMO_K:1)*(1-.05*prLv('crate'))}
 function crateStock(i){const c=CRATES[i];if(!c.stock)return Infinity;S.stock=S.stock||{};S.stockT=S.stockT||{};if(S.stock[i]==null)S.stock[i]=c.stock.max;return S.stock[i]}
 function crateRow(c,i,t){
   const cost=crateCost(i,t),w=c.w,s=w.reduce((a,b)=>a+b),st=crateStock(i),out=st<1;
@@ -2573,7 +2648,7 @@ function importFish(){
 
 // ───────────────────────── interfejs ─────────────────────────
 let tab='sklep',selU=null,bsel=[],lastPanelTab=null;
-function growAll(dt,quiet){for(const t of TIDS)if(S.tanks[t].un)for(const f of S.tanks[t].fish){const m=growMax(f);
+function growAll(dt,quiet){dt*=prGrow();for(const t of TIDS)if(S.tanks[t].un)for(const f of S.tanks[t].fish){const m=growMax(f);
   if((f.xp||0)<m){f.xp=Math.min(m,(f.xp||0)+dt);if(f.xp>=m&&t===S.active&&!quiet)grownUp(f)}}}
 function grownUp(f){const e=ents.find(x=>x.f.u===f.u);if(e){burst(e.x+e.w/2,e.y+e.h/2,'#ffcc33',14);pop(e.x+e.w/2,e.y-2,'DOROSŁA!','#ffe080')}
   toast(`${f.n} (${spOf(f).name}) dorosła! Pełna cena: ${fmt(fishSellFull(f))}`);beep(990,.12,'triangle',.05,1480)}
@@ -2649,7 +2724,7 @@ function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.t
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['ranking','Ranking 🏆']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(store().length?' ('+store().length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['ranking','Ranking 🏆'],['prestiz',S.pr.pts?'Prestiż ('+S.pr.pts+')':'Prestiż ✦']];
   document.getElementById('panelTabs').innerHTML=tabs.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderPanel()">${n}</button>`).join('');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
@@ -2690,6 +2765,8 @@ function renderPanel(){
     h+=`</div></div>`;
   }else if(tab==='arena'){
     h+=arenaPanel();
+  }else if(tab==='prestiz'){
+    h+=prestigePanel();
   }else if(tab==='ranking'){
     h+=rankPanel();
   }else if(tab==='wymiana'){
@@ -2801,7 +2878,7 @@ function makeMutant(egg){
   const h={name:'Mutant '+base.name,r,t:par.h?par.h.t:base.t,b:par.h?par.h.b:(base.b?1:0),gl:glow,pa:[base.name,base.name],pm:rollPm(),
     v:RAR[r].inc*(1+.3*mu.length),f:2,ar:ar.map(v=>Math.round(Math.max(.3,Math.min(3,v))*100)/100),gen:1,
     z:mu.includes('olbrzym')?2:pz,g:packGrid(G),bs:egg.bs,mu};
-  const f={u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0};
+  const f={u:uid(),s:'hyb',h,sh:Math.random()<shinyCh()?1:0,n:pick(NAMES),xp:0};
   f.xp=growMax(f)*.25;return{f,nw};
 }
 function layEggs(t){
@@ -3095,7 +3172,7 @@ if(S.auto)document.getElementById('autoTag').style.display='inline-block';
 document.getElementById('dlgOk').onclick=()=>dlgClose(true);
 document.getElementById('dlgNo').onclick=()=>dlgClose(false);
 document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')dlgClose(false)};
-document.getElementById('resetBtn').onclick=()=>ask({title:'Zacząć od nowa?',msg:'Stracisz wszystkie ryby, dekoracje i monety.',ok:'RESET',bad:1},()=>{localStorage.removeItem(SAVE);S=fresh();ents=[];closeCard();syncEnts();renderAll()});
+document.getElementById('resetBtn').onclick=()=>ask({title:'Usunąć cały zapis?',msg:'Stracisz wszystko, także punkty i bonusy prestiżu. Reset z nagrodą jest w zakładce Prestiż.',ok:'USUŃ',bad:1},()=>{localStorage.removeItem(SAVE);S=fresh();for(const C of[SPR,IMG,BG])for(const k in C)delete C[k];SKC.clear();ents=[];closeCard();syncEnts();renderAll()});
 
 // ───────────────────────── ranking globalny (Supabase) ─────────────────────────
 // Konfiguracja: adres projektu i klucz "anon public" z Supabase → Project Settings → API. Klucz anon jest publiczny z założenia.
@@ -3171,13 +3248,13 @@ syncEnts();renderAll();updHud();
 let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
-  const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
+  const r=totalRate();S.coins+=r*dt;S.total+=r*dt;S.pr.run+=r*dt;growAll(dt);
   tickEggs(dt);tickCrates(dt);
   if(S.botLeft>0){const b=S.botLeft;S.botLeft=Math.max(0,b-dt);if(Math.ceil(b)!==Math.ceil(S.botLeft))updBotBtn()}
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
   update(dt);draw();if(M)(M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
-  tabT+=dt;if(tabT>1){tabT=0;renderTanks();renderUpg()}
+  tabT+=dt;if(tabT>1){tabT=0;renderTanks();renderUpg();prLive()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
   rankT+=dt;if(rankT>60){rankT=0;rankSend()}
   requestAnimationFrame(frame);
