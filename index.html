@@ -1144,7 +1144,7 @@ function breedFish(A,B){
   for(let i=0;i<12;i++){const g=crossGrids(GA,GB,rnd(1+Math.floor(Math.random()*2147483000)));if(!G||cnt(g)>cnt(G))G=g;if(cnt(G)>=need)break}
   const top=Math.max(sa.r,sb.r),up=top<4&&Math.random()<.15,gl=[sa.g,sb.g].filter(Boolean);
   const h={name:hybName(sa.name,sb.name),r:top+(up?1:0),t:sa.t,b:sa.b&&sb.b?1:0,gl:gl.length?pick(gl):null,
-    pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),f:2,gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
+    pa:[sa.name,sb.name],pm:rollPm(),v:childV(A,B,up),f:2,ar:[0,1,2,3].map(i=>Math.round((archOf(A)[i]+archOf(B)[i])/2*(.9+.2*Math.random())*100)/100),gen:Math.max(sa.gen||0,sb.gen||0)+1,z:Math.max(fishScale(A),fishScale(B)),g:packGrid(G)};
   const f={u:uid(),s:'hyb',h,sh:Math.random()<SHINY_CH?1:0,n:pick(NAMES),xp:0};
   f.xp=growMax(f)/2; // potomek rodzi się w połowie dorastania
   return{f,up};
@@ -1721,7 +1721,7 @@ function reveal(){
 function again(){const t=M.tier;closeModal();openCrate(t)}
 function closeModal(){if(M&&!M.done)return;document.getElementById('modal').classList.add('hide');M=null}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
-mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.breed?breedReveal:reveal)()});
+mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.battle?battleEnd:M.breed?breedReveal:reveal)()});
 function drawCard(it,x,y,t){
   const col=RAR[it.r].col,mid=y+Math.floor(CH*.45);
   mg.fillStyle='#000';mg.fillRect(x-1,y-1,CW+2,CH+2);
@@ -1780,6 +1780,7 @@ function decode(code){
   let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
   const o=JSON.parse(decodeURIComponent(escape(atob(b))));
   if(o.k==='d'){if(!DEC[o.d])throw'Nieznana dekoracja.';return o}
+  if(o.k==='b')return o;
   if(o.y?!validHyb(o.y):!SP[o.s])throw'Nieznany gatunek.';
   return o;
 }
@@ -1800,6 +1801,7 @@ function sendDec(u){
 function importFish(){
   const ta=document.getElementById('imp');let o;
   try{o=decode(ta.value)}catch(e){toast(typeof e==='string'?e:'Nie da się odczytać kodu.');return}
+  if(o.k==='b'){toast('To kod drużyny: wklej go w zakładce Arena.');return}
   if(S.used.includes(o.u)){toast('Ten kod został już użyty na tym komputerze.');return}
   if(o.k==='d'){
     // dekoracja trafia do otwartego akwarium, a gdy jest pełne, do pierwszego z wolnym miejscem
@@ -1839,6 +1841,7 @@ function renderCard(){
   <div class="small" id="fcLeft">${timeLeft(f)}</div>
   <div class="small">Dochód: <b style="color:var(--ink)" id="fcInc">+${fmt(fishInc(f))}/s</b> / pełny +${fmt(fishIncFull(f))}/s${f.sh?' (błyszcząca ×3)':''}${f.h?' (krzyżówka)':''}</div>
   <div class="small">Cena: <b style="color:var(--gold)" id="fcSell">${fmt(fishSell(f))}</b> / pełna ${fmt(fishSellFull(f))}${f.h?` · losowa ×${(f.h.pm||1).toFixed(2)}`:''}</div>
+  <div class="small">Arena: <b style="color:var(--ink)" id="fcSt">${statTxt(fishStats(f))}</b></div>
   <div class="small" style="margin-top:4px;font-style:italic">${sp.d}</div>
   <div class="btns"><button onclick="sellFish('${f.u}')">SPRZEDAJ</button><button class="ok" onclick="sendFish('${f.u}')">WYŚLIJ</button><button onclick="rename('${f.u}')">IMIĘ ✎</button>${growth(f)>=1?`<button onclick="breedFrom('${f.u}')">KRZYŻUJ ⚤</button>`:''}</div>
   <div class="small" style="margin-top:6px">Karma (klik w wodę lub rybę): <b id="fcFeed" style="color:#7cf08a">+${feedXp()} EXP</b> · samo z siebie: +${PASSIVE} EXP/s</div>`;
@@ -1853,7 +1856,7 @@ function updGrowthUI(){
   document.getElementById('fcStage').textContent=stage(f);
   document.getElementById('fcPct').textContent=Math.floor(growth(f)*100)+'%';
   document.getElementById('fcLeft').textContent=timeLeft(f);document.getElementById('fcXp').textContent=Math.floor(f.xp||0)+'/'+growMax(f);document.getElementById('fcFeed').textContent='+'+feedXp()+' EXP';
-  document.getElementById('fcSell').textContent=fmt(fishSell(f));document.getElementById('fcInc').textContent='+'+fmt(fishInc(f))+'/s';
+  document.getElementById('fcSell').textContent=fmt(fishSell(f));document.getElementById('fcSt').textContent=statTxt(fishStats(f));document.getElementById('fcInc').textContent='+'+fmt(fishInc(f))+'/s';
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // okienko w grze zamiast confirm()/prompt() przeglądarki (te da się zablokować)
@@ -1897,7 +1900,7 @@ function unlock(t){const K=TANKS[t];if(S.coins<K.cost)return;S.coins-=K.cost;S.t
   toast(`Odblokowano: ${K.name}!`);fanfare(3);setTank(t)}
 
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'],['krzyz','Krzyżówki'],['wymiana','Wymiana']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔']];
   document.getElementById('panelTabs').innerHTML=tabs.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderPanel()">${n}</button>`).join('');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
@@ -1940,6 +1943,8 @@ function renderPanel(){
       h+=`<div class="item ${ad?'pick':'off'} ${on?'sel':''}" ${ad?`onclick="toggleBreed('${f.u}')"`:''}>${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}
       <div class="small"><span class="r${sp.r}">${sp.name}</span>${sp.hy?' · krzyżówka':''} · ${ad?'dorosła':stage(f)+' '+Math.floor(growth(f)*100)+'%'}</div></div>${on?'<b>✓</b>':''}</div>`}
     h+=`</div></div>`;
+  }else if(tab==='arena'){
+    h+=arenaPanel();
   }else if(tab==='wymiana'){
     h+=`<div class="card"><h3>JAK TO DZIAŁA</h3><div class="small">Żeby wysłać rybę albo dekorację: zakładka <b>Ryby</b> lub <b>Dekoracje</b> → <b>WYŚLIJ</b>. Przedmiot znika, a ty dostajesz kod. Przekaż go znajomemu (Discord, SMS, cokolwiek), a on wkleja go poniżej i przedmiot trafia do niego. Każdy kod da się użyć raz na danym komputerze.</div></div>`;
     if(S.lastCode)h+=`<div class="card"><h3>OSTATNIO WYSŁANY KOD</h3><textarea id="outc" readonly>${S.lastCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button><button onclick="S.lastCode='';save();renderPanel()">WYCZYŚĆ</button></div></div>`;
@@ -2008,9 +2013,168 @@ function drawBreed(dt){
     if(Math.random()<.5)beep(700+Math.random()*900,.015,'square',.015)}
   if(M.done&&(M.res.r>=3||M.res.sh)&&Math.random()<.5){mg.fillStyle=Math.random()<.5?'#fff':rc;mg.fillRect(Math.round(70+Math.random()*80),Math.round(6+Math.random()*64),1,1)}
 }
+// ───────────────────────── arena: statystyki i walki ─────────────────────────
+// Kształt ryby decyduje o „klasie”: [życie, atak, obrona, szybkość]
+const ARCH={klasyk:[1,1,1,1],gupik:[.8,.9,.8,1.4],toporek:[.8,.9,1,1.3],krewetka:[.7,1.1,.9,1.3],konik:[.8,1,1,1.2],
+ kula:[1.4,.8,1.2,.7],samoglow:[1.6,.8,1.1,.6],zolw:[1.3,.7,1.6,.5],rak:[1.1,1.1,1.4,.6],dyskowiec:[1.1,.9,1.2,.9],
+ rekin:[1.1,1.4,.9,1],pila:[1,1.5,1,.8],miecz:[.9,1.4,.8,1.3],wedkarz:[1,1.4,.9,.8],dlugi:[1.2,1.2,.9,.9],kalmar:[1.1,1.3,.8,1.1],
+ meduza:[.9,1.2,.7,.9],osmiornica:[1,1.2,1,1],skalar:[.9,1.1,1,1.1],plaszczka:[1.2,1,1,1],ufo:[1,1.2,1.1,1],aksolotl:[1.3,.9,1,.9]};
+const STAT_R=[1,1.6,2.5,4,6.5],STAT_N=['❤','⚔','◆','⚡'];
+function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+// „geny”: stałe ±15% do każdej statystyki, wyliczane z id ryby (nie trzeba ich zapisywać)
+const genes=f=>[0,1,2,3].map(i=>.85+.3*(h32(f.u+'#'+i)%10000)/10000);
+const archOf=f=>f.h?(Array.isArray(f.h.ar)?f.h.ar:[1,1,1,1]):(ARCH[SP[f.s].sh]||[1,1,1,1]);
+function fishStats(f){
+  const sp=spOf(f),ar=archOf(f),iv=genes(f);
+  const k=STAT_R[sp.r]*(1+.2*TIDS.indexOf(sp.t))*(.4+.6*growth(f))*(f.sh?1.15:1)*(f.h?1+.05*(f.h.gen||1):1);
+  return[Math.round(100*k*ar[0]*iv[0]),Math.round(20*k*ar[1]*iv[1]),Math.round(8*k*ar[2]*iv[2]),Math.round(10*ar[3]*iv[3]*(1+.08*sp.r))];
+}
+const power=st=>Math.round(st[0]/4+st[1]*2+st[2]*2+st[3]);
+const statTxt=st=>st.map((v,i)=>STAT_N[i]+' '+fmt(v)).join(' · ');
+const allFish=()=>TIDS.flatMap(t=>S.tanks[t].un?S.tanks[t].fish:[]);
+function myTeam(){S.team=(S.team||[]).filter(u=>findFish(u));return S.team.map(findFish)}
+// wojownik do walki: statystyki + to, co trzeba do narysowania ryby
+function fighterOf(f,st){const o={n:f.n,r:spOf(f).r,st:st||fishStats(f),s:f.s,sh:f.sh?1:0};
+  if(f.h)o.h={name:f.h.name,r:f.h.r,t:f.h.t,z:f.h.z||1,g:f.h.g,gen:f.h.gen||1,pa:f.h.pa};return o}
+// kod drużyny: AKW-... z k:'b'
+function teamCode(){const t=myTeam();if(!t.length)return'';
+  return encodeObj({v:1,k:'b',p:(S.nick||'Gracz').slice(0,16),t:t.map(f=>fighterOf(f))})}
+// Do walki zawsze idzie drużyna z wysłanego kodu (tak widzi ją przeciwnik). Nowy kod powstaje tylko po zmianie składu.
+const teamSig=()=>myTeam().map(f=>f.u).join();
+function ensureCode(){if(S.teamCode&&S.teamSig===teamSig())return false;S.teamCode=teamCode();S.teamSig=teamSig();save();return true}
+function validTeam(o){
+  return o&&o.k==='b'&&Array.isArray(o.t)&&o.t.length>=1&&o.t.length<=3&&o.t.every(x=>x&&Array.isArray(x.st)&&x.st.length===4&&
+    x.st.every(v=>typeof v==='number'&&v>=0&&v<1e40)&&RAR[x.r]&&(x.h?(x.h.g&&typeof x.h.g.rows==='string'&&x.h.g.rows.length===x.h.g.w*x.h.g.h&&x.h.g.w<=80&&x.h.g.h<=60&&Array.isArray(x.h.g.pal)):SP[x.s]))}
+// zamienia wojownika z kodu w „rybę” do rysowania
+function fighterFish(x,i,side){const f={u:'arena'+side+i,s:x.s||'hyb',sh:x.sh?1:0,n:String(x.n||'?').slice(0,20)};
+  if(x.h)f.h={name:String(x.h.name||'?'),r:x.h.r,t:TANKS[x.h.t]?x.h.t:'staw',z:x.h.z===2?2:1,g:x.h.g,gen:x.h.gen||1,pa:x.h.pa||['?','?'],f:2};return f}
+
+// Walka: deterministyczna (to samo ziarno = ten sam przebieg), więc obaj gracze widzą to samo.
+// Obrażenia: atak²/(atak+obrona) — działa tak samo dla słabych i bardzo silnych ryb.
+function simBattle(A,B,seed){
+  const R=rnd(1+seed%2147483000),F=[];
+  A.forEach((x,i)=>F.push({side:0,i,hp:x.st[0],max:x.st[0],atk:x.st[1],def:x.st[2],spd:x.st[3]}));
+  B.forEach((x,i)=>F.push({side:1,i,hp:x.st[0],max:x.st[0],atk:x.st[1],def:x.st[2],spd:x.st[3]}));
+  const ev=[],alive=s=>F.filter(f=>f.side===s&&f.hp>0);
+  for(let round=0;round<40&&alive(0).length&&alive(1).length;round++){
+    const order=F.filter(f=>f.hp>0).map(f=>({f,k:f.spd*(.9+.2*R())})).sort((a,b)=>b.k-a.k).map(o=>o.f);
+    for(const a of order){if(a.hp<=0)continue;const en=alive(1-a.side);if(!en.length)break;
+      const t=en[Math.floor(R()*en.length)];
+      const dodge=R()<Math.min(.25,Math.max(0,(t.spd-a.spd)/(t.spd+a.spd))*.6+.03);
+      let dmg=0,crit=false;
+      if(!dodge){crit=R()<.1;dmg=Math.max(1,Math.round(a.atk*a.atk/(a.atk+t.def)*(.85+.3*R())*(crit?1.6:1)));t.hp=Math.max(0,t.hp-dmg)}
+      ev.push({a:[a.side,a.i],t:[t.side,t.i],dmg,crit,dodge,ko:t.hp<=0})}
+  }
+  const left=s=>F.filter(f=>f.side===s).reduce((a,f)=>a+f.hp/f.max,0);
+  const win=alive(1).length===0?0:alive(0).length===0?1:left(0)>=left(1)?0:1;
+  return{ev,win};
+}
+// bot do sparingu: drużyna z twojego najdalszego zbiornika, o sile zbliżonej do twojej
+function botTeam(){
+  const mine=myTeam(),target=mine.reduce((a,f)=>a+power(fishStats(f)),0)/Math.max(1,mine.length)||50;
+  const tid=[...TIDS].reverse().find(t=>S.tanks[t].un)||'staw',keys=Object.keys(SP).filter(k=>SP[k].t===tid);
+  return[0,1,2].map(i=>{const s=pick(keys),f={u:uid(),s,sh:0,n:pick(NAMES),xp:1e12},st=fishStats(f),k=target*(.8+Math.random()*.35)/power(st);
+    return fighterOf(f,st.map((v,j)=>j===3?v:Math.max(1,Math.round(v*k))))});
+}
+const BOT_CD=180;
+function startBattle(mine,opp,res,o){
+  M={battle:1,mine,opp,mf:mine.map((x,i)=>fighterFish(x,i,0)),of:opp.map((x,i)=>fighterFish(x,i,1)),res,
+    hp:[mine.map(x=>x.st[0]),opp.map(x=>x.st[0])],max:[mine.map(x=>x.st[0]),opp.map(x=>x.st[0])],
+    i:-1,et:0,pops:[],done:false,t:0,ot:0,opts:o,tid:S.active};
+  document.getElementById('modal').classList.remove('hide');
+  document.getElementById('mTitle').textContent=o.title;
+  document.getElementById('mBtns').innerHTML='';
+  document.getElementById('mText').innerHTML=`<div style="font-size:15px">Walka!</div><div class="small" id="blog">kliknij, aby pominąć</div>`;
+  beep(220,.12,'square',.05,440);
+  if(S.fast)battleEnd();
+}
+const BSTEP=.55;
+function battleEnd(){
+  if(!M||M.done)return;M.done=true;
+  // dokończ wszystkie ciosy
+  for(let k=M.i+1;k<M.res.ev.length;k++){const e=M.res.ev[k];M.hp[e.t[0]][e.t[1]]=Math.max(0,M.hp[e.t[0]][e.t[1]]-e.dmg)}
+  M.i=M.res.ev.length;
+  const win=M.res.win===0,o=M.opts;let extra='';
+  if(o.bot){if(win){const v=Math.max(100,totalRate()*60);gain(v);extra=`<div>Nagroda: <b style="color:var(--gold)">+${fmt(v)}</b> monet</div>`}S.botT=Date.now()}
+  else{S.pvp=S.pvp||{w:0,l:0};if(win)S.pvp.w++;else S.pvp.l++}
+  save();
+  document.getElementById('mText').innerHTML=`<div style="font-size:22px;font-weight:bold;color:${win?'#7cf08a':'#ff8a8a'}">${win?'ZWYCIĘSTWO!':'PORAŻKA'}</div>
+    <div class="small">${esc(o.vs)}</div>${extra}`;
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()">OK</button>`;
+  if(win)fanfare(4);else beep(200,.25,'triangle',.06,110);
+  renderPanel();
+}
+function battleText(e){const a=(e.a[0]?M.opp:M.mine)[e.a[1]],t=(e.t[0]?M.opp:M.mine)[e.t[1]];
+  return e.dodge?`${esc(t.n)} robi unik przed ${esc(a.n)}!`:`${esc(a.n)} → ${esc(t.n)}: -${fmt(e.dmg)}${e.crit?' KRYTYK!':''}${e.ko?' · nokaut!':''}`}
+function drawBattle(dt){
+  if(!M.done){M.et+=dt;if(M.et>=BSTEP){M.et=0;M.i++;
+    if(M.i>=M.res.ev.length){battleEnd()}else{const e=M.res.ev[M.i];
+      if(!e.dodge){M.hp[e.t[0]][e.t[1]]=Math.max(0,M.hp[e.t[0]][e.t[1]]-e.dmg);beep(e.crit?900:500+Math.random()*100,.05,'square',.04,e.crit?300:200)}else beep(1200,.04,'triangle',.03);
+      M.pops.push({side:e.t[0],i:e.t[1],txt:e.dodge?'unik':'-'+fmt(e.dmg),col:e.dodge?'#8af0ff':e.crit?'#ffcc33':'#ff8a8a',life:1});
+      const l=document.getElementById('blog');if(l)l.innerHTML=battleText(e)}}}
+  else M.ot+=dt;
+  mg.fillStyle='#0b0e18';mg.fillRect(0,0,MW,MH);mg.fillStyle='#3a4570';mg.fillRect(0,0,MW,2);mg.fillRect(0,MH-2,MW,2);
+  mg.fillStyle='#8a93b0';mg.font='bold 9px monospace';mg.textAlign='center';mg.fillText('VS',MW/2,MH/2+3);
+  const cur=!M.done&&M.i>=0?M.res.ev[M.i]:null,ph=M.et/BSTEP;
+  const pos=(side,i)=>({x:side?MW-34:34,y:14+i*23});
+  for(const side of[0,1])(side?M.of:M.mf).forEach((f,i)=>{
+    const p=pos(side,i),hp=M.hp[side][i],mx=M.max[side][i],dead=hp<=0;
+    let dx=0;if(cur&&cur.a[0]===side&&cur.a[1]===i&&ph<.5)dx=Math.sin(ph*2*Math.PI)*14*(side?-1:1);
+    let shake=0;if(cur&&!cur.dodge&&cur.t[0]===side&&cur.t[1]===i&&ph>.25&&ph<.6)shake=Math.round(Math.sin(ph*60)*1.5);
+    const s=fishSpr(f,side?1:0),sc=Math.max(1,Math.min(2,Math.floor(Math.min(36/s.width,18/s.height)))),w=s.width*sc,h=s.height*sc;
+    mg.globalAlpha=dead?.25:1;mg.drawImage(s,Math.round(p.x-w/2+dx+shake),Math.round(p.y-h/2),w,h);mg.globalAlpha=1;
+    mg.fillStyle='#000';mg.fillRect(p.x-16,p.y+9,32,3);mg.fillStyle=hp/mx>.5?'#5fd36a':hp/mx>.25?'#ffcc33':'#ff5a5a';mg.fillRect(p.x-16,p.y+9,Math.round(32*hp/mx),3);
+  });
+  mg.font='bold 8px monospace';
+  for(const q of M.pops){q.life-=dt;const p=pos(q.side,q.i);mg.globalAlpha=Math.max(0,Math.min(1,q.life*2));mg.fillStyle='#000';mg.fillText(q.txt,p.x+1,p.y-6-(1-q.life)*8+1);mg.fillStyle=q.col;mg.fillText(q.txt,p.x,p.y-6-(1-q.life)*8);mg.globalAlpha=1}
+  M.pops=M.pops.filter(q=>q.life>0);mg.textAlign='left';
+}
+function fightCode(){
+  const ta=document.getElementById('bimp');let o;
+  try{o=decode(ta.value)}catch(e){toast(typeof e==='string'?e:'Nie da się odczytać kodu.');return}
+  if(!validTeam(o)){toast('To nie jest kod drużyny z Areny.');return}
+  const mine=myTeam();if(!mine.length){toast('Najpierw wybierz swoją drużynę (do 3 ryb).');return}
+  if(ensureCode())toast('Skład drużyny się zmienił: wyślij przeciwnikowi nowy kod drużyny.');
+  const myCode=S.teamCode,mt=decode(myCode).t;
+  // ziarno z obu kodów, ułożonych zawsze w tej samej kolejności -> obaj gracze widzą tę samą walkę
+  const theirs=ta.value.replace(/\s+/g,''),flip=myCode>theirs,seed=h32(flip?theirs+myCode:myCode+theirs);
+  // symulacja zawsze z perspektywy „pierwszego” kodu; gdy to kod przeciwnika, odwracamy strony
+  let res;
+  if(!flip)res=simBattle(mt,o.t,seed);
+  else{const r=simBattle(o.t,mt,seed);res={ev:r.ev.map(e=>({...e,a:[1-e.a[0],e.a[1]],t:[1-e.t[0],e.t[1]]})),win:1-r.win}}
+  const nm=String(o.p||'?').slice(0,16);
+  startBattle(mt,o.t,res,{title:'Arena · '+(S.nick||'Gracz')+' vs '+nm,vs:'Przeciwnik: '+nm});
+}
+function fightBot(){
+  const mine=myTeam();if(!mine.length){toast('Najpierw wybierz swoją drużynę (do 3 ryb).');return}
+  const left=BOT_CD-(Date.now()-(S.botT||0))/1000;if(left>0){toast(`Bot odpoczywa jeszcze ${Math.ceil(left)} s.`);return}
+  const mt=mine.map(f=>fighterOf(f)),bt=botTeam();
+  startBattle(mt,bt,simBattle(mt,bt,Math.floor(Math.random()*2e9)),{bot:1,title:'Arena · sparing z botem',vs:'Sparing z botem'});
+}
+function toggleTeam(u){S.team=myTeam().map(f=>f.u);if(S.team.includes(u))S.team=S.team.filter(x=>x!==u);else if(S.team.length<3)S.team.push(u);else{toast('Drużyna ma już 3 ryby.');return}
+  beep(600,.04,'square',.03);save();renderPanel()}
+function makeTeamCode(){const c=teamCode();if(!c){toast('Najpierw wybierz swoją drużynę.');return}S.teamCode=c;S.teamSig=teamSig();save();renderPanel();toast('Kod drużyny gotowy: wyślij go przeciwnikowi!')}
+function setNick(){ask({title:'Twój nick na arenie',input:S.nick||'Gracz',ok:'ZAPISZ'},n=>{if(n&&n.trim()){S.nick=n.trim().slice(0,16);save();renderPanel()}})}
+function arenaPanel(){
+  const team=myTeam(),pw=team.reduce((a,f)=>a+power(fishStats(f)),0),pv=S.pvp||{w:0,l:0},cd=Math.max(0,Math.ceil(BOT_CD-(Date.now()-(S.botT||0))/1000));
+  let h=`<div class="card"><h3>ARENA · ${esc(S.nick||'Gracz')} <button style="padding:1px 6px;font-size:11px" onclick="setNick()">✎</button></h3>
+  <div class="small">Wybierz do 3 ryb (z dowolnych akwariów). Statystyki zależą od rzadkości, wzrostu, kształtu, akwarium, błysku i „genów” ryby. Wyślij kod drużyny przeciwnikowi, a jego kod wklej poniżej: obaj zobaczycie tę samą walkę.</div>
+  <div class="pair">${[0,1,2].map(i=>`<div class="slot">${team[i]?fishImg(team[i],2):'?'}</div>`).join('')}</div>
+  <div class="small" style="text-align:center">Siła drużyny: <b style="color:var(--gold)">${fmt(pw)}</b> · Bilans z graczami: <b style="color:#7cf08a">${pv.w}</b> / <b style="color:#ff8a8a">${pv.l}</b></div>
+  <div class="btns" style="justify-content:center;margin-top:6px"><button class="ok" onclick="makeTeamCode()">KOD DRUŻYNY</button><button onclick="fightBot()" ${cd?'disabled':''}>SPARING Z BOTEM${cd?' ('+cd+' s)':''}</button></div></div>`;
+  if(S.teamCode)h+=`<div class="card"><h3>TWÓJ KOD DRUŻYNY</h3><textarea id="outc" readonly>${S.teamCode}</textarea><div class="btns" style="margin-top:6px"><button class="ok" onclick="copyCode()">KOPIUJ</button></div></div>`;
+  h+=`<div class="card"><h3>WALCZ Z GRACZEM</h3><textarea id="bimp" placeholder="wklej kod drużyny przeciwnika AKW-..."></textarea><div style="margin-top:6px"><button class="ok" onclick="fightCode()">WALCZ ⚔</button></div></div>`;
+  h+=`<div class="card"><h3>WYBIERZ RYBY (${team.length}/3)</h3><div class="list">`;
+  const fs=allFish().map(f=>({f,st:fishStats(f)})).sort((a,b)=>power(b.st)-power(a.st));
+  if(!fs.length)h+=`<div class="small">Nie masz ryb.</div>`;
+  for(const{f,st}of fs){const sp=spOf(f),on=team.includes(f);
+    h+=`<div class="item pick ${on?'sel':''}" onclick="toggleTeam('${f.u}')">${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''} <span class="small">siła ${fmt(power(st))}</span>
+    <div class="small"><span class="r${sp.r}">${esc(sp.name)}</span> · ${TANKS[sp.t].name}${growth(f)<1?' · '+stage(f):''}</div><div class="small">${statTxt(st)}</div></div>${on?'<b>✓</b>':''}</div>`}
+  return h+`</div></div>`;
+}
 function validHyb(y){
   try{const g=y.g;return!!(g&&TANKS[y.t]&&RAR[y.r]&&Array.isArray(y.pa)&&y.pa.length===2&&[y.name,...y.pa].every(n=>typeof n==='string'&&/^[\p{L} ]{1,40}$/u.test(n))&&(y.gl==null||/^#[0-9a-f]{6}$/i.test(y.gl))&&g.w>0&&g.h>0&&g.w<=80&&g.h<=60&&
-    (y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
+    (y.ar==null||(Array.isArray(y.ar)&&y.ar.length===4&&y.ar.every(v=>typeof v==='number'&&v>=.3&&v<=3)))&&(y.v==null||(typeof y.v==='number'&&y.v>0&&y.v<1e30))&&(y.pm==null||(typeof y.pm==='number'&&y.pm>=.3&&y.pm<=6))&&typeof g.rows==='string'&&g.rows.length===g.w*g.h&&Array.isArray(g.pal)&&g.pal.every(x=>/^#[0-9a-f]{6}$/i.test(x[0])&&'oewx'.includes(x[1])))}catch(e){return false}
 }
 function sellDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
   gain(decSell(d,S.active));T.decor=T.decor.filter(x=>x.u!==u);save();renderAll()}
@@ -2049,7 +2213,7 @@ let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;growAll(dt);
-  update(dt);draw();if(M)(M.breed?drawBreed:drawModal)(dt);
+  update(dt);draw();if(M)(M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
   tabT+=dt;if(tabT>1){tabT=0;renderTanks()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
