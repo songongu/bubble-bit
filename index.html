@@ -58,6 +58,8 @@ body.fs #toast,body.fs #fcard,body.fs #tip,body.fs #autoTag{display:none!importa
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
 .small{font-size:12px;color:var(--dim)}
+.warn{color:#ff8a8a;background:#ff4a4a1a;border:2px solid #ff4a4a55;padding:4px 6px;margin:4px 0}
+.roombar{display:flex;flex-wrap:wrap;gap:4px 14px}
 .mini{image-rendering:pixelated;flex:none}
 .chest{width:34px;height:26px;flex:none;box-shadow:inset 0 -14px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.25),0 0 0 2px #000;position:relative}
 .chest:after{content:"";position:absolute;left:14px;top:9px;width:6px;height:7px;background:var(--b);box-shadow:0 0 0 1px #000}
@@ -4104,7 +4106,11 @@ function grant(res,tid){
     if(tank.fish.length>=cap(tid)&&fstore(tid).length<FSTORE_MAX){fstore(tid).push(f);extra=`<div>Akwarium pełne: ${esc(f.n)} czeka w <b style="color:#ffe07c">magazynie ryb</b> (zakładka Ryby)</div>`}
     else{tank.fish.push(f);extra=`<div>${esc(f.n)} płynie do akwarium · ${incTxt(f)}</div>`}
   }else{
-    if(tank.decor.length>=MAXDEC){const r=toStore({u:uid(),d:res.id,z:1},tid);extra=r?`<div>Akwarium ma komplet dekoracji: <b style="color:#ffe07c">trafiła do magazynu</b> (zakładka Dekoracje)</div>`:`<div>Magazyn pełny, sprzedana za ${fmt(decSell({d:res.id},tid))}</div>`;
+    const wd=tank.decor.length>=MAXDEC&&weakDec(tid);
+    if(wd&&DEC[res.id].r>DEC[wd.d].r){ // lepsza od najsłabszej: wchodzi do akwarium, najsłabsza do magazynu
+      const nd={u:uid(),d:res.id,z:1};tank.decor=tank.decor.filter(x=>x!==wd);const r=toStore({u:wd.u,d:wd.d,z:decZ(wd)},tid);placeAt(nd,tid);
+      extra=`<div>Lepsza niż ${DEC[wd.d].name}: <b style="color:#7cf08a">od razu w akwarium</b>, a ${DEC[wd.d].name} ${r?'→ magazyn ozdób':'sprzedana (magazyn pełny)'}</div>`}
+    else if(tank.decor.length>=MAXDEC){const r=toStore({u:uid(),d:res.id,z:1},tid);extra=r?`<div>Akwarium ma komplet dekoracji: <b style="color:#ffe07c">trafiła do magazynu</b> (zakładka Dekoracje)</div>`:`<div>Magazyn pełny, sprzedana za ${fmt(decSell({d:res.id},tid))}</div>`;
       toast(r?`${DEC[res.id].name} → magazyn dekoracji`:`Magazyn pełny: ${DEC[res.id].name} sprzedana`)}
     else{tank.decor.push({u:uid(),d:res.id,x:20+Math.random()*260,y:SAND+6+Math.random()*20});extra=`<div>+${Math.round(RAR[res.r].dec*100)}% dochodu tego akwarium</div>`}
   }
@@ -4130,7 +4136,7 @@ function openCrate(tier,free){
   if(!free){
     if(c.stock&&crateStock(tier)<1){toast(`${c.name}: brak w sklepie, następna za ${fmtT(S.stockT[tier]||c.stock.s)}.`);return}
     if(S.coins<cost){toast('Za mało monet.');return}
-    if((c.kind==='f'||c.kind==='m')&&S.tanks[tid].fish.length>=cap(tid)&&fstore(tid).length>=FSTORE_MAX){toast('Akwarium i magazyn ryb są pełne: sprzedaj albo wyślij rybę.');return}
+    if((c.kind==='f'||c.kind==='m')&&fishBlocked(tid)){toast('Akwarium i magazyn ryb są pełne: zrób miejsce w zakładce Ryby (np. SPRZEDAJ SŁABSZE).');return}
     if(c.kind==='e'&&eggs().filter(e=>e.t===tid).length>=CRATE_EGG_MAX){toast('Na dnie leży już za dużo ikry: najpierw ją wykluj.');return}
     S.coins-=cost;if(c.stock){if(crateStock(tier)>=c.stock.max)S.stockT[tier]=c.stock.s;S.stock[tier]--}
   }
@@ -4160,15 +4166,23 @@ function reveal(){
   document.getElementById('mText').innerHTML=`<div class="r${res.r}" style="font-size:13px;letter-spacing:2px">${RAR[res.r].name.toUpperCase()}${res.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}</div>
     <div style="font-size:20px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${M.isNew?`<div style="color:#7cf0ff;letter-spacing:1px">📖 NOWOŚĆ W ALBUMIE${res.sh?' (błyszcząca)':''}</div>`:''}${M.extra}
     <div class="small">${res.kind==='x'?MODS[res.id].d:res.kind==='c'?'':res.kind==='f'?SP[res.id].d:DEC[res.id].d}</div>`;
-  const cost=crateCost(M.tier,M.tid),c=CRATES[M.tier],out=c.stock&&crateStock(M.tier)<1;
-  const nf=M.fu&&(S.tanks[M.tid].fish.find(x=>x.u===M.fu)||fstore(M.tid).find(x=>x.u===M.fu));
-  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${res.kind==='c'?'OK':'SUPER!'}</button>${nf?` <button class="bad" id="mSell" onclick="sellNew()" title="klawisz S">SPRZEDAJ (${fmt(fishSell(nf))})</button>`:''} <button onclick="again()" title="spacja" ${out?'disabled':`data-cost="${cost}"`}>${out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
+  const cost=crateCost(M.tier,M.tid),c=CRATES[M.tier],nofit=(c.kind==='f'||c.kind==='m')&&fishBlocked(M.tid),out=c.stock&&crateStock(M.tier)<1||nofit;
+  const nf=M.fu&&(S.tanks[M.tid].fish.find(x=>x.u===M.fu)||fstore(M.tid).find(x=>x.u===M.fu)),inSt=nf&&fstore(M.tid).includes(nf)&&M.tid===S.active,wf=inSt&&weakFish(M.tid),sw=wf&&fBetter(nf,M.tid);
+  document.getElementById('mBtns').innerHTML=`<button class="ok" onclick="closeModal()" title="Enter">${res.kind==='c'?'OK':'SUPER!'}</button>${sw?` <button class="ok" id="mSwap" onclick="swapNew()" title="wpuść ją do akwarium w miejsce najsłabszej ryby">ZAMIEŃ Z: ${esc(wf.n)} (+${fmt(fishIncFull(wf))}/s)</button>`:''}${nf?` <button class="bad" id="mSell" onclick="sellNew()" title="klawisz S">SPRZEDAJ (${fmt(fishSell(nf))})</button>`:''} <button onclick="again()" title="spacja" ${out?'disabled':`data-cost="${cost}"`}>${nofit?'BRAK MIEJSCA NA RYBY':out?'BRAK W SKLEPIE':`JESZCZE RAZ (${fmt(cost)})`}</button>`;
   if(res.kind==='c')beep(220,.25,'triangle',.06,110);else fanfare(res.r+(res.sh?2:0));renderAll();
 }
+// pasek miejsca nad skrzynkami: od razu widać, gdzie trafi to, co wypadnie
+function roomCard(t){const T=S.tanks[t],fr=cap(t)-T.fish.length,sr=FSTORE_MAX-fstore(t).length,dr=MAXDEC-T.decor.length,ds=STORE_MAX-myStore(t).length;
+  const cl=(v)=>v>0?'#7cf08a':'#ff6a6a',u=UPG.find(x=>x.id==='cap'),ul=upLvl(u),uc=ul<u.max?u.cost(ul):0;
+  let h=`<div class="card"><div class="small roombar"><span>🐟 ryby <b style="color:${cl(fr)}">${T.fish.length}/${cap(t)}</b></span><span>📦 magazyn ryb <b style="color:${cl(sr)}">${fstore(t).length}/${FSTORE_MAX}</b></span><span>🌿 ozdoby <b style="color:${cl(dr)}">${T.decor.length}/${MAXDEC}</b></span><span>📦 magazyn ozdób <b style="color:${cl(ds)}">${myStore(t).length}/${STORE_MAX}</b></span></div>`;
+  const fix=`<div class="btns" style="margin-top:4px;flex-wrap:wrap"><button onclick="tab='ryby';renderPanel()">OTWÓRZ MAGAZYN RYB</button>${weakStored(t).length?`<button onclick="sellFstoreMany(0)">SPRZEDAJ SŁABSZE (${weakStored(t).length})</button>`:''}${uc?`<button data-cost="${uc}" onclick="buyUp('cap')">+1 MIEJSCE (${fmt(uc)})</button>`:''}</div>`;
+  if(fr<=0&&sr<=0)h+=`<div class="small warn">Brak miejsca na nowe ryby: skrzynki z rybami są zablokowane. Sprzedaj słabsze ryby albo kup większy zbiornik.</div>${fix}`;
+  else if(fr<=0)h+=`<div class="small" style="margin-top:4px;color:#ffe07c">Akwarium pełne: nowe ryby trafią do magazynu (wolne miejsca: ${sr}). Lepszą od najsłabszej od razu zamienisz w oknie skrzynki.</div>`;
+  return h+`</div>`}
 function crateCost(i,tid){return CRATES[i].cost*TANKS[tid].cm*(S.promo===i?PROMO_K:1)*(1-.05*prLv('crate'))}
 function crateStock(i){const c=CRATES[i];if(!c.stock)return Infinity;S.stock=S.stock||{};S.stockT=S.stockT||{};if(S.stock[i]==null)S.stock[i]=c.stock.max;return S.stock[i]}
 function crateRow(c,i,t){
-  const cost=crateCost(i,t),w=c.w,s=w.reduce((a,b)=>a+b),st=crateStock(i),out=st<1;
+  const cost=crateCost(i,t),w=c.w,s=w.reduce((a,b)=>a+b),st=crateStock(i),full=(c.kind==='f'||c.kind==='m')&&fishBlocked(t),out=st<1||full;
   const pct=(c.kind==='m'?[`<span style="color:#8a93b0">pusta ${+(w[0]/s*100).toFixed(1)}%</span>`,...w.slice(1).map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'')]:w.map((v,j)=>v?`<span class="r${j}">${+(v/s*100).toFixed(1)}%</span>`:'')).filter(Boolean).join(' ');
   const info=[];
   if(c.stock)info.push(`<span data-stock="${i}">${stockTxt(i)}</span>`);
@@ -4176,7 +4190,7 @@ function crateRow(c,i,t){
   if(c.pity)info.push(`gwarancja epickiej za ${c.pity-(S.pity||0)}`);
   if(c.desc)info.push(c.desc);
   return`<div class="item"><div class="chest" style="background:${c.col};--b:${c.band}"></div><div class="grow"><b>${c.name}</b>${S.promo===i?' <span style="color:#7cf08a;font-weight:bold">PROMOCJA −40%</span>':''}<div class="small">${pct}</div>${info.length?`<div class="small" style="color:#8a93b0">${info.join(' · ')}</div>`:''}</div>
-    <div class="btns" style="flex-direction:column;gap:3px"><button class="ok" ${out?'disabled':`data-cost="${cost}"`} onclick="openCrate(${i})">${out?'BRAK':fmt(cost)}</button>${c.kind==='e'?'':`<div style="display:flex;gap:3px"><button class="mini-b" ${out?'disabled':`data-cost="${cost}"`} onclick="bulkOpen(${i},10)" title="otwórz 10 naraz (${fmt(cost*10)})">×10</button><button class="mini-b" ${out?'disabled':`data-cost="${cost}"`} onclick="bulkOpen(${i},50)" title="otwórz 50 naraz (${fmt(cost*50)})">×50</button></div>`}</div></div>`}
+    <div class="btns" style="flex-direction:column;gap:3px"><button class="ok" ${out?'disabled':`data-cost="${cost}"`} onclick="openCrate(${i})" ${full?'title="akwarium i magazyn ryb są pełne"':''}>${full?'PEŁNO':out?'BRAK':fmt(cost)}</button>${c.kind==='e'?'':`<div style="display:flex;gap:3px"><button class="mini-b" ${out?'disabled':`data-cost="${cost}"`} onclick="bulkOpen(${i},10)" title="otwórz 10 naraz (${fmt(cost*10)})">×10</button><button class="mini-b" ${out?'disabled':`data-cost="${cost}"`} onclick="bulkOpen(${i},50)" title="otwórz 50 naraz (${fmt(cost*50)})">×50</button></div>`}</div></div>`}
 function stockTxt(i){const c=CRATES[i],st=crateStock(i);return`w sklepie ${st}/${c.stock.max}`+(st<c.stock.max?` · +1 za ${fmtT(S.stockT[i]||c.stock.s)}`:'')}
 let crateSec=0;
 function tickCrates(dt,offline){
@@ -4191,6 +4205,7 @@ function tickCrates(dt,offline){
     for(const el of document.querySelectorAll('[data-stock]')){const i=+el.dataset.stock,tx=stockTxt(i);if(el.textContent!==tx){if(/^w sklepie 0/.test(el.textContent)&&crateStock(i)>0)ch=true;el.textContent=tx}}
     if(ch&&tab==='sklep')renderPanel()}
 }
+function swapNew(){if(!M||!M.done||!M.fu)return;const w=weakFish(M.tid);if(!swapFstore(M.fu))return;const b=document.getElementById('mSwap');if(b)b.outerHTML=`<span class="small" style="color:#7cf08a">W akwarium! ${w?esc(w.n)+' → magazyn':''}</span>`;const s2=document.getElementById('mSell');if(s2)s2.remove();M.fu=null}
 function again(){const t=M.tier;closeModal();openCrate(t)}
 // natychmiastowa sprzedaż ryby prosto z okna skrzynki
 function sellNew(){
@@ -4219,13 +4234,38 @@ function fromFstore(u){const t=S.active,T=S.tanks[t],f=fstore(t).find(x=>x.u===u
   T.fst=fstore(t).filter(x=>x!==f);T.fish.push(f);syncEnts();beep(700,.06,'triangle',.04,1000);save();renderAll()}
 function sellFstore(u){const t=S.active,f=fstore(t).find(x=>x.u===u);if(!f)return;const v=fishSell(f);gain(v);stat('sold');
   S.tanks[t].fst=fstore(t).filter(x=>x!==f);beep(400,.08,'triangle',.05,250);save();renderAll()}
-function fstorePanel(t){const L=[...fstore(t)].sort((a,b)=>spOf(b).r-spOf(a).r),room=S.tanks[t].fish.length<cap(t);
-  let h=`<div class="card"><h3>MAGAZYN RYB · ${TANKS[t].name.toUpperCase()} (${L.length}/${FSTORE_MAX})</h3><div class="small" style="margin-bottom:6px">Ryby w magazynie nie zarabiają i nie rosną. Trafiają tu z przycisku ▼ i ze skrzynek, gdy akwarium jest pełne. ⇄ przenosi rybę do innego akwarium za <b style="color:#ffe07c">${MOVE_PTS} pkt prestiżu</b> (masz ${S.pr.pts}).</div>`;
+// porównanie z najsłabszą rybą akwarium (dochód dorosłej ryby, bez tłoku)
+const weakFish=t=>{const L=S.tanks[t].fish;return L.length?L.reduce((a,f)=>fishIncFull(f)<fishIncFull(a)?f:a):null};
+const fBetter=(f,t)=>{const w=weakFish(t);return!!w&&fishIncFull(f)>fishIncFull(w)};
+const fishBlocked=t=>S.tanks[t].fish.length>=cap(t)&&fstore(t).length>=FSTORE_MAX;
+// zamiana: ryba z magazynu wchodzi do akwarium, najsłabsza z akwarium idzie na jej miejsce w magazynie
+function swapFstore(u,quiet){const t=S.active,T=S.tanks[t],f=fstore(t).find(x=>x.u===u);if(!f)return false;
+  if(T.fish.length<cap(t)){fromFstore(u);return true}
+  const w=weakFish(t);if(!w)return false;
+  T.fish=T.fish.filter(x=>x!==w);T.fst=fstore(t).map(x=>x===f?w:x);T.fish.push(f);if(selU===w.u)closeCard();bsel=bsel.filter(x=>x!==w.u);
+  if(!quiet){syncEnts();beep(700,.06,'triangle',.04,1000);save();renderAll();toast(`${f.n} → akwarium, ${w.n} → magazyn`)}return true}
+// wypełnia wolne miejsca i podmienia słabsze ryby na lepsze z magazynu
+function bestFstore(){const t=S.active,T=S.tanks[t];let n=0;
+  for(let k=0;k<200;k++){const L=[...fstore(t)].sort((a,b)=>fishIncFull(b)-fishIncFull(a)),b=L[0];if(!b)break;
+    if(T.fish.length<cap(t)){T.fst=fstore(t).filter(x=>x!==b);T.fish.push(b);n++;continue}
+    if(fBetter(b,t)){swapFstore(b.u,1);n++;continue}break}
+  if(!n){toast('W akwarium już pływają najlepsze ryby.');return}
+  syncEnts();beep(700,.06,'triangle',.04,1000);save();renderAll();toast(`Ułożono: ${n} ${n===1?'ryba':'ryb'} z magazynu → akwarium`)}
+// ryby z magazynu słabsze od najsłabszej w akwarium (błyszczące zostają)
+const weakStored=t=>{const w=weakFish(t);return fstore(t).filter(f=>!f.sh&&(!w||fishIncFull(f)<=fishIncFull(w)))};
+function sellFstoreMany(all){const t=S.active,L=all?[...fstore(t)]:weakStored(t);if(!L.length)return;const v=L.reduce((a,f)=>a+fishSell(f),0);
+  ask({title:all?'Sprzedać cały magazyn ryb?':'Sprzedać słabsze ryby?',msg:`${L.length} ryb za ${fmt(v)} monet.`+(all?'':' Zostają błyszczące i te lepsze od najsłabszej ryby w akwarium.'),ok:'SPRZEDAJ',bad:all?1:0},()=>{
+    const X=new Set(L);gain(v);stat('sold',L.length);S.tanks[t].fst=fstore(t).filter(f=>!X.has(f));beep(900,.08,'triangle',.05,600);save();renderAll();toast(`Sprzedano ${L.length} ryb: +${fmt(v)}`)})}
+function fstorePanel(t){const T=S.tanks[t],L=[...fstore(t)].sort((a,b)=>fishIncFull(b)-fishIncFull(a)),room=T.fish.length<cap(t),w=weakFish(t),full=L.length>=FSTORE_MAX;
+  let h=`<div class="card"><h3>MAGAZYN RYB · ${TANKS[t].name.toUpperCase()} (${L.length}/${FSTORE_MAX})</h3>
+  <div class="small" style="margin-bottom:6px">Tu czekają ryby, dla których zabrakło miejsca w akwarium. <b>W magazynie nie zarabiają i nie rosną.</b> ${room?'Masz wolne miejsce: <b>WSTAW</b> wpuszcza rybę do akwarium.':`Akwarium jest pełne: <b>ZAMIEŃ</b> wpuszcza rybę w miejsce najsłabszej${w?` (${esc(w.n)}, +${fmt(fishIncFull(w))}/s)`:''}.`} <span style="color:#7cf08a">▲</span> = lepsza niż najsłabsza ryba w akwarium.</div>`;
+  if(full)h+=`<div class="small warn">Magazyn jest pełny: skrzynki z rybami nie dadzą się otworzyć, dopóki nie zrobisz miejsca.</div>`;
   if(!L.length)return h+`<div class="small">Pusto.</div></div>`;
-  h+=`<div class="list">`;
-  for(const f of L){const sp=spOf(f);
-    h+=`<div class="item">${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}<div class="small"><span class="r${sp.r}">${sp.name}</span> · ${stage(f)}</div></div>
-    <div class="btns"><button class="ok" ${room?'':'disabled'} onclick="fromFstore('${f.u}')">WSTAW</button><button onclick="sellFstore('${f.u}')">${fmt(fishSell(f))}</button><button title="przenieś (${MOVE_PTS} pkt)" onclick="moveAsk('${f.u}')">⇄</button></div></div>`}
+  const ws=weakStored(t),wv=ws.reduce((a,f)=>a+fishSell(f),0),canBest=L.some(f=>room||fBetter(f,t));
+  h+=`<div class="btns" style="margin-bottom:6px;flex-wrap:wrap"><button class="ok" ${canBest?'':'disabled'} onclick="bestFstore()" title="wypełnia wolne miejsca i podmienia słabsze ryby na lepsze z magazynu">UŁÓŻ NAJLEPSZE</button><button ${ws.length?'':'disabled'} onclick="sellFstoreMany(0)" title="sprzedaje ryby słabsze od najsłabszej w akwarium (bez błyszczących)">SPRZEDAJ SŁABSZE (${ws.length} · ${fmt(wv)})</button><button class="bad" onclick="sellFstoreMany(1)">SPRZEDAJ WSZYSTKO</button></div><div class="list">`;
+  for(const f of L){const sp=spOf(f),up=!room&&fBetter(f,t);
+    h+=`<div class="item">${fishImg(f)}<div class="grow"><b>${esc(f.n)}</b>${f.sh?' <span style="color:#fff">✦</span>':''}${up?' <b style="color:#7cf08a" title="lepsza niż najsłabsza ryba w akwarium">▲ LEPSZA</b>':''}<div class="small"><span class="r${sp.r}">${sp.name}</span> · ${stage(f)} · dorosła: +${fmt(fishIncFull(f))}/s</div></div>
+    <div class="btns">${room?`<button class="ok" onclick="fromFstore('${f.u}')">WSTAW</button>`:`<button class="${up?'ok':''}" onclick="swapFstore('${f.u}')" title="zamień z najsłabszą rybą w akwarium">ZAMIEŃ</button>`}<button onclick="sellFstore('${f.u}')" title="sprzedaj">${fmt(fishSell(f))}</button><button title="przenieś do innego akwarium (${MOVE_PTS} pkt prestiżu)" onclick="moveAsk('${f.u}')">⇄</button></div></div>`}
   return h+`</div></div>`}
 // przeniesienie ryby do innego akwarium za punkty prestiżu (trafia do akwarium, a gdy pełne, do jego magazynu)
 function moveAsk(u){const t=S.active,f=S.tanks[t].fish.find(x=>x.u===u)||fstore(t).find(x=>x.u===u);if(!f)return;
@@ -4366,15 +4406,15 @@ function sendFish(u){
   tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!');beep(660,.12,'triangle',.06,990);});
 }
 // ── magazyn dekoracji: nadmiarowe ozdoby czekają tu, aż je wstawisz, zamienisz, sprzedasz albo wyślesz ──
-const STORE_MAX=60;
+const STORE_MAX=40; // na każde akwarium osobno (wcześniej 60 wspólne, co myliło graczy)
 const store=()=>S.store||(S.store=[]);
 // dekoracje należą do akwarium, w którym wypadły: magazyn jest wspólny (limit), ale każde akwarium widzi i wstawia tylko swoje
 const myStore=t=>store().filter(d=>d.t===t);
 for(const d of store())if(!d.t||!TANKS[d.t])d.t=S.active;
-function toStore(d,t){if(store().length>=STORE_MAX){gain(decSell(d,t));return false}store().push({u:d.u,d:d.d,z:d.z||1,t});return true}
+function toStore(d,t){if(myStore(t).length>=STORE_MAX){gain(decSell(d,t));return false}store().push({u:d.u,d:d.d,z:d.z||1,t});return true}
 function placeAt(d,t){const s=decSprite(d.d),z=d.z||1;S.tanks[t].decor.push({u:d.u,d:d.d,z,x:Math.max(0,Math.min(320-s.width*z,20+Math.random()*260)),y:SAND+6+Math.random()*20})}
 function storeDec(u){const T=S.tanks[S.active],d=T.decor.find(x=>x.u===u);if(!d)return;
-  if(store().length>=STORE_MAX){toast('Magazyn jest pełny.');return}
+  if(myStore(S.active).length>=STORE_MAX){toast('Magazyn ozdób tego akwarium jest pełny.');return}
   T.decor=T.decor.filter(x=>x!==d);store().push({u:d.u,d:d.d,z:decZ(d),t:S.active});beep(500,.06,'triangle',.04,350);save();renderAll()}
 function placeDec(u){const d=store().find(x=>x.u===u);if(!d)return;if(d.t!==S.active){toast(`Ta dekoracja należy do akwarium: ${TANKS[d.t].name}.`);return}const T=S.tanks[S.active];
   if(T.decor.length>=MAXDEC){ // zamiana z najsłabszą ozdobą akwarium
@@ -4387,15 +4427,27 @@ function sellStoredAll(){const t=S.active,L=myStore(t),n=L.length;if(!n)return;c
 function sendStored(u){const d=store().find(x=>x.u===u);if(!d)return;
   ask({title:'Wysłać dekorację?',msg:`${DEC[d.d].name} zniknie z magazynu, a ty dostaniesz kod do przekazania innemu graczowi.`,ok:'WYŚLIJ'},()=>{
     if(!store().includes(d))return;S.store=store().filter(x=>x!==d);S.used.push(d.u);S.lastCode=encodeDec(d);save();tab='wymiana';renderAll();toast('Kod gotowy: wyślij go znajomemu!')})}
+const weakDec=t=>{const L=S.tanks[t].decor;return L.length?L.reduce((a,d)=>DEC[d.d].r<DEC[a.d].r?d:a):null};
+const weakStoredDec=t=>{const w=weakDec(t),full=S.tanks[t].decor.length>=MAXDEC;return full&&w?myStore(t).filter(d=>DEC[d.d].r<=DEC[w.d].r):[]};
+function bestDec(){const t=S.active,T=S.tanks[t];let n=0;
+  for(let k=0;k<100;k++){const L=myStore(t).sort((a,b)=>DEC[b.d].r-DEC[a.d].r),b=L[0];if(!b)break;
+    if(T.decor.length<MAXDEC){S.store=store().filter(x=>x!==b);placeAt(b,t);n++;continue}
+    const w=weakDec(t);if(w&&DEC[b.d].r>DEC[w.d].r){T.decor=T.decor.filter(x=>x!==w);S.store=store().filter(x=>x!==b);store().push({u:w.u,d:w.d,z:decZ(w),t});placeAt(b,t);n++;continue}break}
+  if(!n){toast('W akwarium już są najlepsze ozdoby.');return}
+  beep(700,.06,'triangle',.04,1000);save();renderAll();toast(`Ułożono: ${n} ozd. z magazynu → akwarium`)}
+function sellStoredWeak(){const t=S.active,L=weakStoredDec(t);if(!L.length)return;const v=L.reduce((a,d)=>a+decSell(d,t),0);
+  ask({title:'Sprzedać słabsze ozdoby?',msg:`${L.length} ozdób, które nie są lepsze od najsłabszej w akwarium, za ${fmt(v)} monet.`,ok:'SPRZEDAJ'},()=>{const X=new Set(L);gain(v);S.store=store().filter(d=>!X.has(d));save();renderAll();toast('Sprzedano: +'+fmt(v))})}
 function storePanel(t){
-  const L=myStore(t).sort((a,b)=>DEC[b.d].r-DEC[a.d].r),full=S.tanks[t].decor.length>=MAXDEC;
-  let h=`<div class="card"><h3>MAGAZYN · ${TANKS[t].name.toUpperCase()} (${L.length} · razem ${store().length}/${STORE_MAX})</h3><div class="small" style="margin-bottom:6px">Gdy akwarium ma komplet (${MAXDEC}), nowe dekoracje trafiają tutaj. Każda dekoracja zostaje w swoim akwarium: nie da się jej przenieść do innego. ${full?'Akwarium jest pełne: <b>ZAMIEŃ</b> wstawia ozdobę w miejsce najsłabszej, a tamta trafia do magazynu.':'<b>WSTAW</b> przenosi ozdobę do otwartego akwarium.'} Przycisk ▼ przy ozdobie w akwarium odkłada ją do magazynu.</div>`;
+  const L=myStore(t).sort((a,b)=>DEC[b.d].r-DEC[a.d].r),full=S.tanks[t].decor.length>=MAXDEC,w=weakDec(t);
+  let h=`<div class="card"><h3>MAGAZYN OZDÓB · ${TANKS[t].name.toUpperCase()} (${L.length}/${STORE_MAX})</h3><div class="small" style="margin-bottom:6px">Ozdoby, które nie zmieściły się w akwarium (maks. ${MAXDEC}). Każde akwarium ma własny magazyn. Lepsza ozdoba ze skrzynki <b>sama</b> zajmuje miejsce najsłabszej. ${full?`<b>ZAMIEŃ</b> wstawia ozdobę w miejsce najsłabszej${w?` (${DEC[w.d].name})`:''}.`:'<b>WSTAW</b> przenosi ozdobę do akwarium.'} <span style="color:#7cf08a">▲</span> = lepsza niż najsłabsza w akwarium.</div>`;
+  if(L.length>=STORE_MAX)h+=`<div class="small warn">Magazyn jest pełny: kolejne ozdoby będą od razu sprzedawane.</div>`;
   if(!L.length)return h+`<div class="small">Pusto.</div></div>`;
-  h+=`<div class="list">`;
-  for(const d of L){const D=DEC[d.d];
-    h+=`<div class="item">${decImg(d.d)}<div class="grow"><b class="r${D.r}">${D.name}</b>${d.z>1?` <span class="small">×${d.z}</span>`:''}<div class="small">+${Math.round(RAR[D.r].dec*100)}% dochodu</div></div>
-    <div class="btns"><button class="ok" onclick="placeDec('${d.u}')">${full?'ZAMIEŃ':'WSTAW'}</button><button onclick="sellStored('${d.u}')">${fmt(decSell(d,d.t||t))}</button><button onclick="sendStored('${d.u}')">WYŚLIJ</button></div></div>`}
-  return h+`</div><div class="btns" style="margin-top:6px"><button class="bad" onclick="sellStoredAll()">SPRZEDAJ WSZYSTKO</button></div></div>`;
+  const ws=weakStoredDec(t),canBest=L.some(d=>!full||(w&&DEC[d.d].r>DEC[w.d].r));
+  h+=`<div class="btns" style="margin-bottom:6px;flex-wrap:wrap"><button class="ok" ${canBest?'':'disabled'} onclick="bestDec()">UŁÓŻ NAJLEPSZE</button><button ${ws.length?'':'disabled'} onclick="sellStoredWeak()">SPRZEDAJ SŁABSZE (${ws.length} · ${fmt(ws.reduce((a,d)=>a+decSell(d,t),0))})</button><button class="bad" onclick="sellStoredAll()">SPRZEDAJ WSZYSTKO</button></div><div class="list">`;
+  for(const d of L){const D=DEC[d.d],up=full&&w&&D.r>DEC[w.d].r;
+    h+=`<div class="item">${decImg(d.d)}<div class="grow"><b class="r${D.r}">${D.name}</b>${d.z>1?` <span class="small">×${d.z}</span>`:''}${up?' <b style="color:#7cf08a">▲ LEPSZA</b>':''}<div class="small">+${Math.round(RAR[D.r].dec*100)}% dochodu</div></div>
+    <div class="btns"><button class="${!full||up?'ok':''}" onclick="placeDec('${d.u}')">${full?'ZAMIEŃ':'WSTAW'}</button><button onclick="sellStored('${d.u}')" title="sprzedaj">${fmt(decSell(d,d.t||t))}</button><button onclick="sendStored('${d.u}')">WYŚLIJ</button></div></div>`}
+  return h+`</div></div>`;
 }
 function sendDec(u){
   const tank=S.tanks[S.active],d=tank.decor.find(x=>x.u===u);if(!d)return;
@@ -4412,7 +4464,7 @@ function importFish(){
   if(o.k==='d'){
     // dekoracja trafia do otwartego akwarium, a gdy jest pełne, do jego magazynu
     const t=S.tanks[S.active].decor.length<MAXDEC?S.active:null;
-    if(!t){const D=DEC[o.d];if(store().length>=STORE_MAX){toast('Akwarium i magazyn są pełne: sprzedaj albo wyślij którąś dekorację.');return}
+    if(!t){const D=DEC[o.d];if(myStore(S.active).length>=STORE_MAX){toast('Akwarium i magazyn są pełne: sprzedaj albo wyślij którąś dekorację.');return}
       toStore({u:o.u,d:o.d,z:Math.max(1,Math.min(MAXZ,Math.round(+o.z||1)))},S.active);S.used.push(o.u);ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → magazyn`);fanfare(D.r);return}
     const D=DEC[o.d];const z=Math.max(1,Math.min(MAXZ,Math.round(+o.z||1)));S.tanks[t].decor.push({u:o.u,d:o.d,z,x:Math.min(320-decSprite(o.d).width*z,20+Math.random()*260),y:SAND+6+Math.random()*20});S.used.push(o.u);
     ta.value='';save();renderAll();toast(`Przyszła dekoracja: ${D.name}! → ${TANKS[t].name}`);fanfare(D.r);return;
@@ -4520,7 +4572,7 @@ let moreOpen=false;
 // klik poza listą „Więcej” zamyka ją
 document.addEventListener('click',e=>{if(moreOpen&&e.target.isConnected&&!e.target.closest('#panelTabs')){moreOpen=false;renderPanel()}});
 function renderPanel(){
-  const tabs=[['sklep','Sklep'],['ryby','Ryby'],['dekor','Dekoracje'+(myStore(S.active).length?' ('+myStore(S.active).length+')':'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['album','Album 📖'],['ranking','Ranking 🏆'],['prestiz',S.pr.pts?'Prestiż ('+S.pr.pts+')':'Prestiż ✦']];
+  const tabs=[['sklep','Sklep'],['ryby','Ryby'+(fstore(S.active).length?' 📦'+fstore(S.active).length:'')],['dekor','Dekoracje'+(myStore(S.active).length?' 📦'+myStore(S.active).length:'')],['krzyz','Krzyżówki'],['wymiana','Wymiana'],['arena','Arena ⚔'],['album','Album 📖'],['ranking','Ranking 🏆'],['prestiz',S.pr.pts?'Prestiż ('+S.pr.pts+')':'Prestiż ✦']];
   // główne zakładki zawsze widoczne, reszta w wysuwanej liście „Więcej”
   const MAIN=['sklep','ryby','dekor','krzyz'],main=tabs.filter(x=>MAIN.includes(x[0])),more=tabs.filter(x=>!MAIN.includes(x[0])),cur=more.find(x=>x[0]===tab);
   document.getElementById('panelTabs').innerHTML=main.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';moreOpen=false;renderPanel()">${n}</button>`).join('')
@@ -4528,6 +4580,7 @@ function renderPanel(){
     +(moreOpen?`<div id="moreList">${more.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';moreOpen=false;renderPanel()">${n}</button>`).join('')}</div>`:'');
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
+    h+=roomCard(t);
     h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3><div class="small" style="margin-bottom:4px"><b>Ulubione gatunki</b> skrzynki (najedź na napis) i gatunki, których jeszcze nie masz w akwarium, wypadają 2× częściej.</div>`;
     CRATES.forEach((c,i)=>{if(i===3)h+=`<h3 style="margin-top:8px">SPECJALNE</h3>`;h+=crateRow(c,i,t)});
     h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
