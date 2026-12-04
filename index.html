@@ -157,6 +157,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:3px 0}
       <li><b>Klik w rybę</b> daje potrójne monety i pokazuje jej kartę (imię, sprzedaż, krzyżowanie).</li>
       <li><b>Dekoracje</b> przesuwasz, przeciągając je myszą; podnoszą premię akwarium.</li>
       <li>Czasem z dna wypływa <b>bąbel ze skrzynką</b>: złap go!</li>
+      <li><b>Wędkowanie</b> (zakładka Sklep): gdy spławik zanurkuje, kliknij, potem trzymaj mysz albo spację, żeby zielone pole goniło rybę. Przynęta odnawia się sama.</li>
       <li>Skróty: <b>F</b> pełny ekran.</li></ul></details>
     <footer class="small" style="text-align:center;margin:14px 0 6px;opacity:.7">© 2026 Gong · <a href="https://songongu.github.io/wir-studio/" target="_blank" rel="noopener" style="color:inherit">Wir Studio</a> · Pixelarium · wszelkie prawa zastrzeżone. Kopiowanie, przerabianie i publikowanie gry bez zgody autora jest zabronione.</footer>
   </section>
@@ -4216,7 +4217,11 @@ function sellNew(){
   updCosts();
 }
 // klawiatura w oknie skrzynki: Enter = zamknij, S = sprzedaj, spacja = jeszcze raz
+addEventListener('pointerup',()=>{if(M&&M.fish)fishPress(false)});addEventListener('pointercancel',()=>{if(M&&M.fish)fishPress(false)});
+addEventListener('keyup',e=>{if(M&&M.fish&&(e.key===' '||e.key==='Enter'))fishPress(false)});
 addEventListener('keydown',e=>{if(!M&&S.bulk&&e.key==='Enter'&&!dlgCb){e.preventDefault();closeModal();return}
+  if(M&&M.fish&&!dlgCb){if(!M.done){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)fishPress(true)}}
+    else if(M.phase==='end'&&M.et>.3){if(e.key===' '){e.preventDefault();fishAgain()}else if(e.key==='Enter'){e.preventDefault();closeModal()}else if(e.key==='s'||e.key==='S'){e.preventDefault();sellNew()}}return}
   if(!M||M.hatch||M.battle||M.breed||dlgCb)return;
   if(!M.done){if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal()}return}
   if(e.key==='s'||e.key==='S'){e.preventDefault();sellNew()}
@@ -4334,8 +4339,108 @@ function bulkTake(){const B=S.bulk;if(!B)return;S.bulk=null;const T=S.tanks[B.ti
   const sr=Math.max(0,FSTORE_MAX-fstore(B.tid).length);if(sr&&over.length){const toS=over.slice(0,sr);fstore(B.tid).push(...toS);over=over.slice(sr);toast(`${toS.length} ryb trafiło do magazynu ryb`)}
   if(over.length){const v=over.reduce((a,f)=>a+fishSell(f),0);gain(v);stat('sold',over.length);toast(`Brak miejsca: ${over.length} ryb sprzedano za ${fmt(v)}`)}
   if(B.tid===S.active)syncEnts();save();renderAll()}
+// ───────────────────────── wędkowanie ─────────────────────────
+// Darmowe łowienie za przynętę (odnawia się z czasem, także offline). Zarzucasz i czekasz na branie:
+// drobne skubnięcia to zmyłka (kliknięcie wtedy płoszy rybę). Gdy spławik zanurkuje, zacinasz (szybkie
+// zacięcie = szansa na rzadszą rybę), a potem holujesz: trzymasz przycisk/spację, żeby zielone pole goniło rybę.
+const BAIT_MAX=10,BAIT_S=120,FISH_W=[40,32,18,8,1.8,.2],FISH_JUNK=.12,FISH_LOOT=.04;
+const JUNK=['Stary but','Zardzewiała puszka','Kalosz bez pary','Butelka z liścikiem','Zgubiony klucz','Gumowa kaczuszka','Dziurawy kapelusz'];
+const bait=()=>S.bait??(S.bait=BAIT_MAX);
+const baitTxt=()=>`${bait()}/${BAIT_MAX}`+(bait()<BAIT_MAX?` · +1 za ${fmtT(S.baitT??BAIT_S)}`:'');
+function tickBait(dt){if(bait()>=BAIT_MAX){S.baitT=BAIT_S;return}
+  let t=(S.baitT??BAIT_S)-dt,b=S.bait,ch=false;while(t<=0&&b<BAIT_MAX){b++;t+=BAIT_S;ch=true}
+  S.bait=b;S.baitT=b>=BAIT_MAX?BAIT_S:t;
+  const e=document.getElementById('baitTxt');if(e)e.textContent=baitTxt();if(ch&&tab==='sklep'&&!M)renderPanel()}
+function fishCard(t){const bl=fishBlocked(t),b=bait();
+  return`<div class="card"><h3>WĘDKOWANIE 🎣 · ${TANKS[t].name.toUpperCase()}</h3><div class="small">Łów ryby tego akwarium za darmo, za przynętę. Gdy spławik <b>zanurkuje</b>, kliknij (albo spacja), a potem <b>trzymaj</b>, żeby zielone pole było na rybie. Drobne skubnięcia to zmyłka! Szybkie zacięcie daje szansę na rzadszą rybę.</div>
+  <div class="btns" style="margin-top:6px;align-items:center;justify-content:flex-start"><button class="ok" ${bl||b<1?'disabled':''} onclick="startFishing()">${bl?'BRAK MIEJSCA NA RYBY':b<1?'BRAK PRZYNĘTY':'ŁÓW 🎣'}</button><span class="small">przynęta: <b id="baitTxt" style="color:#ffe07c">${baitTxt()}</b></span></div></div>`}
+function fishSp(tid,r){for(;r>=0;r--){const L=Object.keys(SP).filter(k=>SP[k].t===tid&&SP[k].r===r);if(L.length)return[pick(L),r]}return[null,0]}
+const fishMsg=h=>{document.getElementById('mText').innerHTML=`<div style="font-size:14px;min-height:38px">${h}</div>`};
+function startFishing(){
+  const tid=S.active;if(M)return;
+  if(fishBlocked(tid)){toast('Akwarium i magazyn ryb są pełne: zrób miejsce w zakładce Ryby.');return}
+  if(bait()<1){toast(`Brak przynęty: następna za ${fmtT(S.baitT??BAIT_S)}.`);return}
+  S.bait--;stat('fcast');
+  const x=Math.random(),kind=x<FISH_JUNK?'junk':x<FISH_JUNK+FISH_LOOT?'loot':'f';
+  M={fish:1,tid,kind,phase:'wait',t:0,bite:2+Math.random()*4,nib:[],hold:false,done:false,
+     r:kind==='f'?roll(FISH_W):kind==='loot'?3:0,zx:60,zv:0,fx:110,ftx:110,fT:0,p:.3,et:0};
+  const nn=Math.floor(Math.random()*4);for(let i=0;i<nn;i++)M.nib.push(.7+Math.random()*Math.max(.3,M.bite-1.3));
+  document.getElementById('modal').classList.remove('hide');mc.style.display='';
+  document.getElementById('mTitle').textContent='Wędkowanie · '+TANKS[tid].name;
+  fishMsg('Czekaj na branie…<div class="small">kliknij (albo spacja), gdy spławik <b>zanurkuje</b></div>');
+  document.getElementById('mBtns').innerHTML=`<button onclick="fishCancel()">ODŁÓŻ WĘDKĘ</button>`;
+  beep(300,.08,'triangle',.04,200);save();renderPanel();
+}
+function fishCancel(){if(!M||!M.fish)return;if(!M.done&&M.phase==='wait')S.bait=Math.min(BAIT_MAX,bait()+1); // przed braniem przynęta wraca
+  M.done=true;closeModal();renderAll()}
+function fishPress(down){if(!M||!M.fish||M.done)return;
+  if(M.phase==='reel'){M.hold=down;return}
+  if(!down)return;
+  if(M.phase==='wait'){if(M.nibNow)fishEnd(false,'Za wcześnie! To było tylko skubnięcie: ryba się spłoszyła.');
+    else fishMsg('Jeszcze nie bierze… czekaj, aż spławik <b>zanurkuje</b>.');return}
+  if(M.phase==='bite'){M.perfect=M.t-M.bite<.25;
+    if(M.perfect&&M.kind==='f')M.r=Math.max(M.r,roll(FISH_W));
+    M.phase='reel';M.hold=true;beep(600,.06,'square',.05,900);
+    fishMsg((M.perfect?'<b style="color:#7cf08a">IDEALNE ZACIĘCIE!</b> ':'<b>Zacięta!</b> ')+'Trzymaj przycisk myszy albo spację: <b style="color:#7cf08a">zielone pole</b> jedzie w prawo, puść, a wróci w lewo. Trzymaj je na rybie!')}}
+function fishEnd(ok,msg){const R=M,tid=R.tid;R.done=true;R.phase='end';R.ok=ok;R.et=0;R.hold=false;
+  const btn=`<button class="ok" onclick="fishAgain()" title="spacja" ${bait()<1||fishBlocked(tid)?'disabled':''}>ŁÓW DALEJ (${bait()}/${BAIT_MAX})</button> <button onclick="closeModal()" title="Enter">ZAMKNIJ</button>`;
+  if(!ok){beep(180,.2,'triangle',.05,110);fishMsg(msg);document.getElementById('mBtns').innerHTML=btn;save();renderPanel();return}
+  let h='',sell='';
+  if(R.kind==='junk'){const J=pick(JUNK),v=Math.max(20,Math.round(totalRate()*15+40*TANKS[tid].cm));gain(v);stat('fjunk');R.junk=J;
+    h=`<div class="small" style="letter-spacing:2px">ŚMIEĆ</div><div style="font-size:18px;font-weight:bold;margin:4px 0">${J}</div><div>Ktoś go jednak kupił: <b style="color:var(--gold)">+${fmt(v)}</b> monet</div>`;beep(400,.1,'triangle',.05,300)}
+  else if(R.kind==='loot'){let res;
+    if(Math.random()<.5)res=modItem(roll([45,35,16,4]));else{const r=roll([15,40,30,12,3]),L=Object.keys(DEC).filter(k=>DEC[k].r===r);res={kind:'d',id:pick(L),r}}
+    const g=grant(res,tid);stat('floot');R.res=res;
+    const nm=res.kind==='x'?MODS[res.id].name:DEC[res.id].name;
+    h=`<div class="r${res.r}" style="letter-spacing:2px">SKARB · ${RAR[res.r].name.toUpperCase()}</div><div style="font-size:18px;font-weight:bold;margin:4px 0" class="r${res.r}">${nm}</div>${g.extra}`;fanfare(res.r)}
+  else{const[id,r]=fishSp(tid,R.r);const res={kind:'f',id,r,sh:Math.random()<shinyCh()?1:0},isNew=!((colF()[id]||0)&(res.sh?2:1));
+    const g=grant(res,tid);R.res=res;R.fu=g.fu;stat('fsh');
+    const nf=S.tanks[tid].fish.find(x=>x.u===g.fu)||fstore(tid).find(x=>x.u===g.fu),inSt=nf&&fstore(tid).includes(nf),wf=inSt&&weakFish(tid),sw=wf&&fBetter(nf,tid);
+    h=`<div class="r${r}" style="letter-spacing:2px">${RAR[r].name.toUpperCase()}${res.sh?' · <span style="color:#fff">✦ BŁYSZCZĄCA ✦</span>':''}${R.perfect?' · <span style="color:#7cf08a">IDEALNE ZACIĘCIE</span>':''}</div><div style="font-size:18px;font-weight:bold;margin:4px 0" class="r${r}">${SP[id].name}</div>${isNew?'<div style="color:#7cf0ff">📖 NOWOŚĆ W ALBUMIE</div>':''}${g.extra}`;
+    sell=`${sw?` <button class="ok" id="mSwap" onclick="swapNew()">ZAMIEŃ Z: ${esc(wf.n)}</button>`:''}${nf?` <button class="bad" id="mSell" onclick="sellNew()" title="klawisz S">SPRZEDAJ (${fmt(fishSell(nf))})</button>`:''}`;
+    fanfare(r+(res.sh?2:0))}
+  document.getElementById('mText').innerHTML=h;document.getElementById('mBtns').innerHTML=btn+sell;
+  if(tid===S.active)syncEnts();save();renderAll()}
+function fishAgain(){if(!M||!M.fish||!M.done)return;M=null;document.getElementById('modal').classList.add('hide');startFishing()}
+// rysowanie i fizyka holowania (płótno okna 220×76)
+function pline(x0,y0,x1,y1,c){const n=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0))|0;mg.fillStyle=c;for(let i=0;i<=n;i++)mg.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),1,1)}
+function drawFish(dt){const R=M,WY=22,BX=152;R.t+=dt;
+  const zw=R.kind==='f'?46-4*R.r:48,spd=R.kind==='f'?32+16*R.r:24;
+  if(R.phase==='wait'){R.nibNow=R.nib.some(n=>R.t>=n&&R.t<n+.35);if(R.nibNow&&!R.nb){R.nb=1;beep(520,.03,'triangle',.03)}if(!R.nibNow)R.nb=0;
+    if(R.t>=R.bite){R.phase='bite';beep(900,.12,'square',.06,1400);fishMsg('<b style="color:#ffe07c;font-size:20px">BIERZE! KLIKNIJ!</b>')}}
+  else if(R.phase==='bite'){if(R.t>R.bite+(R.kind==='f'?.9-.07*R.r:.8))fishEnd(false,'Za późno: ryba zerwała przynętę. Następnym razem szybciej!')}
+  else if(R.phase==='reel'){
+    R.zv=Math.max(-130,Math.min(130,R.zv+(R.hold?300:-240)*dt));R.zx+=R.zv*dt;
+    if(R.zx<10){R.zx=10;R.zv*=-.3}if(R.zx>210-zw){R.zx=210-zw;R.zv*=-.3}
+    R.fT-=dt;if(R.fT<=0){R.ftx=14+Math.random()*192;R.fT=.4+Math.random()*Math.max(.3,1.3-.15*R.r)}
+    const d=R.ftx-R.fx;R.fx+=Math.sign(d)*Math.min(Math.abs(d),spd*dt)+(Math.random()-.5)*R.r*.6;R.fx=Math.max(12,Math.min(208,R.fx));
+    const inside=R.fx>=R.zx&&R.fx<=R.zx+zw;R.p+=(inside?.36:-(.2+.04*R.r))*dt;
+    if(inside&&Math.random()<dt*6)beep(700+R.p*500,.02,'triangle',.02);
+    if(R.p>=1)fishEnd(true);else if(R.p<=0)fishEnd(false,'Ryba się zerwała! Trzymaj zielone pole na rybie.')}
+  else R.et+=dt;
+  // scena: niebo, woda w kolorach akwarium, wędka, żyłka, spławik
+  const th=TH(R.tid),W=th.water;
+  mg.fillStyle='#141a30';mg.fillRect(0,0,MW,WY);mg.fillStyle='#ffffff55';for(let i=0;i<14;i++)mg.fillRect((i*53)%MW,(i*17)%(WY-4)+1,1,1);
+  for(let y=WY;y<MH;y++){mg.fillStyle=W[Math.min(W.length-1,Math.floor((y-WY)/11))];mg.fillRect(0,y,MW,1)}
+  mg.fillStyle='#ffffff40';for(let x=0;x<MW;x+=9)mg.fillRect((x+Math.floor(R.t*8))%MW,WY,4,1);
+  const tip=[60,4];pline(2,34,tip[0],tip[1],'#8a5a2a');pline(3,34,tip[0]+1,tip[1],'#5a3a1a');
+  let bx=BX,by=WY-2+Math.round(Math.sin(R.t*3));
+  if(R.phase==='wait'&&R.nibNow)by+=2;
+  if(R.phase==='bite'){by+=5;mg.fillStyle='#ffffffaa';const k=Math.floor((R.t-R.bite)*20)%6;mg.fillRect(bx-4-k,WY,2,1);mg.fillRect(bx+3+k,WY,2,1)}
+  if(R.phase==='reel'||(R.phase==='end'&&R.ok===false&&R.p<=0)){const fy=WY+16+Math.round(Math.sin(R.t*5)*3);bx=R.fx;by=fy;
+    pline(tip[0],tip[1],bx,by,'#e8e8e8');
+    const col=R.kind==='f'?RAR[R.r].col:'#8a93b0';mg.fillStyle=col;mg.fillRect(bx-4,by-1,8,3);mg.fillRect(bx-6,by-2,2,5);mg.fillStyle='#000';mg.fillRect(bx+2,by-1,1,1);
+    // pasek holowania
+    const yb=MH-11;mg.fillStyle='#000a';mg.fillRect(8,yb-1,204,8);mg.fillStyle=R.hold?'#7cf08acc':'#7cf08a88';mg.fillRect(Math.round(R.zx),yb,zw,6);
+    mg.fillStyle=col;mg.fillRect(Math.round(R.fx)-2,yb+1,4,4);mg.fillStyle='#000';mg.fillRect(Math.round(R.fx)-1,yb+2,1,1);
+    mg.fillStyle='#000a';mg.fillRect(8,MH-3,204,2);mg.fillStyle='#ffd040';mg.fillRect(8,MH-3,Math.round(204*Math.max(0,Math.min(1,R.p))),2)}
+  else if(R.phase==='end'&&R.ok&&R.res&&R.res.kind==='f'){const s=fishSprite(R.res.id,R.res.sh,false),k=s.height>30?1:2,w=s.width*k,h=s.height*k;
+    pline(tip[0],tip[1],110,Math.max(2,WY-h-2+Math.round(Math.sin(R.et*4)*2)),'#e8e8e8');mg.drawImage(s,110-w/2,Math.max(2,WY-h+Math.round(Math.sin(R.et*4)*2)),w,h)}
+  else{pline(tip[0],tip[1],bx,by,'#e8e8e8');mg.fillStyle='#fff';mg.fillRect(bx-1,by-3,3,2);mg.fillStyle='#e03030';mg.fillRect(bx-1,by-1,3,3);
+    if(R.phase==='bite'){mg.fillStyle='#ffe07c';mg.fillRect(bx-1,by-12,2,5);mg.fillRect(bx-1,by-6,2,1)}}
+}
 const mc=document.getElementById('mc'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;
-mc.addEventListener('pointerdown',()=>{if(M&&!M.done)(M.hatch?hatchReveal:M.battle?battleEnd:M.breed?breedReveal:reveal)()});
+mc.addEventListener('pointerdown',e=>{if(M&&M.fish){e.preventDefault();fishPress(true);return}if(M&&!M.done)(M.hatch?hatchReveal:M.battle?battleEnd:M.breed?breedReveal:reveal)()});
 function drawCard(it,x,y,t){
   const col=RAR[it.r].col,mid=y+Math.floor(CH*.45);
   mg.fillStyle='#000';mg.fillRect(x-1,y-1,CW+2,CH+2);
@@ -4581,6 +4686,7 @@ function renderPanel(){
   const P=document.getElementById('panel'),t=S.active,K=TANKS[t],T=S.tanks[t];let h='';
   if(tab==='sklep'){
     h+=roomCard(t);
+    h+=fishCard(t);
     h+=`<div class="card"><h3>SKRZYNKI · ${K.name.toUpperCase()}</h3><div class="small" style="margin-bottom:4px"><b>Ulubione gatunki</b> skrzynki (najedź na napis) i gatunki, których jeszcze nie masz w akwarium, wypadają 2× częściej.</div>`;
     CRATES.forEach((c,i)=>{if(i===3)h+=`<h3 style="margin-top:8px">SPECJALNE</h3>`;h+=crateRow(c,i,t)});
     h+=`<label class="small"><input type="checkbox" ${S.fast?'checked':''} onchange="S.fast=this.checked;save()"> szybkie otwieranie (bez animacji)</label></div>`;
@@ -5180,7 +5286,10 @@ const ACH=[
  ['m15','Ponad miarę','zarób łącznie biliard monet',12,()=>[S.total,1e15],'🌌'],
  ['pr1','Nowy początek','pierwszy prestiż',2,()=>[S.pr.n,1],'🔄'],
  ['pr5','Weteran','5 prestiży',5,()=>[S.pr.n,5],'♾'],
- ['pr20','Nieśmiertelny','20 prestiży',15,()=>[S.pr.n,20],'🔱']];
+ ['pr20','Nieśmiertelny','20 prestiży',15,()=>[S.pr.n,20],'🔱'],
+ ['f10','Wędkarz','złów 10 ryb na wędkę',2,()=>[stv('fsh'),10],'🎣'],
+ ['f100','Stary wilk morski','złów 100 ryb na wędkę',6,()=>[stv('fsh'),100],'⚓'],
+ ['fl5','Poszukiwacz skarbów','wyłów 5 skarbów',3,()=>[stv('floot'),5],'💎']];
 const achDone=()=>S.ach||(S.ach={});
 function achCheck(){const A=achDone();let got=[];
   for(const[id,name,,pts,pr]of ACH)if(!A[id]){const[c,m]=pr();if(c>=m){A[id]=Date.now();S.pr.pts+=pts;got.push([name,pts])}}
@@ -5224,7 +5333,7 @@ syncClock().then(online=>{
   clockReady=true;
   if(t<from-60e3)toast(`Zegar komputera jest cofnięty względem ostatniej gry: zarobki offline wrócą, gdy czas go dogoni.`);
   else{const off=Math.min(Math.max(0,(t-from)/1000),8*3600),g=totalRate()*off*.5;
-    growAll(off,1);tickEggs(off,1);tickCrates(off,1);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
+    growAll(off,1);tickEggs(off,1);tickCrates(off,1);tickBait(off);if(g>=1){gain(g);toast(`Ryby zarobiły pod twoją nieobecność: ${fmt(g)} monet`)}}
   save();
 });
 syncEnts();renderAll();updHud();if(S.bulk)showBulk();
@@ -5232,10 +5341,10 @@ let last=performance.now(),hudT=0,saveT=0,tabT=0;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;T+=dt;
   const r=totalRate();S.coins+=r*dt;S.total+=r*dt;S.pr.run+=r*dt;growAll(dt);
-  tickEggs(dt);tickCrates(dt);
+  tickEggs(dt);tickCrates(dt);tickBait(dt);
   if(S.botLeft>0){const b=S.botLeft;S.botLeft=Math.max(0,b-dt);if(Math.ceil(b)!==Math.ceil(S.botLeft))updBotBtn()}
   if(S.auto&&!M){autoT+=dt;while(autoT>=1/AUTO_CPS){autoT-=1/AUTO_CPS;autoClick()}}
-  update(dt);draw();if(M)(M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
+  update(dt);draw();if(M)(M.fish?drawFish:M.hatch?drawHatch:M.battle?drawBattle:M.breed?drawBreed:drawModal)(dt);
   hudT+=dt;if(hudT>.1){hudT=0;updHud()}
   tabT+=dt;if(tabT>1){tabT=0;renderTanks();renderUpg();prLive();colScan();achCheck()}
   saveT+=dt;if(saveT>5){saveT=0;save()}
