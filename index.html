@@ -183,32 +183,34 @@ const RAR=[
  {name:'Epicka',col:'#c06bff',inc:35,dec:.25,dsell:1200},
  {name:'Legendarna',col:'#ffb43a',inc:120,dec:.5,dsell:5000},
  {name:'Mityczna',col:'#ff4a9a',inc:450,dec:1,dsell:20000}];
+// Ceny akwariów: od Lodowego morza każde kolejne kosztuje ×60, a dochód rośnie ×10.
+// Dzięki temu każde następne akwarium jest ~6× trudniejsze (wcześniej ~2×, przez co mnożnik prestiżu „wybuchał”).
 const TANKS={
  staw:{name:'Staw',mult:1,cost:0,cm:1},
  // cm (mnożnik cen) nie może rosnąć szybciej niż mult (mnożnik dochodu), inaczej dalsze zbiorniki się nie opłacają
  rafa:{name:'Rafa koralowa',mult:10,cost:5000,cm:10},
  otchlan:{name:'Otchłań',mult:100,cost:200000,cm:80},
- lod:{name:'Lodowe morze',mult:1000,cost:30000000,cm:700},
- wulkan:{name:'Wulkaniczne źródła',mult:10000,cost:7e8,cm:7000},
- kosmos:{name:'Kosmiczna rafa',mult:100000,cost:1e10,cm:70000},
- atlantyda:{name:'Zatopiona Atlantyda',mult:1e6,cost:2e11,cm:7e5},
- jaskinia:{name:'Kryształowa jaskinia',mult:1e7,cost:3e12,cm:7e6},
- namorzyn:{name:'Namorzynowe bagno',mult:1e8,cost:5e13,cm:7e7},
- laguna:{name:'Cukierkowa laguna',mult:1e9,cost:8e14,cm:7e8},
- smok:{name:'Smocze gniazdo',mult:1e10,cost:1.5e16,cm:7e9},
- niebo:{name:'Niebiańskie wody',mult:1e11,cost:3e17,cm:7e10},
- oaza:{name:'Pustynna oaza',mult:1e12,cost:6e18,cm:7e11},
- neon:{name:'Neonowe miasto',mult:1e13,cost:1.2e20,cm:7e12},
- koi:{name:'Ogród koi',mult:1e14,cost:2.5e21,cm:7e13},
- cien:{name:'Kraina cieni',mult:1e15,cost:5e22,cm:7e14},
- grzybnia:{name:'Grzybowy las',mult:1e16,cost:1e24,cm:7e15},
- mechanizm:{name:'Mosiężne głębiny',mult:1e17,cost:2e25,cm:7e16},
- burza:{name:'Burzowy ocean',mult:1e18,cost:4e26,cm:7e17},
- sen:{name:'Kraina snów',mult:1e19,cost:8e27,cm:7e18},
- dzungla:{name:'Zalana dżungla',mult:1e20,cost:1.6e29,cm:7e19},
- bursztyn:{name:'Bursztynowa toń',mult:1e21,cost:3.2e30,cm:7e20},
- tecza:{name:'Tęczowy wodospad',mult:1e22,cost:6.4e31,cm:7e21},
- pustka:{name:'Pustka',mult:1e23,cost:1.3e33,cm:7e22}};
+ lod:{name:'Lodowe morze',mult:1000,cost:3e7,cm:700},
+ wulkan:{name:'Wulkaniczne źródła',mult:10000,cost:1.8e9,cm:7000},
+ kosmos:{name:'Kosmiczna rafa',mult:100000,cost:1.1e11,cm:70000},
+ atlantyda:{name:'Zatopiona Atlantyda',mult:1e6,cost:6.5e12,cm:7e5},
+ jaskinia:{name:'Kryształowa jaskinia',mult:1e7,cost:3.9e14,cm:7e6},
+ namorzyn:{name:'Namorzynowe bagno',mult:1e8,cost:2.3e16,cm:7e7},
+ laguna:{name:'Cukierkowa laguna',mult:1e9,cost:1.4e18,cm:7e8},
+ smok:{name:'Smocze gniazdo',mult:1e10,cost:8.4e19,cm:7e9},
+ niebo:{name:'Niebiańskie wody',mult:1e11,cost:5e21,cm:7e10},
+ oaza:{name:'Pustynna oaza',mult:1e12,cost:3e23,cm:7e11},
+ neon:{name:'Neonowe miasto',mult:1e13,cost:1.8e25,cm:7e12},
+ koi:{name:'Ogród koi',mult:1e14,cost:1.1e27,cm:7e13},
+ cien:{name:'Kraina cieni',mult:1e15,cost:6.5e28,cm:7e14},
+ grzybnia:{name:'Grzybowy las',mult:1e16,cost:3.9e30,cm:7e15},
+ mechanizm:{name:'Mosiężne głębiny',mult:1e17,cost:2.4e32,cm:7e16},
+ burza:{name:'Burzowy ocean',mult:1e18,cost:1.4e34,cm:7e17},
+ sen:{name:'Kraina snów',mult:1e19,cost:8.5e35,cm:7e18},
+ dzungla:{name:'Zalana dżungla',mult:1e20,cost:5.1e37,cm:7e19},
+ bursztyn:{name:'Bursztynowa toń',mult:1e21,cost:3e39,cm:7e20},
+ tecza:{name:'Tęczowy wodospad',mult:1e22,cost:1.8e41,cm:7e21},
+ pustka:{name:'Pustka',mult:1e23,cost:1.1e43,cm:7e22}};
 const TIDS=['staw','rafa','otchlan','lod','wulkan','kosmos','atlantyda','jaskinia','namorzyn','laguna','smok','niebo','oaza','neon','koi','cien','grzybnia','mechanizm','burza','sen','dzungla','bursztyn','tecza','pustka'];
 // kind: f = ryby i ozdoby, d = tylko ozdoby, e = ikra (z niej mutant), m = tajemnicza (może być pusta)
 // stock: ograniczony zapas, który odnawia się z czasem gry (także offline): {max, s = sekundy na 1 sztukę}
@@ -2945,13 +2947,18 @@ const PR_MIN=1e6;
 const prGain=()=>S.pr.run<PR_MIN?0:Math.floor(2*Math.cbrt(S.pr.run/PR_MIN));
 const prNext=g=>PR_MIN*((g+1)/2)**3;
 const prLv=id=>(S.pr.lv&&S.pr.lv[id])||0;
-const prInc=()=>(1+.25*prLv('inc'))*(1+.01*S.pr.tot);
+// Premia z punktów rośnie wolniej niż liniowo: (1 + pkt/20)^0.7, np. 10 pkt ×1.33, 100 pkt ×3.5, 1700 pkt ×23, 1 mln pkt ×1950.
+// Wcześniej każdy punkt dawał +1% liniowo: przy szybkich resetach mnożnik rósł lawinowo (×2 co kilka minut),
+// a przy dużej puli punktów kolejny reset nic nie zmieniał. Sprawdzone symulacją (bot grający w grę przez 28 dni).
+const PR_PK=20,PR_PE=.7;
+const prPtsK=(n=S.pr.tot)=>(1+n/PR_PK)**PR_PE;
+const prInc=()=>(1+.25*prLv('inc'))*prPtsK();
 const prGrow=()=>1+.25*prLv('grow');
 const shinyCh=()=>SHINY_CH*(1+.25*prLv('shiny'));
 const PR_START=[40,2e3,3e4,4e5,6e6,1e8,2e9];
 const PRB=[
- {id:'inc',name:'Złota łuska',d:'+25% dochodu wszystkich akwariów',max:40,c:l=>1+l,eff:l=>`+${25*l}%`},
- {id:'click',name:'Silna ręka',d:'+50% monet za klik',max:20,c:l=>1+l,eff:l=>`+${50*l}%`},
+ {id:'inc',name:'Złota łuska',d:'+25% dochodu wszystkich akwariów (bez limitu, każdy poziom o 12% droższy)',max:Infinity,c:l=>Math.ceil(2*1.12**l),eff:l=>`+${25*l}%`},
+ {id:'click',name:'Silna ręka',d:'+50% monet za klik (bez limitu, każdy poziom o 12% droższy)',max:Infinity,c:l=>Math.ceil(1.5*1.12**l),eff:l=>`+${50*l}%`},
  {id:'grow',name:'Odżywka',d:'ryby dorastają o 25% szybciej (same i z karmy)',max:12,c:l=>2+l,eff:l=>`+${25*l}%`},
  {id:'shiny',name:'Lśniąca woda',d:'+25% szans na błyszczące ryby',max:12,c:l=>2*(l+1),eff:l=>`+${25*l}%`},
  {id:'crate',name:'Kupiecki rabat',d:'skrzynki tańsze o 5%',max:8,c:l=>3*(l+1),eff:l=>`−${5*l}%`},
@@ -2994,11 +3001,11 @@ function buyPr(id){const b=PRB.find(x=>x.id===id),l=prLv(id);if(l>=b.max)return;
 function prestigePanel(){
   const P=S.pr,g=prGain();
   let h=`<div class="card"><h3>PRESTIŻ ✦</h3>
-  <div class="small">Zaczynasz grę od nowa, a w zamian dostajesz <b style="color:#ffe07c">punkty prestiżu</b> na stałe bonusy. Każdy zdobyty punkt daje też <b>+1% dochodu</b> na zawsze.
+  <div class="small">Zaczynasz grę od nowa, a w zamian dostajesz <b style="color:#ffe07c">punkty prestiżu</b> na stałe bonusy. Wszystkie zdobyte punkty dają też stałą <b>premię do dochodu</b> (teraz <b style="color:#ffe07c">×${fmtK(prPtsK())}</b>), nawet gdy je wydasz. Opłaca się resetować, gdy reset mniej więcej podwoi twoje punkty.
   Bez prestiżu da się normalnie kupić tylko <b>${TANK_FREE} akwaria</b>; każdy prestiż obniża cenę <b>${TANK_PER_PR} kolejnych</b> (teraz: ${tankLimit()}). Po resecie każde akwarium wygląda jak <b>mieszanka dwóch losowych akwariów</b>, a ryby dostają <b>skórki zmieszane z gatunkami z dwóch innych akwariów</b>.</div>
   <div style="margin:8px 0" id="prLive">${prLiveTxt()}</div>
   <div class="btns"><button class="bad" id="prBtn" onclick="doPrestige()" ${g<1?'disabled':''}>RESET ZA ${g} PKT</button></div></div>`;
-  h+=`<div class="card"><h3>BONUSY · <span style="color:#ffe07c">${P.pts} pkt</span></h3><div class="small" style="margin-bottom:6px">Resetów: <b>${P.n}</b> · zdobyte łącznie: <b>${P.tot}</b> pkt (+${P.tot}% dochodu)</div><div class="list">`;
+  h+=`<div class="card"><h3>BONUSY · <span style="color:#ffe07c">${P.pts} pkt</span></h3><div class="small" style="margin-bottom:6px">Resetów: <b>${P.n}</b> · zdobyte łącznie: <b>${P.tot}</b> pkt (premia ×${fmtK(prPtsK())})</div><div class="list">`;
   for(const b of PRB){const l=prLv(b.id),mx=l>=b.max,c=mx?0:b.c(l);
     h+=`<div class="item"><div class="grow"><b>${b.name}</b> <span class="small">poz. ${l}</span><div class="small">${b.d}</div>
     <div class="small eff">${mx?`<b>${b.eff(l)}</b> (maks.)`:`<b>${b.eff(l)}</b> → <b>${b.eff(l+1)}</b>`}</div></div>
@@ -3011,7 +3018,7 @@ function prestigePanel(){
   return h}
 function prLiveTxt(){const g=prGain();
   return`<div class="small">Zarobione w tym podejściu: <b style="color:var(--gold)">${fmt(S.pr.run)}</b></div>
-  <div class="small">${g<1?`Reset od ${fmt(PR_MIN)} monet.`:`Reset da teraz <b style="color:#ffe07c">${g} pkt</b> · następny punkt przy ${fmt(prNext(g))}`}</div>`}
+  <div class="small">${g<1?`Reset od ${fmt(PR_MIN)} monet.`:`Reset da teraz <b style="color:#ffe07c">${g} pkt</b>: premia z punktów ×${fmtK(prPtsK())} → <b style="color:#ffe07c">×${fmtK(prPtsK(S.pr.tot+g))}</b> · następny punkt przy ${fmt(prNext(g))}`}</div>`}
 function prLive(){if(tab!=='prestiz')return;const e=document.getElementById('prLive');if(!e)return;e.innerHTML=prLiveTxt();
   const g=prGain(),b=document.getElementById('prBtn');if(b&&b.textContent!==`RESET ZA ${g} PKT`)renderPanel()}
 
@@ -3147,10 +3154,13 @@ function renderUpg(){
   if(h!==lastUpg){lastUpg=h;document.getElementById('upg').innerHTML=h;updCosts()}
 }
 
+const fmtK=k=>k<10?k.toFixed(2):k<1000?k.toFixed(1):fmt(k);
 function fmt(n){
   if(n<1000) return n<10&&n%1? n.toFixed(1):String(Math.floor(n));
-  const u=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];let i=-1;
-  while(n>=1000&&i<u.length-1){n/=1000;i++}
+  const u=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','UDc','DDc','TDc','QaDc','QiDc','SxDc','SpDc','OcDc','NoDc','Vg'];
+  if(n>=1e66)return n.toExponential(2).replace('+','');let i=-1;
+  i=Math.min(u.length-1,Math.floor(Math.log10(n)/3)-1);n/=1000**(i+1); // log10 zamiast dzielenia w pętli (1e33 pokazywało się jako „1000No”)
+  if(n>=999.95&&i<u.length-1){n/=1000;i++}
   return (n<100?n.toFixed(2):n.toFixed(1)).replace(/\.?0+$/,'')+u[i];
 }
 
